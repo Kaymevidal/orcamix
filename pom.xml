@@ -4,21 +4,21 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>br.com.kvmsystem.compras</groupId>
-    <artifactId>compras-parent</artifactId>
+    <groupId>br.com.kvmsystem.orcamix</groupId>
+    <artifactId>orcamix-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>Compras</name>
-    <description>Sistema de compras e cotação para restaurantes</description>
+    <name>OrçaMix</name>
+    <description>Compras e cotação que conecta restaurante e fornecedor</description>
 
     <!--
-        Ordem de construção: domain → application → persistence → (relay, licensing) → desktop.
+        Ordem de construção: domain → application → persistence → web.
         Cada módulo entra aqui quando tiver código.
     -->
     <modules>
-        <module>compras-domain</module>
-        <module>compras-application</module>
+        <module>orcamix-domain</module>
+        <module>orcamix-application</module>
     </modules>
 
     <properties>
@@ -49,8 +49,8 @@
                 <version>${assertj.version}</version>
             </dependency>
             <dependency>
-                <groupId>br.com.kvmsystem.compras</groupId>
-                <artifactId>compras-domain</artifactId>
+                <groupId>br.com.kvmsystem.orcamix</groupId>
+                <artifactId>orcamix-domain</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

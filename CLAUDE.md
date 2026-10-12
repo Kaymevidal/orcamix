@@ -4,26 +4,38 @@ Instruções de projeto. Leia antes de escrever qualquer código.
 
 ## O que é
 
-Sistema de compras e cotação para restaurantes. Roda localmente na máquina do
-cliente (JavaFX + Spring Boot embarcado + SQLite) e conversa com um serviço
-mínimo na nuvem — o Relay — que hospeda a cotação aberta para o fornecedor
-preencher pelo celular.
+**OrçaMix**: SaaS de compras e cotação que conecta restaurante e fornecedor.
+Sistema web, na nuvem. O restaurante usa pelo navegador, no PC ou no celular,
+com login. Funcionário e fornecedor entram por um link enviado no WhatsApp,
+sem cadastro e sem login.
 
-Fluxo da semana: contagem de estoque → cálculo da necessidade → rodada de
-cotação agrupada por fornecedor → link único por fornecedor → comparação de
-preços → pedido enviado pelo WhatsApp.
+Fluxo da semana: contagem de estoque dividida em listas por funcionário → o
+responsável revisa e aceita → cálculo da necessidade → rodada de cotação
+agrupada por fornecedor → link único por fornecedor → o fornecedor responde
+na página → comparação de preços com totais → pedido enviado pelo WhatsApp.
+
+**Fase 1 (agora):** o fluxo acima, para o João — o primeiro cliente — usar
+de verdade. Mantém o básico.
+
+**Fase 2:** painel do fornecedor — pedidos recebidos, despacho ("a caminho",
+avisando o restaurante), os produtos que ele vende e perfil com foto e nome.
+A conta do fornecedor é opcional: a cotação pelo link continua sem login.
 
 Não é um projeto de uma entrega só. Vai ser vendido para outros
-estabelecimentos, com licença, instalador e atualização automática. As decisões
-de estrutura aqui existem por causa disso.
+estabelecimentos. As decisões de estrutura aqui existem por causa disso.
+
+O documento de arquitetura original (`Untitled.pdf`, fora do git) descreve a
+versão desktop, que foi abandonada. Onde ele divergir deste arquivo, vale este
+arquivo.
 
 ## Regra número um
 
-`compras-domain` não importa Spring. Não importa JPA. Não importa JavaFX.
+`orcamix-domain` não importa Spring. Não importa JPA. Não importa nada de web.
 Java puro, e só.
 
 Isso não é estilo. É o que permite trocar a interface, o banco ou o framework
-sem reescrever a regra de negócio. Toda vez que anotar uma entidade de domínio
+sem reescrever a regra de negócio — e foi o que permitiu trocar o desktop pela
+web sem jogar fora nenhuma regra. Toda vez que anotar uma entidade de domínio
 com `@Entity` parecer uma economia de vinte minutos, é esse o momento em que o
 produto deixa de ser portável.
 
@@ -32,20 +44,19 @@ diferentes, com um mapper entre elas. Sempre.
 
 ## Estrutura
 
-Maven multi-módulo. Grupo: `br.com.kvmsystem.compras`.
+Maven multi-módulo. Grupo: `br.com.kvmsystem.orcamix`.
 
 ```
-compras-parent
-├── compras-domain       entidades e regras. Java puro, zero dependência de framework
-├── compras-application  casos de uso e portas (interfaces). Depende só de domain
-├── compras-persistence  JPA sobre SQLite. Implementa as portas de application
-├── compras-relay        cliente HTTP do Relay. Implementa as portas de application
-├── compras-licensing    validação da licença assinada. Implementa as portas de application
-└── compras-desktop      JavaFX + contexto Spring. Monta tudo na inicialização
+orcamix-parent
+├── orcamix-domain       entidades e regras. Java puro, zero dependência de framework
+├── orcamix-application  casos de uso e portas (interfaces). Depende só de domain
+├── orcamix-persistence  JPA sobre PostgreSQL + Flyway. Implementa as portas de repositório
+└── orcamix-web          Spring Boot web: telas do restaurante, páginas por link, login. Monta tudo
 ```
 
 Direção da dependência: sempre para dentro. Os adaptadores dependem de
-`application`, que depende de `domain`. `domain` não depende de ninguém.
+`application`, que depende de `domain`. `domain` não depende de ninguém. O
+enforcer do Maven barra dependência de framework em `domain` e `application`.
 
 Antes de criar uma classe nova, diga em qual módulo ela vai e por quê. Se a
 resposta não for óbvia, provavelmente ela está no lugar errado.
@@ -55,41 +66,42 @@ resposta não for óbvia, provavelmente ela está no lugar errado.
 | Peça | Escolha |
 | --- | --- |
 | Java | 21 LTS |
-| UI | JavaFX 21 |
-| Container | Spring Boot 3.x, `WebApplicationType.NONE` |
-| Banco | SQLite via `hibernate-community-dialects` |
+| Container | Spring Boot 3.5.x, web |
+| Banco | PostgreSQL gerenciado, com backup automático |
 | Migrations | Flyway, desde a V1 |
 | Testes | JUnit 5 + AssertJ |
-| Build | Maven |
-| Empacotamento | `jpackage`, com JRE embutido |
-
-Nada de Docker na máquina do cliente. Nada de "instale o Java antes".
+| Build | Maven (wrapper) |
+| UI | a decidir no início do `orcamix-web` |
+| Hospedagem | a decidir no deploy |
 
 ## Convenções
 
 **Idioma.** O domínio fala português, porque é a linguagem do negócio:
 `Item`, `Fornecedor`, `Cotacao`, `calcularNecessidade()`. Sem acento em
 identificador. Infraestrutura fala inglês: `ItemRepository`,
-`CotacaoRelayClient`, `findByAtivoTrue`.
+`TransactionRunner`, `findByAtivoTrue`.
 
 **Dinheiro é sempre `BigDecimal`.** Nunca `double`, nunca `float`. Ponto
-flutuante gera centavos fantasma que o cliente enxerga antes de você.
+flutuante gera centavos fantasma que o cliente enxerga antes de você. No banco,
+`numeric` — nunca `real` ou `double precision`.
 
 **Unidade é enum**, nunca texto livre: `KG`, `UN`, `CX`, `L`, `MACO`. Se um item
 entra como "kg" e outro como "Kg", a comparação de preço por unidade quebra em
 silêncio.
 
-**`Item` e `Fornecedor` nunca são apagados**, só marcados `ativo = false`.
-Apagar quebra a referência do histórico e dos pedidos antigos.
+**`Item`, `Fornecedor` e `Funcionario` nunca são apagados**, só marcados
+`ativo = false`. Apagar quebra a referência do histórico, das contagens e dos
+pedidos antigos.
 
-**Erro nunca vira stacktrace na tela.** Diálogo em português, o que fazer, um
-código curto e um botão para copiar os detalhes. Log em arquivo rotativo de 30
-dias. O suporte é remoto e depende inteiramente disso.
+**Erro nunca vira stacktrace na tela.** Mensagem em português, o que fazer e
+um código curto — o catálogo é `orcamix-application/.../erro/Erro`. Os erros
+`LNK` aparecem para quem entra por link e falam com o funcionário ou o
+fornecedor, não com o restaurante. O suporte é remoto e depende disso.
 
 ## As duas regras que não podem errar
 
-Vivem em `compras-domain`. São as únicas partes do projeto onde cobertura de
-teste não é negociável, porque se errarem o cliente compra errado.
+Vivem em `orcamix-domain`. São as partes do projeto onde cobertura de teste não
+é negociável, porque se errarem o cliente compra errado.
 
 **Quanto comprar:**
 
@@ -128,14 +140,63 @@ mais ou a menos. Quando o menor preço por unidade não é o menor total da linh
 o sistema não troca sozinho, porque a unidade a mais pode servir na semana
 seguinte.
 
+## Contagem por funcionário
+
+- O responsável escolhe os itens de cada funcionário. **Cada item vai para
+  uma lista só** na mesma contagem: nunca duas quantidades para o mesmo item
+- O funcionário recebe o link pelo WhatsApp e vê só os itens da lista dele, na
+  ordem do estoque (por local, depois por nome). Pode corrigir e enviar de novo
+  até o responsável aceitar
+- Quantidade de funcionário **só entra na contagem quando o responsável
+  aceita**. Ele pode devolver para recontagem, pelo mesmo link
+- Não fecha a contagem com lista esperando revisão — seria jogar fora uma
+  contagem feita. Lista que o funcionário nunca enviou não impede: os itens
+  dela ficam sem contagem e fora da cotação
+
+## Links públicos
+
+Funcionário e fornecedor entram por link, **sem cadastro e sem login**. É
+decisão de produto: adoção é o risco número um. As defesas compensam isso:
+
+- token aleatório de 128 bits (`GeradorDeToken.seguro()`), nunca sequencial
+- o link do fornecedor expira no prazo da cotação, sem exceção, e encerra
+  quando a cotação vira pedido. O da contagem encerra quando a lista é aceita
+  ou a contagem fecha
+- HTTPS obrigatório e limite de requisições por token (camada web)
+- o que cada página mostra é um tipo próprio — `CotacaoParaResponder`,
+  `ListaParaContar` — e o tipo é a fronteira. O fornecedor vê só os itens
+  dele, sem total, sem estoque e sem preço de outro fornecedor. O funcionário
+  vê só a lista dele, sem consumo e sem preço
+
+O envio é link `wa.me` pré-preenchido: o responsável confere e toca em enviar.
+
+## Dados
+
+Os dados ficam na nuvem — é o SaaS. Em troca:
+
+- **toda tabela tem `estabelecimento_id` desde a V1**, mesmo com um cliente
+  só, e toda consulta filtra por ele. Um restaurante nunca vê dado de outro.
+  Por enquanto o `Estabelecimento` vem da configuração; com o segundo cliente,
+  vem do usuário logado
+- estoque, consumo, histórico de preços e totais do restaurante só aparecem
+  para o restaurante
+- telefone de funcionário e fornecedor é dado pessoal (LGPD): serve para o
+  WhatsApp e mais nada
+
 ## Testes
 
-Foco em `compras-domain` e `compras-application`. A UI não se testa.
+Foco em `orcamix-domain` e `orcamix-application`. A UI não se testa.
 
 As duas regras acima levam teste parametrizado com tabela de casos, incluindo
 todas as bordas listadas. Teste que só confirma o caminho feliz não conta.
 
-`mvn clean verify` tem que passar antes de qualquer commit.
+Os casos de uso são testados com `BancoEmMemoria`, que guarda **cópias** das
+entidades: esquecer o `save()` faz o teste falhar. `FluxoDaSemanaTest` percorre
+a semana inteira de ponta a ponta.
+
+Persistência se testa contra PostgreSQL de verdade, não H2.
+
+`mvnw clean verify` tem que passar antes de qualquer commit.
 
 ## Migrations
 
@@ -143,49 +204,29 @@ Flyway desde a V1, sem exceção. O cliente vai estar na versão 1.3 com dados
 reais quando a 1.4 sair. Sem migration versionada, atualizar vira perda de
 dados — e aí você perde o cliente e as indicações dele junto.
 
-Antes de toda migration o programa copia o banco para
-`backups/compras-AAAA-MM-DD.db` e mantém os últimos 30. São quinze linhas de
-código e é o que salva o projeto quando o HD do restaurante morrer.
-
-## Relay
-
-A Estação **sempre** inicia a conexão. O Relay nunca chama a Estação. Isso
-significa nenhuma porta aberta no cliente e nenhuma configuração de rede na
-instalação.
-
-Sobe para a nuvem: descrição do item, unidade, quantidade, nome e telefone do
-fornecedor, prazo e o preço informado.
-
-Nunca sai da máquina do cliente: estoque, consumo semanal, histórico de preços,
-custo, margem e qualquer número financeiro do estabelecimento.
-
-Totais são só do restaurante. A página do fornecedor mostra os itens dele para
-preencher preço e disponibilidade, sem total e sem comparação com outros
-fornecedores.
-
-Se o Relay estiver fora do ar, o programa continua funcionando. Só a coleta
-automática de preços pausa.
+Backup automático diário do provedor do banco, e snapshot antes de toda
+migration em produção.
 
 ## O que nunca fazer
 
-- anotar classe de `compras-domain` com `@Entity`, `@Component` ou qualquer
+- anotar classe de `orcamix-domain` com `@Entity`, `@Component` ou qualquer
   anotação de framework
 - usar `double` ou `float` para dinheiro
-- apagar linha de `Item` ou `Fornecedor`
-- API não oficial do WhatsApp. O envio é link `wa.me` pré-preenchido, o usuário
-  confere e clica em enviar
-- exigir cadastro ou login do fornecedor na página de cotação. Isso mata a
-  adoção, que é o risco número um do produto
+- apagar linha de `Item`, `Fornecedor` ou `Funcionario`
+- API não oficial do WhatsApp
+- exigir cadastro ou login do fornecedor ou do funcionário na página do link
+- mostrar ao fornecedor ou ao funcionário estoque, consumo, totais ou preço de
+  outro fornecedor
+- consulta sem filtro de `estabelecimento_id`
+- token de link sequencial ou previsível
 - mostrar stacktrace para o usuário
-- criar migration sem o backup anterior
-- aplicar atualização com cotação aberta
+- rodar migration em produção sem backup
 
 ## Comandos
 
 ```
-mvnw clean verify                      build completo com testes
-mvnw -pl compras-domain test           só as regras de negócio
-mvnw -pl compras-desktop javafx:run    roda a aplicação
+mvnw clean verify                 build completo com testes
+mvnw -pl orcamix-domain test      só as regras de negócio
 ```
 
 Maven Wrapper: não precisa de Maven instalado, só `JAVA_HOME` apontando
@@ -193,21 +234,14 @@ para um JDK 21.
 
 ## Estado atual
 
-`compras-domain` completo para o protótipo: cadastro, as duas regras com os
-totais, e as entidades com ciclo de vida (`Contagem`, `Cotacao`, `Pedido`,
-`HistoricoPreco`).
+`orcamix-domain` e `orcamix-application` completos para a fase 1:
 
-`compras-application` completo para o protótipo: um caso de uso por etapa da
-semana (`CadastroDeItens`, `CadastroDeFornecedores`, `ContagemDeEstoque`,
-`RodadaDeCotacao`, `PainelDeComparacao`, `FechamentoDePedidos`), as portas
-que os adaptadores implementam (`port/`) e o catálogo de erros para o usuário
-(`erro/Erro`). Os testes usam `BancoEmMemoria` e `RelayFalso`; o
-`FluxoDaSemanaTest` percorre a semana inteira de ponta a ponta.
+- cadastro de itens, fornecedores e funcionários
+- contagem, direta ou dividida em listas por funcionário, com revisão
+- rodada de cotação, links e as duas páginas públicas (`PaginaDeContagem`,
+  `PaginaDeCotacao`)
+- painel de comparação com totais e trocas
+- pedidos e mensagens do WhatsApp
 
-O enforcer barra dependência de framework nos dois módulos. Os demais módulos
-ainda não existem — entram no `pom.xml` do parent quando tiverem código.
-
-Ordem de construção: `compras-domain` primeiro (é Java puro, testável, e não
-depende de aprender JavaFX), depois `compras-application`, depois
-`compras-persistence`. A interface vem por último — é onde se corta escopo sem
-perder arquitetura.
+Próximos, nesta ordem: `orcamix-persistence` (PostgreSQL + Flyway),
+`orcamix-web` (telas do restaurante, páginas por link, login) e o deploy.
