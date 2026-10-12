@@ -1,0 +1,17 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Dados locais — nunca versionar banco, backups ou chave de licença
+*.db
+backups/
+*.lic
+*.key
+logs/

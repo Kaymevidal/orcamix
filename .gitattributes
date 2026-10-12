@@ -1,0 +1,9 @@
+* text=auto
+
+# Scripts do Maven Wrapper: cada um com a quebra de linha do seu sistema
+mvnw text eol=lf
+*.cmd text eol=crlf
+
+*.pdf binary
+*.png binary
+*.jar binary
