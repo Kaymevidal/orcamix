@@ -15,7 +15,8 @@ agrupada por fornecedor → link único por fornecedor → o fornecedor responde
 na página → comparação de preços com totais → pedido enviado pelo WhatsApp.
 
 **Fase 1 (agora):** o fluxo acima, para o João — o primeiro cliente — usar
-de verdade. Mantém o básico.
+de verdade. Mantém o básico. O João é o tester: não há cobrança. O pagamento
+(teste grátis, mensalidade) só é construído depois da versão final.
 
 **Fase 2:** painel do fornecedor — pedidos recebidos, despacho ("a caminho",
 avisando o restaurante), os produtos que ele vende e perfil com foto e nome.
