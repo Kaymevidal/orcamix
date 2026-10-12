@@ -5,22 +5,31 @@ Instruções de projeto. Leia antes de escrever qualquer código.
 ## O que é
 
 **OrçaMix**: SaaS de compras e cotação que conecta restaurante e fornecedor.
-Sistema web, na nuvem. O restaurante cria a própria conta e usa pelo
-navegador, no PC ou no celular, com e-mail e senha. Funcionário e fornecedor
-entram por um link enviado no WhatsApp, sem cadastro e sem login.
+Sistema web, na nuvem. O restaurante usa pelo navegador, no PC ou no
+celular, com e-mail e senha. Funcionário e fornecedor entram por um link
+enviado no WhatsApp, sem cadastro e sem login.
 
 Fluxo da semana: contagem de estoque dividida em listas por funcionário → o
 responsável revisa e aceita → cálculo da necessidade → rodada de cotação
 agrupada por fornecedor → link único por fornecedor → o fornecedor responde
 na página → comparação de preços com totais → pedido enviado pelo WhatsApp.
 
-**Fase 1 (agora):** o fluxo acima, para o João — o primeiro cliente — usar
-de verdade. Mantém o básico. O João é o tester: não há cobrança. O pagamento
-(teste grátis, mensalidade) só é construído depois da versão final.
+O produto cresce em três etapas, e cada uma só começa quando a anterior se
+provar:
 
-**Fase 2:** painel do fornecedor — pedidos recebidos, despacho ("a caminho",
-avisando o restaurante), os produtos que ele vende e perfil com foto e nome.
-A conta do fornecedor é opcional: a cotação pelo link continua sem login.
+**1. MVP (agora):** o fluxo acima, só para o João, que é o tester. Tudo em
+plano gratuito. Mensagens pelo WhatsApp (`wa.me`). A conta do João é criada
+por nós: sem cadastro público, sem serviço de e-mail, sem cobrança.
+
+**2. SaaS (depois que o João aprovar):** cadastro público do restaurante com
+confirmação por e-mail, "esqueci minha senha" por e-mail e pagamento
+recorrente — até a primeira venda.
+
+**3. Depois da primeira venda de fora:** infraestrutura paga na AWS, e o
+produto também para o fornecedor, que passa a ser cliente pagante: dashboard,
+pedidos recebidos, despacho ("a caminho", avisando o restaurante), os
+produtos que ele vende e perfil com foto e nome. A conta do fornecedor é
+opcional: a cotação pelo link continua sem login.
 
 Não é um projeto de uma entrega só. Vai ser vendido para outros
 estabelecimentos. As decisões de estrutura aqui existem por causa disso.
@@ -73,7 +82,12 @@ resposta não for óbvia, provavelmente ela está no lugar errado.
 | Testes | JUnit 5 + AssertJ |
 | Build | Maven (wrapper) |
 | UI | a decidir no início do `orcamix-web` |
-| Hospedagem | a decidir no deploy |
+| Hospedagem | MVP e SaaS em plano gratuito; AWS depois da primeira venda |
+| E-mail | a partir do SaaS: Resend (grátis) por SMTP; na AWS, SES — troca só a configuração |
+
+Nada que prenda a um provedor gratuito: PostgreSQL padrão, aplicação
+empacotada como um jar comum, envio de e-mail por SMTP. A mudança para a AWS
+tem que ser troca de configuração, não reescrita.
 
 ## Convenções
 
@@ -143,22 +157,28 @@ seguinte.
 
 ## Contas e login do restaurante
 
-- **O restaurante se cadastra sozinho**: nome do estabelecimento, e-mail e
-  senha. Cada conta criada é um estabelecimento
-- Login por **e-mail e senha**. Senha guardada só como hash forte (bcrypt ou
+Desde o MVP:
+
+- login por **e-mail e senha**. Senha guardada só como hash forte (bcrypt ou
   argon2), nunca em texto; mínimo de 8 caracteres
-- **Captcha** no cadastro, no login e no "esqueci minha senha"
-- **Limite de tentativas** no login (por IP e por e-mail), no cadastro e no
-  "esqueci minha senha"
-- E-mail confirmado antes de usar. "Esqueci minha senha" manda um link por
-  e-mail, de uso único e validade curta
-- Mensagem de erro que não revela quem tem conta: "e-mail ou senha
-  incorretos", "se o e-mail estiver cadastrado, enviamos o link"
-- Sessão em cookie `HttpOnly`, `Secure` e `SameSite`, só por HTTPS
-- A conta começa com um usuário, quem a criou. O banco já nasce com vários
-  usuários por estabelecimento, para "convidar sócio ou gerente" entrar depois
-  sem mudar a estrutura
-- **Funcionário e fornecedor nunca têm login**
+- **captcha** e **limite de tentativas** (por IP e por e-mail) no login
+- mensagem de erro que não revela quem tem conta: "e-mail ou senha incorretos"
+- sessão em cookie `HttpOnly`, `Secure` e `SameSite`, só por HTTPS
+- cada conta é um estabelecimento. Ela começa com um usuário, mas o banco já
+  nasce com vários usuários por estabelecimento, para "convidar sócio ou
+  gerente" entrar depois sem mudar a estrutura
+- **funcionário e fornecedor nunca têm login**
+
+No MVP, a conta do João é criada por nós, por um comando de administração.
+Senha esquecida, nós redefinimos.
+
+No SaaS entram:
+
+- **cadastro público do restaurante**: nome do estabelecimento, e-mail e
+  senha, com captcha e limite de tentativas
+- e-mail confirmado antes de usar
+- "esqueci minha senha" com link por e-mail, de uso único e validade curta, e
+  a resposta neutra "se o e-mail estiver cadastrado, enviamos o link"
 
 ## Contagem por funcionário
 
@@ -243,6 +263,7 @@ migration em produção.
 - token de link sequencial ou previsível
 - guardar senha em texto, ou login e cadastro sem captcha e sem limite de
   tentativas
+- usar recurso que prenda a um provedor gratuito: tudo vai para a AWS depois
 - mostrar ao funcionário, depois do envio, a lista ou o que ele contou
 - mostrar stacktrace para o usuário
 - rodar migration em produção sem backup
@@ -270,11 +291,11 @@ para um JDK 21.
 
 Ainda é de um estabelecimento só: o `Estabelecimento` vem da configuração.
 
-Próximos, nesta ordem:
-1. contas e vários estabelecimentos — cadastro do restaurante, usuário,
-   estabelecimento vindo do login (domain e application)
+Próximos, para o MVP do João, nesta ordem:
+1. usuário e estabelecimento — login do João, estabelecimento vindo do login,
+   conta criada por comando de administração (domain e application)
 2. `orcamix-persistence` — PostgreSQL + Flyway, com `estabelecimento_id` em
    tudo
 3. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
    limite de tentativas
-4. deploy
+4. deploy em plano gratuito
