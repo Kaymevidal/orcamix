@@ -5,9 +5,9 @@ Instruções de projeto. Leia antes de escrever qualquer código.
 ## O que é
 
 **OrçaMix**: SaaS de compras e cotação que conecta restaurante e fornecedor.
-Sistema web, na nuvem. O restaurante usa pelo navegador, no PC ou no celular,
-com login. Funcionário e fornecedor entram por um link enviado no WhatsApp,
-sem cadastro e sem login.
+Sistema web, na nuvem. O restaurante cria a própria conta e usa pelo
+navegador, no PC ou no celular, com e-mail e senha. Funcionário e fornecedor
+entram por um link enviado no WhatsApp, sem cadastro e sem login.
 
 Fluxo da semana: contagem de estoque dividida em listas por funcionário → o
 responsável revisa e aceita → cálculo da necessidade → rodada de cotação
@@ -140,15 +140,37 @@ mais ou a menos. Quando o menor preço por unidade não é o menor total da linh
 o sistema não troca sozinho, porque a unidade a mais pode servir na semana
 seguinte.
 
+## Contas e login do restaurante
+
+- **O restaurante se cadastra sozinho**: nome do estabelecimento, e-mail e
+  senha. Cada conta criada é um estabelecimento
+- Login por **e-mail e senha**. Senha guardada só como hash forte (bcrypt ou
+  argon2), nunca em texto; mínimo de 8 caracteres
+- **Captcha** no cadastro, no login e no "esqueci minha senha"
+- **Limite de tentativas** no login (por IP e por e-mail), no cadastro e no
+  "esqueci minha senha"
+- E-mail confirmado antes de usar. "Esqueci minha senha" manda um link por
+  e-mail, de uso único e validade curta
+- Mensagem de erro que não revela quem tem conta: "e-mail ou senha
+  incorretos", "se o e-mail estiver cadastrado, enviamos o link"
+- Sessão em cookie `HttpOnly`, `Secure` e `SameSite`, só por HTTPS
+- A conta começa com um usuário, quem a criou. O banco já nasce com vários
+  usuários por estabelecimento, para "convidar sócio ou gerente" entrar depois
+  sem mudar a estrutura
+- **Funcionário e fornecedor nunca têm login**
+
 ## Contagem por funcionário
 
 - O responsável escolhe os itens de cada funcionário. **Cada item vai para
   uma lista só** na mesma contagem: nunca duas quantidades para o mesmo item
 - O funcionário recebe o link pelo WhatsApp e vê só os itens da lista dele, na
-  ordem do estoque (por local, depois por nome). Pode corrigir e enviar de novo
-  até o responsável aceitar
+  ordem do estoque (por local, depois por nome)
+- **O link vale para um envio só.** Enviou, o link fecha: a página só agradece,
+  não mostra mais os itens nem o que ele digitou. Os números ficam só na conta
+  do restaurante
 - Quantidade de funcionário **só entra na contagem quando o responsável
-  aceita**. Ele pode devolver para recontagem, pelo mesmo link
+  aceita**. Se ele pedir recontagem, a lista volta vazia com um **link novo**, e
+  o antigo deixa de valer
 - Não fecha a contagem com lista esperando revisão — seria jogar fora uma
   contagem feita. Lista que o funcionário nunca enviou não impede: os itens
   dela ficam sem contagem e fora da cotação
@@ -160,8 +182,8 @@ decisão de produto: adoção é o risco número um. As defesas compensam isso:
 
 - token aleatório de 128 bits (`GeradorDeToken.seguro()`), nunca sequencial
 - o link do fornecedor expira no prazo da cotação, sem exceção, e encerra
-  quando a cotação vira pedido. O da contagem encerra quando a lista é aceita
-  ou a contagem fecha
+  quando a cotação vira pedido. O da contagem encerra no envio do funcionário
+  (ou quando a contagem fecha)
 - HTTPS obrigatório e limite de requisições por token (camada web)
 - o que cada página mostra é um tipo próprio — `CotacaoParaResponder`,
   `ListaParaContar` — e o tipo é a fronteira. O fornecedor vê só os itens
@@ -174,10 +196,9 @@ O envio é link `wa.me` pré-preenchido: o responsável confere e toca em enviar
 
 Os dados ficam na nuvem — é o SaaS. Em troca:
 
-- **toda tabela tem `estabelecimento_id` desde a V1**, mesmo com um cliente
-  só, e toda consulta filtra por ele. Um restaurante nunca vê dado de outro.
-  Por enquanto o `Estabelecimento` vem da configuração; com o segundo cliente,
-  vem do usuário logado
+- **toda tabela tem `estabelecimento_id` desde a V1**, e toda consulta filtra
+  por ele. Um restaurante nunca vê dado de outro. O estabelecimento vem do
+  usuário logado; nas páginas por link, vem do token
 - estoque, consumo, histórico de preços e totais do restaurante só aparecem
   para o restaurante
 - telefone de funcionário e fornecedor é dado pessoal (LGPD): serve para o
@@ -219,6 +240,9 @@ migration em produção.
   outro fornecedor
 - consulta sem filtro de `estabelecimento_id`
 - token de link sequencial ou previsível
+- guardar senha em texto, ou login e cadastro sem captcha e sem limite de
+  tentativas
+- mostrar ao funcionário, depois do envio, a lista ou o que ele contou
 - mostrar stacktrace para o usuário
 - rodar migration em produção sem backup
 
@@ -243,5 +267,13 @@ para um JDK 21.
 - painel de comparação com totais e trocas
 - pedidos e mensagens do WhatsApp
 
-Próximos, nesta ordem: `orcamix-persistence` (PostgreSQL + Flyway),
-`orcamix-web` (telas do restaurante, páginas por link, login) e o deploy.
+Ainda é de um estabelecimento só: o `Estabelecimento` vem da configuração.
+
+Próximos, nesta ordem:
+1. contas e vários estabelecimentos — cadastro do restaurante, usuário,
+   estabelecimento vindo do login (domain e application)
+2. `orcamix-persistence` — PostgreSQL + Flyway, com `estabelecimento_id` em
+   tudo
+3. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
+   limite de tentativas
+4. deploy

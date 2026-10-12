@@ -56,10 +56,14 @@ class FluxoDaSemanaTest {
                 .containsExactly("Arroz agulhinha", "Feijão carioca", "Sal");
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13"), c.feijao, dec("4"), c.sal, dec("0")));
 
-        // o Pedro digita 77 caixas; o João estranha, devolve, e ele corrige pelo mesmo link
+        // enviou, o link fechou: a Maria não vê mais a lista nem o que digitou
+        assertThat(c.paginaDeContagem.abrir("tok1").itens()).isEmpty();
+
+        // o Pedro digita 77 caixas; o João estranha e pede recontagem, que vai por um link novo
         c.paginaDeContagem.enviar("tok2", Map.of(c.tomate, dec("77")));
-        c.listas.devolver(contagem, doPedro.lista());
-        c.paginaDeContagem.enviar("tok2", Map.of(c.tomate, dec("7.7")));
+        ListaParaRevisar recontagem = c.listas.pedirRecontagem(contagem, doPedro.lista());
+        assertThat(recontagem.linkWhatsapp().toString()).contains("tok3");
+        c.paginaDeContagem.enviar("tok3", Map.of(c.tomate, dec("7.7")));
 
         // o João revisa e aceita as duas; aí as quantidades entram na contagem
         assertThat(c.listas.listas(contagem)).extracting(ListaParaRevisar::status)
@@ -80,24 +84,24 @@ class FluxoDaSemanaTest {
         List<ConviteDeCotacao> convites = c.rodada.enviar(cotacao);
         assertThat(convites).extracting(ConviteDeCotacao::nomeFornecedor)
                 .containsExactly("Atacado Bom Preço", "Hortifruti Silva");
-        assertThat(convites.getFirst().linkCotacao()).hasToString("https://orcamix.teste/c/tok3");
+        assertThat(convites.getFirst().linkCotacao()).hasToString("https://orcamix.teste/c/tok4");
         assertThat(convites.getFirst().linkWhatsapp().toString()).startsWith("https://wa.me/551532221100?text=");
 
         // 5. o atacado abre a página: só os itens dele, com a quantidade já na embalagem dele
-        CotacaoParaResponder paginaDoAtacado = c.paginaDeCotacao.abrir("tok3");
+        CotacaoParaResponder paginaDoAtacado = c.paginaDeCotacao.abrir("tok4");
         assertThat(paginaDoAtacado.nomeEstabelecimento()).isEqualTo("Restaurante do João");
         assertThat(paginaDoAtacado.podeResponder()).isTrue();
         assertThat(paginaDoAtacado.itens())
                 .extracting(ItemParaCotar::descricao, i -> i.quantidade().toPlainString())
                 .containsExactly(tuple("Arroz agulhinha", "10"), tuple("Feijão carioca", "6"), tuple("Tomate", "4"));
-        assertThat(c.paginaDeCotacao.abrir("tok4").itens())
+        assertThat(c.paginaDeCotacao.abrir("tok5").itens())
                 .extracting(ItemParaCotar::descricao, i -> i.quantidade().toPlainString())
                 .containsExactly(tuple("Tomate", "3"));
 
         c.relogio.avancar(Duration.ofHours(15));
-        c.paginaDeCotacao.responder("tok3", List.of(
+        c.paginaDeCotacao.responder("tok4", List.of(
                 preco(c.arroz, "5.00"), preco(c.feijao, "7.35"), preco(c.tomate, "45.00")));
-        c.paginaDeCotacao.responder("tok4", List.of(preco(c.tomate, "50.00")));
+        c.paginaDeCotacao.responder("tok5", List.of(preco(c.tomate, "50.00")));
 
         // 6. comparação: tomate vai para o atacado (menor por caixa), mas sai mais caro no total
         Painel painel = c.painel.montar(cotacao);
@@ -121,7 +125,7 @@ class FluxoDaSemanaTest {
         List<PedidoId> pedidos = c.fechamento.gerarPedidos(cotacao);
         assertThat(pedidos).hasSize(2);
         assertThat(c.rodada.emAndamento()).isEmpty();
-        assertThat(c.paginaDeCotacao.abrir("tok3").podeResponder()).isFalse();
+        assertThat(c.paginaDeCotacao.abrir("tok4").podeResponder()).isFalse();
 
         PedidoParaEnviar doAtacado = c.fechamento.paraEnviar(pedidos.get(0));
         assertThat(doAtacado.total()).isEqualTo(dec("94.10"));

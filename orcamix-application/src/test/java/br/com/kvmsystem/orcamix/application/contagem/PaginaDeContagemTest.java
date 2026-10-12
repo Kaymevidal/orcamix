@@ -51,17 +51,31 @@ class PaginaDeContagemTest {
     }
 
     @Test
-    void enviadoApareceAoAbrirDeNovoParaCorrigir() {
+    void depoisDoEnvioOLinkFechaENaoMostraMaisNada() {
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13"), c.tomate, dec("7.7")));
 
         ListaParaContar pagina = c.paginaDeContagem.abrir("tok1");
 
-        assertThat(pagina.status()).isEqualTo(StatusListaDeContagem.RECEBIDA);
-        assertThat(pagina.itens()).extracting(ItemParaContar::descricao, ItemParaContar::quantidadeInformada)
-                .containsExactly(
-                        tuple("Tomate", dec("7.7")),
-                        tuple("Arroz agulhinha", dec("13")),
-                        tuple("Sal", null));
+        assertThat(pagina.podeEnviar()).isFalse();
+        assertThat(pagina.itens()).isEmpty();
+        falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("31"))));
+        assertThat(c.listas.listas(contagem).getFirst().status()).isEqualTo(StatusListaDeContagem.RECEBIDA);
+    }
+
+    @Test
+    void recontagemChegaPorUmLinkNovoEOAntigoDeixaDeValer() {
+        c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("130")));
+
+        ListaParaRevisar recontagem = c.listas.pedirRecontagem(contagem, lista);
+
+        assertThat(recontagem.linkWhatsapp().toString()).contains("orcamix.teste%2Fl%2Ftok2");
+        falhaCom(Erro.LINK_INVALIDO, () -> c.paginaDeContagem.abrir("tok1"));
+        assertThat(c.paginaDeContagem.abrir("tok2").itens()).hasSize(3);
+        c.paginaDeContagem.enviar("tok2", Map.of(c.arroz, dec("13")));
+        assertThat(c.listas.listas(contagem).getFirst().itens())
+                .filteredOn(linha -> linha.quantidadeInformada() != null)
+                .extracting(ListaParaRevisar.Linha::quantidadeInformada)
+                .containsExactly(dec("13"));
     }
 
     @Test

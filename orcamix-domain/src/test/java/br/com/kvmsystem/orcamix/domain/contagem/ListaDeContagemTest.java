@@ -68,15 +68,17 @@ class ListaDeContagemTest {
     }
 
     @Test
-    void funcionarioPodeCorrigirAntesDaRevisao() {
+    void linkFechaDepoisDoPrimeiroEnvio() {
         contagem.enviarLista(maria, List.of(arroz), "tok-maria");
 
         contagem.receberLista("tok-maria", Map.of(arroz, new BigDecimal("13")), AGORA);
-        contagem.receberLista("tok-maria", Map.of(arroz, new BigDecimal("31")), AGORA.plusSeconds(60));
 
         ListaDeContagem lista = contagem.listaPorToken("tok-maria").orElseThrow();
-        assertThat(lista.quantidadesInformadas().get(arroz)).isEqualByComparingTo("31");
-        assertThat(lista.recebidaEm()).contains(AGORA.plusSeconds(60));
+        assertThat(lista.aceitaEnvio()).isFalse();
+        assertThatThrownBy(() -> contagem.receberLista("tok-maria", Map.of(arroz, new BigDecimal("31")),
+                AGORA.plusSeconds(60))).isInstanceOf(IllegalStateException.class);
+        assertThat(contagem.listaPorToken("tok-maria").orElseThrow().quantidadesInformadas().get(arroz))
+                .isEqualByComparingTo("13");
     }
 
     @Test
@@ -91,14 +93,22 @@ class ListaDeContagemTest {
     }
 
     @Test
-    void devolvidaVoltaAAceitarEnvioPeloMesmoLink() {
+    void recontagemGeraLinkNovoEOAntigoDeixaDeValer() {
         ListaDeContagem lista = contagem.enviarLista(maria, List.of(arroz), "tok-maria");
         contagem.receberLista("tok-maria", Map.of(arroz, new BigDecimal("130")), AGORA);
 
-        contagem.devolverLista(lista.id());
-        assertThat(contagem.lista(lista.id()).orElseThrow().status()).isEqualTo(StatusListaDeContagem.DEVOLVIDA);
+        contagem.pedirRecontagem(lista.id(), "tok-maria-2");
 
-        contagem.receberLista("tok-maria", Map.of(arroz, new BigDecimal("13")), AGORA.plusSeconds(600));
+        ListaDeContagem recontagem = contagem.lista(lista.id()).orElseThrow();
+        assertThat(recontagem.status()).isEqualTo(StatusListaDeContagem.ENVIADA);
+        assertThat(recontagem.token()).isEqualTo("tok-maria-2");
+        assertThat(recontagem.quantidadesInformadas()).isEmpty();
+        assertThat(recontagem.recebidaEm()).isEmpty();
+        assertThat(contagem.listaPorToken("tok-maria")).isEmpty();
+        assertThatThrownBy(() -> contagem.receberLista("tok-maria", Map.of(arroz, BigDecimal.ONE), AGORA))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        contagem.receberLista("tok-maria-2", Map.of(arroz, new BigDecimal("13")), AGORA.plusSeconds(600));
         contagem.aceitarLista(lista.id());
         assertThat(contagem.quantidadeContada(arroz)).hasValueSatisfying(q -> assertThat(q).isEqualByComparingTo("13"));
     }
@@ -112,15 +122,15 @@ class ListaDeContagemTest {
         assertThat(contagem.lista(lista.id()).orElseThrow().aceitaEnvio()).isFalse();
         assertThatThrownBy(() -> contagem.receberLista("tok-maria", Map.of(arroz, BigDecimal.TEN), AGORA))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> contagem.devolverLista(lista.id())).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> contagem.pedirRecontagem(lista.id(), "tok-novo")).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
-    void soAceitaOuDevolveListaRecebida() {
+    void soAceitaOuPedeRecontagemDeListaRecebida() {
         ListaDeContagem lista = contagem.enviarLista(maria, List.of(arroz), "tok-maria");
 
         assertThatThrownBy(() -> contagem.aceitarLista(lista.id())).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> contagem.devolverLista(lista.id())).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> contagem.pedirRecontagem(lista.id(), "tok-novo")).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

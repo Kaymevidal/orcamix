@@ -118,10 +118,15 @@ public final class Contagem {
         exigirLista(lista).aceitar().forEach(quantidades::put);
     }
 
-    /** O responsável pede ao funcionário para contar de novo. */
-    public void devolverLista(ListaDeContagemId lista) {
+    /**
+     * O responsável pede ao funcionário para contar de novo: a lista volta
+     * vazia com um link novo, e o antigo deixa de valer.
+     */
+    public ListaDeContagem pedirRecontagem(ListaDeContagemId lista, String novoToken) {
         exigirAberta();
-        exigirLista(lista).devolver();
+        ListaDeContagem encontrada = exigirLista(lista);
+        encontrada.pedirRecontagem(novoToken);
+        return encontrada;
     }
 
     /**

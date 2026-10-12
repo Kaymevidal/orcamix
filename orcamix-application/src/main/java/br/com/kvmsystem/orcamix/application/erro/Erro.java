@@ -43,7 +43,7 @@ public enum Erro {
     LISTA_NAO_ENCONTRADA("CNT-08", "Lista de contagem não encontrada.",
             "Atualize a tela da contagem e tente de novo."),
     LISTA_AGUARDANDO_REVISAO("CNT-09", "Há listas de contagem esperando sua revisão.",
-            "Aceite ou devolva as listas recebidas antes de fechar a contagem."),
+            "Aceite as listas recebidas ou peça recontagem antes de fechar a contagem."),
     LISTA_NAO_RECEBIDA("CNT-10", "O funcionário ainda não enviou esta lista.",
             "Aguarde o envio ou fale com ele pelo WhatsApp."),
     LISTA_JA_ACEITA("CNT-11", "Esta lista já foi aceita.",

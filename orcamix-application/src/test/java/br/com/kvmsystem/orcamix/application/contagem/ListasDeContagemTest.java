@@ -120,7 +120,7 @@ class ListasDeContagemTest {
         ListaDeContagemId lista = c.listas.enviarLista(contagem, c.maria, List.of(c.arroz)).lista();
 
         falhaCom(Erro.LISTA_NAO_RECEBIDA, () -> c.listas.aceitar(contagem, lista));
-        falhaCom(Erro.LISTA_NAO_RECEBIDA, () -> c.listas.devolver(contagem, lista));
+        falhaCom(Erro.LISTA_NAO_RECEBIDA, () -> c.listas.pedirRecontagem(contagem, lista));
         falhaCom(Erro.LISTA_NAO_ENCONTRADA, () -> c.listas.aceitar(contagem, ListaDeContagemId.novo()));
 
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13")));

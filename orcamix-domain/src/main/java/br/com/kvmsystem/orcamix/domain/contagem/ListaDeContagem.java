@@ -17,17 +17,20 @@ import java.util.Set;
 
 /**
  * Os itens que o responsável mandou um funcionário contar, e o que ele informou.
- * O funcionário abre pelo link (o token), conta e envia; o responsável revisa e
- * aceita ou devolve para recontagem.
  *
- * <p>Ciclo: ENVIADA → RECEBIDA → ACEITA, com RECEBIDA → DEVOLVIDA → RECEBIDA
- * quando o responsável pede para contar de novo.
+ * <p>O link (o token) serve para <b>um envio só</b>: o funcionário abre, conta e
+ * envia, e o link fecha — ele não volta a ver os itens nem as quantidades. Os
+ * números ficam só com o restaurante. Se o responsável pedir recontagem, sai um
+ * link novo e o antigo deixa de valer.
+ *
+ * <p>Ciclo: ENVIADA → RECEBIDA → ACEITA, com RECEBIDA → ENVIADA (link novo)
+ * quando o responsável pede recontagem.
  */
 public final class ListaDeContagem {
 
     private final ListaDeContagemId id;
     private final FuncionarioId funcionario;
-    private final String token;
+    private String token;
     private final List<ItemId> itens;
     private StatusListaDeContagem status;
     private final Map<ItemId, BigDecimal> quantidadesInformadas;
@@ -60,16 +63,14 @@ public final class ListaDeContagem {
     }
 
     /**
-     * O funcionário enviou as quantidades. Pode enviar de novo enquanto o
-     * responsável não aceitar: o envio novo substitui o anterior. Item que ele
-     * deixou em branco fica sem contagem.
+     * O funcionário enviou as quantidades. Depois disso o link fecha: não aceita
+     * outro envio. Item que ele deixou em branco fica sem contagem.
      */
     void receber(Map<ItemId, BigDecimal> quantidades, Instant quando) {
-        if (status == StatusListaDeContagem.ACEITA) {
-            throw new IllegalStateException("lista " + id + " já foi aceita");
+        if (!aceitaEnvio()) {
+            throw new IllegalStateException("lista " + id + " não aceita envio (" + status + ")");
         }
         Objects.requireNonNull(quando, "quando é obrigatório");
-        quantidadesInformadas.clear();
         guardar(quantidades);
         recebidaEm = quando;
         status = StatusListaDeContagem.RECEBIDA;
@@ -84,10 +85,16 @@ public final class ListaDeContagem {
         });
     }
 
-    /** O responsável pede para contar de novo. O link volta a aceitar envio. */
-    void devolver() {
+    /**
+     * O responsável pede para contar de novo. A lista volta vazia, com um link
+     * novo; o antigo deixa de valer.
+     */
+    void pedirRecontagem(String novoToken) {
         exigirRecebida();
-        status = StatusListaDeContagem.DEVOLVIDA;
+        token = Validacoes.exigirTexto(novoToken, "token");
+        quantidadesInformadas.clear();
+        recebidaEm = null;
+        status = StatusListaDeContagem.ENVIADA;
     }
 
     /** O responsável aceitou. Devolve as quantidades que entram na contagem. */
@@ -107,9 +114,9 @@ public final class ListaDeContagem {
         return status == StatusListaDeContagem.RECEBIDA;
     }
 
-    /** O funcionário ainda pode enviar quantidades por este link. */
+    /** O link ainda está aberto: o funcionário não enviou. */
     public boolean aceitaEnvio() {
-        return status != StatusListaDeContagem.ACEITA;
+        return status == StatusListaDeContagem.ENVIADA;
     }
 
     /** Itens que o funcionário deixou em branco. */

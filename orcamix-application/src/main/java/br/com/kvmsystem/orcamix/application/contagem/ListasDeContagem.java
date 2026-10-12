@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 
 /**
  * O lado do responsável na contagem dividida: manda uma lista de itens para
- * cada funcionário, revisa o que voltou e aceita ou devolve para recontagem.
+ * cada funcionário, revisa o que voltou e aceita ou pede recontagem.
  * Aceitando, as quantidades entram na contagem.
  */
 public final class ListasDeContagem {
@@ -113,13 +113,18 @@ public final class ListasDeContagem {
         });
     }
 
-    /** O funcionário conta de novo, pelo mesmo link. */
-    public void devolver(ContagemId contagemId, ListaDeContagemId listaId) {
-        transacao.runInTransaction(() -> {
+    /**
+     * O funcionário conta de novo. A lista volta vazia com um link novo — o
+     * antigo deixa de valer — e o responsável recebe a mensagem para reenviar.
+     */
+    public ListaParaRevisar pedirRecontagem(ContagemId contagemId, ListaDeContagemId listaId) {
+        return transacao.inTransaction(() -> {
             Contagem contagem = carregarAberta(contagemId);
             exigirRecebida(contagem, listaId);
-            contagem.devolverLista(listaId);
+            ListaDeContagem lista = contagem.pedirRecontagem(listaId, tokens.novo());
             contagens.save(contagem);
+            Funcionario funcionario = funcionarios.findById(lista.funcionario()).orElseThrow();
+            return paraRevisar(lista, funcionario, itensPorId());
         });
     }
 

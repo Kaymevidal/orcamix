@@ -47,28 +47,33 @@ public final class PaginaDeContagem {
         this.estabelecimento = estabelecimento;
     }
 
+    /**
+     * A lista para contar. Depois do envio, ou com a contagem fechada, a página
+     * volta sem itens: o funcionário não vê mais a lista nem o que digitou.
+     */
     public ListaParaContar abrir(String token) {
         Contagem contagem = carregar(token);
         ListaDeContagem lista = contagem.listaPorToken(token).orElseThrow();
         Funcionario funcionario = funcionarios.findById(lista.funcionario()).orElseThrow();
+        boolean podeEnviar = contagem.aberta() && lista.aceitaEnvio();
+        if (!podeEnviar) {
+            return new ListaParaContar(estabelecimento.nome(), funcionario.nome(), false, List.of());
+        }
+
         Map<ItemId, Item> itensPorId = itens.findAll().stream()
                 .collect(Collectors.toMap(Item::id, Function.identity()));
-        Map<ItemId, BigDecimal> informadas = lista.quantidadesInformadas();
-
         List<ItemParaContar> itensParaContar = lista.itens().stream()
                 .map(itensPorId::get)
                 .sorted(Comparator.comparing(Item::localEstoque, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
                         .thenComparing(Item::descricao, String.CASE_INSENSITIVE_ORDER))
-                .map(item -> new ItemParaContar(item.id(), item.descricao(), item.unidade(), item.localEstoque(),
-                        informadas.get(item.id())))
+                .map(item -> new ItemParaContar(item.id(), item.descricao(), item.unidade(), item.localEstoque()))
                 .toList();
-        return new ListaParaContar(estabelecimento.nome(), funcionario.nome(), lista.status(),
-                contagem.aberta() && lista.aceitaEnvio(), itensParaContar);
+        return new ListaParaContar(estabelecimento.nome(), funcionario.nome(), true, itensParaContar);
     }
 
     /**
-     * Grava o que o funcionário contou. Item com quantidade nula ficou em
-     * branco: não foi contado. Envio novo substitui o anterior.
+     * Grava o que o funcionário contou e fecha o link: é um envio só. Item com
+     * quantidade nula ficou em branco — não foi contado.
      */
     public void enviar(String token, Map<ItemId, BigDecimal> quantidades) {
         Map<ItemId, BigDecimal> preenchidas = new LinkedHashMap<>();
