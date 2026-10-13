@@ -2,13 +2,16 @@ package br.com.kvmsystem.orcamix.application.teste;
 
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
+import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
 import br.com.kvmsystem.orcamix.application.port.FornecedorItemRepository;
 import br.com.kvmsystem.orcamix.application.port.FornecedorRepository;
 import br.com.kvmsystem.orcamix.application.port.FuncionarioRepository;
 import br.com.kvmsystem.orcamix.application.port.HistoricoPrecoRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
+import br.com.kvmsystem.orcamix.application.port.NoEstabelecimento;
 import br.com.kvmsystem.orcamix.application.port.PedidoRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.application.port.UsuarioRepository;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagem;
@@ -16,6 +19,8 @@ import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoItem;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorItem;
@@ -26,6 +31,7 @@ import br.com.kvmsystem.orcamix.domain.item.Item;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import br.com.kvmsystem.orcamix.domain.pedido.Pedido;
 import br.com.kvmsystem.orcamix.domain.pedido.PedidoId;
+import br.com.kvmsystem.orcamix.domain.usuario.Usuario;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -34,17 +40,26 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
- * Implementa todas as portas de persistência em memória.
+ * Implementa todas as portas de persistência em memória, como o banco de
+ * verdade vai se comportar:
  *
- * <p>Guarda e devolve <b>cópias</b> das entidades, como um banco de verdade: se
- * um caso de uso esquecer o {@code save()}, a mudança some e o teste pega. As
- * cópias usam os mesmos construtores de reconstrução que o mapper JPA vai usar.
+ * <ul>
+ *   <li>cada linha tem um restaurante dono, e só o dono a enxerga;</li>
+ *   <li>gravar por cima de linha de outro restaurante é erro, não sobrescrita;</li>
+ *   <li>guarda e devolve <b>cópias</b>: se um caso de uso esquecer o
+ *       {@code save()}, a mudança some e o teste pega. As cópias usam os mesmos
+ *       construtores de reconstrução que o mapper JPA vai usar.</li>
+ * </ul>
  */
 public final class BancoEmMemoria {
 
+    public final Estabelecimentos estabelecimentos = new Estabelecimentos();
+    public final Usuarios usuarios = new Usuarios();
     public final Itens itens = new Itens();
     public final Fornecedores fornecedores = new Fornecedores();
     public final Funcionarios funcionarios = new Funcionarios();
@@ -60,111 +75,213 @@ public final class BancoEmMemoria {
         }
     };
 
+    /** Uma tabela em que cada linha pertence a um restaurante. */
+    private static final class Tabela<K, V> {
+
+        private record Linha<V>(EstabelecimentoId dono, V valor) {
+        }
+
+        private final Map<K, Linha<V>> linhas = new LinkedHashMap<>();
+        private final UnaryOperator<V> copia;
+
+        Tabela(UnaryOperator<V> copia) {
+            this.copia = copia;
+        }
+
+        Optional<V> buscar(EstabelecimentoId estabelecimento, K chave) {
+            Linha<V> linha = linhas.get(chave);
+            return linha != null && linha.dono().equals(estabelecimento)
+                    ? Optional.of(copia.apply(linha.valor()))
+                    : Optional.empty();
+        }
+
+        List<V> todos(EstabelecimentoId estabelecimento) {
+            return linhas.values().stream()
+                    .filter(linha -> linha.dono().equals(estabelecimento))
+                    .map(linha -> copia.apply(linha.valor()))
+                    .toList();
+        }
+
+        void gravar(EstabelecimentoId estabelecimento, K chave, V valor) {
+            Linha<V> atual = linhas.get(chave);
+            if (atual != null && !atual.dono().equals(estabelecimento)) {
+                throw new IllegalStateException("tentativa de gravar por cima de dado de outro restaurante: " + chave);
+            }
+            linhas.put(chave, new Linha<>(estabelecimento, copia.apply(valor)));
+        }
+
+        void apagar(EstabelecimentoId estabelecimento, K chave) {
+            Linha<V> atual = linhas.get(chave);
+            if (atual != null && atual.dono().equals(estabelecimento)) {
+                linhas.remove(chave);
+            }
+        }
+
+        /** Para busca por token: procura em todos os restaurantes e devolve o dono junto. */
+        Optional<NoEstabelecimento<V>> procurarEmTodos(Predicate<V> condicao) {
+            return linhas.values().stream()
+                    .filter(linha -> condicao.test(linha.valor()))
+                    .findFirst()
+                    .map(linha -> new NoEstabelecimento<>(linha.dono(), copia.apply(linha.valor())));
+        }
+    }
+
+    public static final class Estabelecimentos implements EstabelecimentoRepository {
+        private final Map<EstabelecimentoId, Estabelecimento> dados = new LinkedHashMap<>();
+
+        @Override
+        public Optional<Estabelecimento> findById(EstabelecimentoId id) {
+            return Optional.ofNullable(dados.get(id)).map(Estabelecimentos::copia);
+        }
+
+        @Override
+        public void save(Estabelecimento estabelecimento) {
+            dados.put(estabelecimento.id(), copia(estabelecimento));
+        }
+
+        private static Estabelecimento copia(Estabelecimento e) {
+            return new Estabelecimento(e.id(), e.nome(), e.fuso());
+        }
+    }
+
+    public static final class Usuarios implements UsuarioRepository {
+        private final Map<String, Usuario> porEmail = new LinkedHashMap<>();
+
+        @Override
+        public Optional<Usuario> findByEmail(String email) {
+            return Optional.ofNullable(porEmail.get(email)).map(Usuarios::copia);
+        }
+
+        @Override
+        public void save(Usuario usuario) {
+            porEmail.put(usuario.email(), copia(usuario));
+        }
+
+        private static Usuario copia(Usuario u) {
+            return new Usuario(u.id(), u.estabelecimento(), u.nome(), u.email(), u.senhaHash(), u.ativo());
+        }
+    }
+
     public static final class Itens implements ItemRepository {
-        private final Map<ItemId, Item> dados = new LinkedHashMap<>();
+        private final Tabela<ItemId, Item> tabela = new Tabela<>(i -> new Item(i.id(), i.descricao(), i.unidade(),
+                i.categoria(), i.localEstoque(), i.consumoSemanal(), i.ativo()));
 
         @Override
-        public Optional<Item> findById(ItemId id) {
-            return Optional.ofNullable(dados.get(id)).map(Itens::copia);
+        public Optional<Item> findById(EstabelecimentoId estabelecimento, ItemId id) {
+            return tabela.buscar(estabelecimento, id);
         }
 
         @Override
-        public List<Item> findAll() {
-            return dados.values().stream().map(Itens::copia).toList();
+        public List<Item> findAll(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento);
         }
 
         @Override
-        public List<Item> findByAtivoTrue() {
-            return findAll().stream().filter(Item::ativo).toList();
+        public List<Item> findByAtivoTrue(EstabelecimentoId estabelecimento) {
+            return findAll(estabelecimento).stream().filter(Item::ativo).toList();
         }
 
         @Override
-        public void save(Item item) {
-            dados.put(item.id(), copia(item));
-        }
-
-        private static Item copia(Item i) {
-            return new Item(i.id(), i.descricao(), i.unidade(), i.categoria(), i.localEstoque(), i.consumoSemanal(),
-                    i.ativo());
+        public void save(EstabelecimentoId estabelecimento, Item item) {
+            tabela.gravar(estabelecimento, item.id(), item);
         }
     }
 
     public static final class Fornecedores implements FornecedorRepository {
-        private final Map<FornecedorId, Fornecedor> dados = new LinkedHashMap<>();
+        private final Tabela<FornecedorId, Fornecedor> tabela = new Tabela<>(f -> new Fornecedor(f.id(), f.nome(),
+                f.telefoneWhatsapp(), f.email(), f.observacoes(), f.ativo()));
 
         @Override
-        public Optional<Fornecedor> findById(FornecedorId id) {
-            return Optional.ofNullable(dados.get(id)).map(Fornecedores::copia);
+        public Optional<Fornecedor> findById(EstabelecimentoId estabelecimento, FornecedorId id) {
+            return tabela.buscar(estabelecimento, id);
         }
 
         @Override
-        public List<Fornecedor> findAll() {
-            return dados.values().stream().map(Fornecedores::copia).toList();
+        public List<Fornecedor> findAll(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento);
         }
 
         @Override
-        public List<Fornecedor> findByAtivoTrue() {
-            return findAll().stream().filter(Fornecedor::ativo).toList();
+        public List<Fornecedor> findByAtivoTrue(EstabelecimentoId estabelecimento) {
+            return findAll(estabelecimento).stream().filter(Fornecedor::ativo).toList();
         }
 
         @Override
-        public void save(Fornecedor fornecedor) {
-            dados.put(fornecedor.id(), copia(fornecedor));
+        public void save(EstabelecimentoId estabelecimento, Fornecedor fornecedor) {
+            tabela.gravar(estabelecimento, fornecedor.id(), fornecedor);
+        }
+    }
+
+    public static final class Funcionarios implements FuncionarioRepository {
+        private final Tabela<FuncionarioId, Funcionario> tabela = new Tabela<>(f -> new Funcionario(f.id(),
+                f.nome(), f.telefoneWhatsapp(), f.ativo()));
+
+        @Override
+        public Optional<Funcionario> findById(EstabelecimentoId estabelecimento, FuncionarioId id) {
+            return tabela.buscar(estabelecimento, id);
         }
 
-        private static Fornecedor copia(Fornecedor f) {
-            return new Fornecedor(f.id(), f.nome(), f.telefoneWhatsapp(), f.email(), f.observacoes(), f.ativo());
+        @Override
+        public List<Funcionario> findAll(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento);
+        }
+
+        @Override
+        public List<Funcionario> findByAtivoTrue(EstabelecimentoId estabelecimento) {
+            return findAll(estabelecimento).stream().filter(Funcionario::ativo).toList();
+        }
+
+        @Override
+        public void save(EstabelecimentoId estabelecimento, Funcionario funcionario) {
+            tabela.gravar(estabelecimento, funcionario.id(), funcionario);
         }
     }
 
     public static final class Catalogo implements FornecedorItemRepository {
-        private final Map<List<Object>, FornecedorItem> dados = new LinkedHashMap<>();
+        private final Tabela<List<Object>, FornecedorItem> tabela = new Tabela<>(UnaryOperator.identity());
 
         @Override
-        public List<FornecedorItem> findAll() {
-            return List.copyOf(dados.values());
+        public List<FornecedorItem> findAll(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento);
         }
 
         @Override
-        public List<FornecedorItem> findByFornecedor(FornecedorId fornecedor) {
-            return dados.values().stream().filter(v -> v.fornecedor().equals(fornecedor)).toList();
+        public List<FornecedorItem> findByFornecedor(EstabelecimentoId estabelecimento, FornecedorId fornecedor) {
+            return findAll(estabelecimento).stream().filter(v -> v.fornecedor().equals(fornecedor)).toList();
         }
 
         @Override
-        public void save(FornecedorItem vinculo) {
-            dados.put(List.of(vinculo.fornecedor(), vinculo.item()), vinculo);
+        public void save(EstabelecimentoId estabelecimento, FornecedorItem vinculo) {
+            tabela.gravar(estabelecimento, List.of(vinculo.fornecedor(), vinculo.item()), vinculo);
         }
 
         @Override
-        public void delete(FornecedorId fornecedor, ItemId item) {
-            dados.remove(List.of(fornecedor, item));
+        public void delete(EstabelecimentoId estabelecimento, FornecedorId fornecedor, ItemId item) {
+            tabela.apagar(estabelecimento, List.of(fornecedor, item));
         }
     }
 
     public static final class Contagens implements ContagemRepository {
-        private final Map<ContagemId, Contagem> dados = new LinkedHashMap<>();
+        private final Tabela<ContagemId, Contagem> tabela = new Tabela<>(Contagens::copia);
 
         @Override
-        public Optional<Contagem> findById(ContagemId id) {
-            return Optional.ofNullable(dados.get(id)).map(Contagens::copia);
+        public Optional<Contagem> findById(EstabelecimentoId estabelecimento, ContagemId id) {
+            return tabela.buscar(estabelecimento, id);
         }
 
         @Override
-        public Optional<Contagem> findAberta() {
-            return dados.values().stream().filter(Contagem::aberta).findFirst().map(Contagens::copia);
+        public Optional<Contagem> findAberta(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento).stream().filter(Contagem::aberta).findFirst();
         }
 
         @Override
-        public Optional<Contagem> findByTokenDeLista(String token) {
-            return dados.values().stream()
-                    .filter(c -> c.listaPorToken(token).isPresent())
-                    .findFirst()
-                    .map(Contagens::copia);
+        public Optional<NoEstabelecimento<Contagem>> findByTokenDeLista(String token) {
+            return tabela.procurarEmTodos(c -> c.listaPorToken(token).isPresent());
         }
 
         @Override
-        public void save(Contagem contagem) {
-            dados.put(contagem.id(), copia(contagem));
+        public void save(EstabelecimentoId estabelecimento, Contagem contagem) {
+            tabela.gravar(estabelecimento, contagem.id(), contagem);
         }
 
         private static Contagem copia(Contagem c) {
@@ -176,58 +293,27 @@ public final class BancoEmMemoria {
         }
     }
 
-    public static final class Funcionarios implements FuncionarioRepository {
-        private final Map<FuncionarioId, Funcionario> dados = new LinkedHashMap<>();
-
-        @Override
-        public Optional<Funcionario> findById(FuncionarioId id) {
-            return Optional.ofNullable(dados.get(id)).map(Funcionarios::copia);
-        }
-
-        @Override
-        public List<Funcionario> findAll() {
-            return dados.values().stream().map(Funcionarios::copia).toList();
-        }
-
-        @Override
-        public List<Funcionario> findByAtivoTrue() {
-            return findAll().stream().filter(Funcionario::ativo).toList();
-        }
-
-        @Override
-        public void save(Funcionario funcionario) {
-            dados.put(funcionario.id(), copia(funcionario));
-        }
-
-        private static Funcionario copia(Funcionario f) {
-            return new Funcionario(f.id(), f.nome(), f.telefoneWhatsapp(), f.ativo());
-        }
-    }
-
     public static final class Cotacoes implements CotacaoRepository {
-        private final Map<CotacaoId, Cotacao> dados = new LinkedHashMap<>();
+        private final Tabela<CotacaoId, Cotacao> tabela = new Tabela<>(Cotacoes::copia);
 
         @Override
-        public Optional<Cotacao> findById(CotacaoId id) {
-            return Optional.ofNullable(dados.get(id)).map(Cotacoes::copia);
+        public Optional<Cotacao> findById(EstabelecimentoId estabelecimento, CotacaoId id) {
+            return tabela.buscar(estabelecimento, id);
         }
 
         @Override
-        public Optional<Cotacao> findEmAndamento() {
-            return dados.values().stream().filter(c -> c.status().emAndamento()).findFirst().map(Cotacoes::copia);
+        public Optional<Cotacao> findEmAndamento(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento).stream().filter(c -> c.status().emAndamento()).findFirst();
         }
 
         @Override
-        public Optional<Cotacao> findByToken(String token) {
-            return dados.values().stream()
-                    .filter(c -> c.fornecedorPorToken(token).isPresent())
-                    .findFirst()
-                    .map(Cotacoes::copia);
+        public Optional<NoEstabelecimento<Cotacao>> findByToken(String token) {
+            return tabela.procurarEmTodos(c -> c.fornecedorPorToken(token).isPresent());
         }
 
         @Override
-        public void save(Cotacao cotacao) {
-            dados.put(cotacao.id(), copia(cotacao));
+        public void save(EstabelecimentoId estabelecimento, Cotacao cotacao) {
+            tabela.gravar(estabelecimento, cotacao.id(), cotacao);
         }
 
         private static Cotacao copia(Cotacao c) {
@@ -245,46 +331,49 @@ public final class BancoEmMemoria {
     }
 
     public static final class Pedidos implements PedidoRepository {
-        private final Map<PedidoId, Pedido> dados = new LinkedHashMap<>();
+        private final Tabela<PedidoId, Pedido> tabela = new Tabela<>(p -> new Pedido(p.id(), p.cotacao(),
+                p.fornecedor(), p.data(), p.status(), p.itens()));
 
         @Override
-        public Optional<Pedido> findById(PedidoId id) {
-            return Optional.ofNullable(dados.get(id)).map(Pedidos::copia);
+        public Optional<Pedido> findById(EstabelecimentoId estabelecimento, PedidoId id) {
+            return tabela.buscar(estabelecimento, id);
         }
 
         @Override
-        public List<Pedido> findByCotacao(CotacaoId cotacao) {
-            return dados.values().stream().filter(p -> p.cotacao().equals(cotacao)).map(Pedidos::copia).toList();
+        public List<Pedido> findByCotacao(EstabelecimentoId estabelecimento, CotacaoId cotacao) {
+            return tabela.todos(estabelecimento).stream().filter(p -> p.cotacao().equals(cotacao)).toList();
         }
 
         @Override
-        public void save(Pedido pedido) {
-            dados.put(pedido.id(), copia(pedido));
-        }
-
-        private static Pedido copia(Pedido p) {
-            return new Pedido(p.id(), p.cotacao(), p.fornecedor(), p.data(), p.status(), p.itens());
+        public void save(EstabelecimentoId estabelecimento, Pedido pedido) {
+            tabela.gravar(estabelecimento, pedido.id(), pedido);
         }
     }
 
     public static final class Historico implements HistoricoPrecoRepository {
-        private final List<HistoricoPreco> dados = new ArrayList<>();
+        private record Registro(EstabelecimentoId dono, HistoricoPreco preco) {
+        }
+
+        private final List<Registro> dados = new ArrayList<>();
 
         @Override
-        public Optional<BigDecimal> findUltimoPreco(ItemId item, FornecedorId fornecedor) {
+        public Optional<BigDecimal> findUltimoPreco(EstabelecimentoId estabelecimento, ItemId item,
+                                                    FornecedorId fornecedor) {
             return dados.stream()
+                    .filter(r -> r.dono().equals(estabelecimento))
+                    .map(Registro::preco)
                     .filter(h -> h.item().equals(item) && h.fornecedor().equals(fornecedor))
                     .max(Comparator.comparing(HistoricoPreco::data))
                     .map(HistoricoPreco::preco);
         }
 
         @Override
-        public void save(HistoricoPreco preco) {
-            dados.add(preco);
+        public void save(EstabelecimentoId estabelecimento, HistoricoPreco preco) {
+            dados.add(new Registro(estabelecimento, preco));
         }
 
-        public List<HistoricoPreco> todos() {
-            return List.copyOf(dados);
+        public List<HistoricoPreco> todos(EstabelecimentoId estabelecimento) {
+            return dados.stream().filter(r -> r.dono().equals(estabelecimento)).map(Registro::preco).toList();
         }
     }
 }

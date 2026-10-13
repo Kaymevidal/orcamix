@@ -4,6 +4,7 @@ import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.FuncionarioRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.funcionario.Funcionario;
 import br.com.kvmsystem.orcamix.domain.funcionario.FuncionarioId;
 
@@ -22,50 +23,50 @@ public final class CadastroDeFuncionarios {
     }
 
     /** @param telefoneWhatsapp como o usuário digitou; "(15) 98888-7777" vira "+5515988887777" */
-    public FuncionarioId cadastrar(String nome, String telefoneWhatsapp) {
+    public FuncionarioId cadastrar(EstabelecimentoId estabelecimento, String nome, String telefoneWhatsapp) {
         String telefone = TelefoneWhatsapp.normalizar(telefoneWhatsapp);
         Funcionario funcionario = ErroDeAplicacao.validando(() ->
                 new Funcionario(FuncionarioId.novo(), nome, telefone, true));
-        transacao.runInTransaction(() -> funcionarios.save(funcionario));
+        transacao.runInTransaction(() -> funcionarios.save(estabelecimento, funcionario));
         return funcionario.id();
     }
 
-    public void alterar(FuncionarioId id, String nome, String telefoneWhatsapp) {
+    public void alterar(EstabelecimentoId estabelecimento, FuncionarioId id, String nome, String telefoneWhatsapp) {
         String telefone = TelefoneWhatsapp.normalizar(telefoneWhatsapp);
         transacao.runInTransaction(() -> {
-            Funcionario funcionario = carregar(id);
+            Funcionario funcionario = carregar(estabelecimento, id);
             ErroDeAplicacao.validando(() -> {
                 funcionario.alterarNome(nome);
                 funcionario.alterarTelefoneWhatsapp(telefone);
             });
-            funcionarios.save(funcionario);
+            funcionarios.save(estabelecimento, funcionario);
         });
     }
 
-    public void desativar(FuncionarioId id) {
+    public void desativar(EstabelecimentoId estabelecimento, FuncionarioId id) {
         transacao.runInTransaction(() -> {
-            Funcionario funcionario = carregar(id);
+            Funcionario funcionario = carregar(estabelecimento, id);
             funcionario.desativar();
-            funcionarios.save(funcionario);
+            funcionarios.save(estabelecimento, funcionario);
         });
     }
 
-    public void reativar(FuncionarioId id) {
+    public void reativar(EstabelecimentoId estabelecimento, FuncionarioId id) {
         transacao.runInTransaction(() -> {
-            Funcionario funcionario = carregar(id);
+            Funcionario funcionario = carregar(estabelecimento, id);
             funcionario.reativar();
-            funcionarios.save(funcionario);
+            funcionarios.save(estabelecimento, funcionario);
         });
     }
 
-    public List<Funcionario> listarAtivos() {
-        return funcionarios.findByAtivoTrue().stream()
+    public List<Funcionario> listarAtivos(EstabelecimentoId estabelecimento) {
+        return funcionarios.findByAtivoTrue(estabelecimento).stream()
                 .sorted(Comparator.comparing(Funcionario::nome, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 
-    private Funcionario carregar(FuncionarioId id) {
-        return funcionarios.findById(id)
+    private Funcionario carregar(EstabelecimentoId estabelecimento, FuncionarioId id) {
+        return funcionarios.findById(estabelecimento, id)
                 .orElseThrow(() -> new ErroDeAplicacao(Erro.FUNCIONARIO_NAO_ENCONTRADO, "funcionário " + id));
     }
 }

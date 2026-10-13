@@ -5,6 +5,7 @@ import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
 import br.com.kvmsystem.orcamix.application.port.EnderecosPublicos;
+import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
 import br.com.kvmsystem.orcamix.application.port.FornecedorItemRepository;
 import br.com.kvmsystem.orcamix.application.port.FornecedorRepository;
 import br.com.kvmsystem.orcamix.application.port.GeradorDeToken;
@@ -18,6 +19,8 @@ import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.cotacao.MontagemCotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorItem;
@@ -48,6 +51,7 @@ public final class RodadaDeCotacao {
     private final FornecedorRepository fornecedores;
     private final FornecedorItemRepository catalogo;
     private final CotacaoRepository cotacoes;
+    private final EstabelecimentoRepository estabelecimentos;
     private final GeradorDeToken tokens;
     private final EnderecosPublicos enderecos;
     private final TransactionRunner transacao;
@@ -55,7 +59,8 @@ public final class RodadaDeCotacao {
     private final MensagemWhatsapp mensagens;
 
     public RodadaDeCotacao(ContagemRepository contagens, ItemRepository itens, FornecedorRepository fornecedores,
-                           FornecedorItemRepository catalogo, CotacaoRepository cotacoes, GeradorDeToken tokens,
+                           FornecedorItemRepository catalogo, CotacaoRepository cotacoes,
+                           EstabelecimentoRepository estabelecimentos, GeradorDeToken tokens,
                            EnderecosPublicos enderecos, TransactionRunner transacao, Clock relogio,
                            MensagemWhatsapp mensagens) {
         this.contagens = contagens;
@@ -63,6 +68,7 @@ public final class RodadaDeCotacao {
         this.fornecedores = fornecedores;
         this.catalogo = catalogo;
         this.cotacoes = cotacoes;
+        this.estabelecimentos = estabelecimentos;
         this.tokens = tokens;
         this.enderecos = enderecos;
         this.transacao = transacao;
@@ -71,12 +77,12 @@ public final class RodadaDeCotacao {
     }
 
     /** Monta a rodada a partir de uma contagem fechada. Fica em rascunho até {@link #enviar}. */
-    public RodadaPreparada preparar(ContagemId contagemId, Instant prazoLimite) {
+    public RodadaPreparada preparar(EstabelecimentoId estabelecimento, ContagemId contagemId, Instant prazoLimite) {
         return transacao.inTransaction(() -> {
-            cotacoes.findEmAndamento().ifPresent(atual -> {
+            cotacoes.findEmAndamento(estabelecimento).ifPresent(atual -> {
                 throw new ErroDeAplicacao(Erro.COTACAO_EM_ANDAMENTO, "cotação " + atual.id());
             });
-            Contagem contagem = contagens.findById(contagemId)
+            Contagem contagem = contagens.findById(estabelecimento, contagemId)
                     .orElseThrow(() -> new ErroDeAplicacao(Erro.CONTAGEM_NAO_ENCONTRADA, "contagem " + contagemId));
             if (contagem.aberta()) {
                 throw new ErroDeAplicacao(Erro.CONTAGEM_AINDA_ABERTA, "contagem " + contagemId);
@@ -84,16 +90,17 @@ public final class RodadaDeCotacao {
             Instant agora = relogio.instant();
             exigirPrazoFuturo(prazoLimite, agora);
 
-            ResultadoNecessidade necessidade = CalculoNecessidade.calcular(itens.findAll(), contagem.estoqueContado());
+            ResultadoNecessidade necessidade = CalculoNecessidade.calcular(
+                    itens.findAll(estabelecimento), contagem.estoqueContado());
             if (necessidade.aComprar().isEmpty()) {
                 throw new ErroDeAplicacao(Erro.NADA_A_COTAR,
                         necessidade.quantidadeSemContagem() + " itens sem contagem");
             }
-            MontagemCotacao montagem = Cotacao.montar(contagem.id(), necessidade.aComprar(), catalogoAtivo(),
-                    agora, prazoLimite);
+            MontagemCotacao montagem = Cotacao.montar(contagem.id(), necessidade.aComprar(),
+                    catalogoAtivo(estabelecimento), agora, prazoLimite);
             Cotacao cotacao = montagem.cotacao().orElseThrow(() -> new ErroDeAplicacao(Erro.ITENS_SEM_FORNECEDOR,
                     montagem.itensSemFornecedor().stream().map(Item::descricao).collect(Collectors.joining(", "))));
-            cotacoes.save(cotacao);
+            cotacoes.save(estabelecimento, cotacao);
 
             return new RodadaPreparada(cotacao.id(), cotacao.fornecedores().size(), cotacao.itens().size(),
                     necessidade.semContagem(), montagem.itensSemFornecedor());
@@ -101,15 +108,15 @@ public final class RodadaDeCotacao {
     }
 
     /** Vínculos dos fornecedores ativos, por ordem alfabética do fornecedor — a ordem da cotação. */
-    private List<FornecedorItem> catalogoAtivo() {
-        List<Fornecedor> ativos = fornecedores.findByAtivoTrue().stream()
+    private List<FornecedorItem> catalogoAtivo(EstabelecimentoId estabelecimento) {
+        List<Fornecedor> ativos = fornecedores.findByAtivoTrue(estabelecimento).stream()
                 .sorted(Comparator.comparing(Fornecedor::nome, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         Map<FornecedorId, Integer> posicao = new HashMap<>();
         for (int i = 0; i < ativos.size(); i++) {
             posicao.put(ativos.get(i).id(), i);
         }
-        return catalogo.findAll().stream()
+        return catalogo.findAll(estabelecimento).stream()
                 .filter(vinculo -> posicao.containsKey(vinculo.fornecedor()))
                 .sorted(Comparator.comparingInt(vinculo -> posicao.get(vinculo.fornecedor())))
                 .toList();
@@ -119,9 +126,9 @@ public final class RodadaDeCotacao {
      * Gera o link de cada fornecedor e devolve as mensagens do WhatsApp para o
      * responsável enviar. A partir daqui as páginas aceitam resposta até o prazo.
      */
-    public List<ConviteDeCotacao> enviar(CotacaoId id) {
+    public List<ConviteDeCotacao> enviar(EstabelecimentoId estabelecimento, CotacaoId id) {
         return transacao.inTransaction(() -> {
-            Cotacao cotacao = carregar(id);
+            Cotacao cotacao = carregar(estabelecimento, id);
             if (cotacao.status() == StatusCotacao.FECHADA) {
                 throw new ErroDeAplicacao(Erro.COTACAO_FECHADA, "cotação " + id);
             }
@@ -132,28 +139,30 @@ public final class RodadaDeCotacao {
             Map<FornecedorId, String> tokensPorFornecedor = cotacao.fornecedores().stream()
                     .collect(Collectors.toMap(CotacaoFornecedor::fornecedor, parte -> tokens.novo()));
             cotacao.registrarEnvio(tokensPorFornecedor);
-            cotacoes.save(cotacao);
-            return convites(cotacao);
+            cotacoes.save(estabelecimento, cotacao);
+            return convites(estabelecimento, cotacao);
         });
     }
 
     /** Os links de uma cotação já enviada — para reenviar a quem não recebeu ou não respondeu. */
-    public List<ConviteDeCotacao> convites(CotacaoId id) {
-        Cotacao cotacao = carregar(id);
+    public List<ConviteDeCotacao> convites(EstabelecimentoId estabelecimento, CotacaoId id) {
+        Cotacao cotacao = carregar(estabelecimento, id);
         if (cotacao.status() == StatusCotacao.RASCUNHO) {
             throw new ErroDeAplicacao(Erro.COTACAO_NAO_ENVIADA, "cotação " + id);
         }
-        return convites(cotacao);
+        return convites(estabelecimento, cotacao);
     }
 
-    private List<ConviteDeCotacao> convites(Cotacao cotacao) {
-        Map<FornecedorId, Fornecedor> fornecedoresPorId = fornecedores.findAll().stream()
+    private List<ConviteDeCotacao> convites(EstabelecimentoId estabelecimento, Cotacao cotacao) {
+        Estabelecimento restaurante = estabelecimentos.findById(estabelecimento).orElseThrow(() ->
+                new ErroDeAplicacao(Erro.ESTABELECIMENTO_NAO_ENCONTRADO, "estabelecimento " + estabelecimento));
+        Map<FornecedorId, Fornecedor> fornecedoresPorId = fornecedores.findAll(estabelecimento).stream()
                 .collect(Collectors.toMap(Fornecedor::id, Function.identity()));
         return cotacao.fornecedores().stream()
                 .map(parte -> {
                     Fornecedor fornecedor = fornecedoresPorId.get(parte.fornecedor());
                     URI link = enderecos.paginaDeCotacao(parte.token().orElseThrow());
-                    String texto = mensagens.conviteCotacao(fornecedor, link, parte.itens().size(),
+                    String texto = mensagens.conviteCotacao(restaurante, fornecedor, link, parte.itens().size(),
                             cotacao.prazoLimite());
                     return new ConviteDeCotacao(fornecedor.id(), fornecedor.nome(), link,
                             MensagemWhatsapp.link(fornecedor.telefoneWhatsapp(), texto), parte.respondeu());
@@ -161,9 +170,9 @@ public final class RodadaDeCotacao {
                 .toList();
     }
 
-    /** A cotação que ainda não virou pedido. */
-    public Optional<CotacaoId> emAndamento() {
-        return cotacoes.findEmAndamento().map(Cotacao::id);
+    /** A cotação do restaurante que ainda não virou pedido. */
+    public Optional<CotacaoId> emAndamento(EstabelecimentoId estabelecimento) {
+        return cotacoes.findEmAndamento(estabelecimento).map(Cotacao::id);
     }
 
     private static void exigirPrazoFuturo(Instant prazoLimite, Instant agora) {
@@ -172,8 +181,8 @@ public final class RodadaDeCotacao {
         }
     }
 
-    private Cotacao carregar(CotacaoId id) {
-        return cotacoes.findById(id)
+    private Cotacao carregar(EstabelecimentoId estabelecimento, CotacaoId id) {
+        return cotacoes.findById(estabelecimento, id)
                 .orElseThrow(() -> new ErroDeAplicacao(Erro.COTACAO_NAO_ENCONTRADA, "cotação " + id));
     }
 }

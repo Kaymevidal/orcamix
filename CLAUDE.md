@@ -289,13 +289,16 @@ para um JDK 21.
 - painel de comparação com totais e trocas
 - pedidos e mensagens do WhatsApp
 
-Ainda é de um estabelecimento só: o `Estabelecimento` vem da configuração.
+- contas: `AdministracaoDeContas` (criar conta e redefinir senha, por comando)
+  e `Autenticacao` (login por e-mail e senha)
+- vários restaurantes: todo caso de uso e todo repositório recebe o
+  `EstabelecimentoId`; as páginas por link descobrem o restaurante pelo token
+  (`NoEstabelecimento`). `IsolamentoEntreRestaurantesTest` prova que um não
+  alcança dado do outro
 
 Próximos, para o MVP do João, nesta ordem:
-1. usuário e estabelecimento — login do João, estabelecimento vindo do login,
-   conta criada por comando de administração (domain e application)
-2. `orcamix-persistence` — PostgreSQL + Flyway, com `estabelecimento_id` em
+1. `orcamix-persistence` — PostgreSQL + Flyway, com `estabelecimento_id` em
    tudo
-3. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
-   limite de tentativas
-4. deploy em plano gratuito
+2. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
+   limite de tentativas, comando para criar a conta do João
+3. deploy em plano gratuito

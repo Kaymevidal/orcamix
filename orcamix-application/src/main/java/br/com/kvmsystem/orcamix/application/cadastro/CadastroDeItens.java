@@ -4,6 +4,7 @@ import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.item.Item;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import br.com.kvmsystem.orcamix.domain.item.Unidade;
@@ -12,7 +13,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 
-/** Cadastro de itens. Item nunca é apagado, só desativado. */
+/** Cadastro de itens do restaurante. Item nunca é apagado, só desativado. */
 public final class CadastroDeItens {
 
     private final ItemRepository itens;
@@ -23,51 +24,53 @@ public final class CadastroDeItens {
         this.transacao = transacao;
     }
 
-    public ItemId cadastrar(String descricao, Unidade unidade, String categoria, String localEstoque,
-                            BigDecimal consumoSemanal) {
+    public ItemId cadastrar(EstabelecimentoId estabelecimento, String descricao, Unidade unidade, String categoria,
+                            String localEstoque, BigDecimal consumoSemanal) {
         Item item = ErroDeAplicacao.validando(() ->
                 new Item(ItemId.novo(), descricao, unidade, categoria, localEstoque, consumoSemanal, true));
-        transacao.runInTransaction(() -> itens.save(item));
+        transacao.runInTransaction(() -> itens.save(estabelecimento, item));
         return item.id();
     }
 
     /** A unidade não muda depois do cadastro — veja {@link Item}. */
-    public void alterar(ItemId id, String descricao, String categoria, String localEstoque, BigDecimal consumoSemanal) {
+    public void alterar(EstabelecimentoId estabelecimento, ItemId id, String descricao, String categoria,
+                        String localEstoque, BigDecimal consumoSemanal) {
         transacao.runInTransaction(() -> {
-            Item item = carregar(id);
+            Item item = carregar(estabelecimento, id);
             ErroDeAplicacao.validando(() -> {
                 item.alterarDescricao(descricao);
                 item.alterarCategoria(categoria);
                 item.alterarLocalEstoque(localEstoque);
                 item.alterarConsumoSemanal(consumoSemanal);
             });
-            itens.save(item);
+            itens.save(estabelecimento, item);
         });
     }
 
-    public void desativar(ItemId id) {
+    public void desativar(EstabelecimentoId estabelecimento, ItemId id) {
         transacao.runInTransaction(() -> {
-            Item item = carregar(id);
+            Item item = carregar(estabelecimento, id);
             item.desativar();
-            itens.save(item);
+            itens.save(estabelecimento, item);
         });
     }
 
-    public void reativar(ItemId id) {
+    public void reativar(EstabelecimentoId estabelecimento, ItemId id) {
         transacao.runInTransaction(() -> {
-            Item item = carregar(id);
+            Item item = carregar(estabelecimento, id);
             item.reativar();
-            itens.save(item);
+            itens.save(estabelecimento, item);
         });
     }
 
-    public List<Item> listarAtivos() {
-        return itens.findByAtivoTrue().stream()
+    public List<Item> listarAtivos(EstabelecimentoId estabelecimento) {
+        return itens.findByAtivoTrue(estabelecimento).stream()
                 .sorted(Comparator.comparing(Item::descricao, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 
-    private Item carregar(ItemId id) {
-        return itens.findById(id).orElseThrow(() -> new ErroDeAplicacao(Erro.ITEM_NAO_ENCONTRADO, "item " + id));
+    private Item carregar(EstabelecimentoId estabelecimento, ItemId id) {
+        return itens.findById(estabelecimento, id)
+                .orElseThrow(() -> new ErroDeAplicacao(Erro.ITEM_NAO_ENCONTRADO, "item " + id));
     }
 }

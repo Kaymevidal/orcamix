@@ -10,8 +10,10 @@ import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
 import br.com.kvmsystem.orcamix.domain.comparacao.ComparacaoPrecos;
 import br.com.kvmsystem.orcamix.domain.comparacao.ResultadoComparacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
+import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.item.Item;
@@ -47,34 +49,36 @@ public final class PainelDeComparacao {
         this.transacao = transacao;
     }
 
-    public Painel montar(CotacaoId id) {
-        return montar(carregar(id));
+    public Painel montar(EstabelecimentoId estabelecimento, CotacaoId id) {
+        return montar(estabelecimento, carregar(estabelecimento, id));
     }
 
-    public Painel trocarFornecedor(CotacaoId id, ItemId item, FornecedorId fornecedor) {
+    public Painel trocarFornecedor(EstabelecimentoId estabelecimento, CotacaoId id, ItemId item,
+                                   FornecedorId fornecedor) {
         return transacao.inTransaction(() -> {
-            Cotacao cotacao = carregarEmAndamento(id);
-            if (!montar(cotacao).comparacao().podeSobrescrever(item, fornecedor)) {
+            Cotacao cotacao = carregarEmAndamento(estabelecimento, id);
+            if (!montar(estabelecimento, cotacao).comparacao().podeSobrescrever(item, fornecedor)) {
                 throw new ErroDeAplicacao(Erro.TROCA_INVALIDA, "item " + item + ", fornecedor " + fornecedor);
             }
             cotacao.escolherFornecedor(item, fornecedor);
-            cotacoes.save(cotacao);
-            return montar(cotacao);
+            cotacoes.save(estabelecimento, cotacao);
+            return montar(estabelecimento, cotacao);
         });
     }
 
     /** Volta o item para a sugestão do sistema. */
-    public Painel desfazerTroca(CotacaoId id, ItemId item) {
+    public Painel desfazerTroca(EstabelecimentoId estabelecimento, CotacaoId id, ItemId item) {
         return transacao.inTransaction(() -> {
-            Cotacao cotacao = carregarEmAndamento(id);
+            Cotacao cotacao = carregarEmAndamento(estabelecimento, id);
             cotacao.desfazerEscolha(item);
-            cotacoes.save(cotacao);
-            return montar(cotacao);
+            cotacoes.save(estabelecimento, cotacao);
+            return montar(estabelecimento, cotacao);
         });
     }
 
-    private Painel montar(Cotacao cotacao) {
-        ResultadoComparacao comparacao = ComparacaoPrecos.comparar(cotacao.ofertas(historico::findUltimoPreco));
+    private Painel montar(EstabelecimentoId estabelecimento, Cotacao cotacao) {
+        ResultadoComparacao comparacao = ComparacaoPrecos.comparar(cotacao.ofertas(
+                (item, fornecedor) -> historico.findUltimoPreco(estabelecimento, item, fornecedor)));
         List<ItemId> descartadas = new ArrayList<>();
         for (var troca : cotacao.escolhasManuais().entrySet()) {
             if (comparacao.podeSobrescrever(troca.getKey(), troca.getValue())) {
@@ -85,13 +89,13 @@ public final class PainelDeComparacao {
         }
 
         Set<ItemId> itensDaCotacao = new HashSet<>(cotacao.itens());
-        Map<ItemId, Item> itensPorId = itens.findAll().stream()
+        Map<ItemId, Item> itensPorId = itens.findAll(estabelecimento).stream()
                 .filter(item -> itensDaCotacao.contains(item.id()))
                 .collect(Collectors.toMap(Item::id, Function.identity()));
         Set<FornecedorId> fornecedoresDaCotacao = cotacao.fornecedores().stream()
-                .map(parte -> parte.fornecedor())
+                .map(CotacaoFornecedor::fornecedor)
                 .collect(Collectors.toSet());
-        Map<FornecedorId, Fornecedor> fornecedoresPorId = fornecedores.findAll().stream()
+        Map<FornecedorId, Fornecedor> fornecedoresPorId = fornecedores.findAll(estabelecimento).stream()
                 .filter(fornecedor -> fornecedoresDaCotacao.contains(fornecedor.id()))
                 .collect(Collectors.toMap(Fornecedor::id, Function.identity()));
 
@@ -99,16 +103,16 @@ public final class PainelDeComparacao {
                 cotacao.fornecedores().size(), comparacao, itensPorId, fornecedoresPorId, descartadas);
     }
 
-    private Cotacao carregarEmAndamento(CotacaoId id) {
-        Cotacao cotacao = carregar(id);
+    private Cotacao carregarEmAndamento(EstabelecimentoId estabelecimento, CotacaoId id) {
+        Cotacao cotacao = carregar(estabelecimento, id);
         if (cotacao.status() == StatusCotacao.FECHADA) {
             throw new ErroDeAplicacao(Erro.COTACAO_FECHADA, "cotação " + id);
         }
         return cotacao;
     }
 
-    private Cotacao carregar(CotacaoId id) {
-        return cotacoes.findById(id)
+    private Cotacao carregar(EstabelecimentoId estabelecimento, CotacaoId id) {
+        return cotacoes.findById(estabelecimento, id)
                 .orElseThrow(() -> new ErroDeAplicacao(Erro.COTACAO_NAO_ENCONTRADA, "cotação " + id));
     }
 }

@@ -21,55 +21,55 @@ class ContagemDeEstoqueTest {
 
     @Test
     void abreComADataDeHojeNoFusoDoRestaurante() {
-        ContagemId id = c.contagem.abrir("João");
+        ContagemId id = c.contagem.abrir(c.restaurante, "João");
 
-        Contagem aberta = c.contagem.contagemAberta().orElseThrow();
+        Contagem aberta = c.contagem.contagemAberta(c.restaurante).orElseThrow();
         assertThat(aberta.id()).isEqualTo(id);
         assertThat(aberta.data()).isEqualTo(LocalDate.of(2026, 10, 11));
     }
 
     @Test
     void soUmaContagemAbertaPorVez() {
-        c.contagem.abrir("João");
+        c.contagem.abrir(c.restaurante, "João");
 
-        falhaCom(Erro.CONTAGEM_JA_ABERTA, () -> c.contagem.abrir("Maria"));
+        falhaCom(Erro.CONTAGEM_JA_ABERTA, () -> c.contagem.abrir(c.restaurante, "Maria"));
     }
 
     @Test
     void quantidadeNegativaOuVaziaERecusada() {
-        ContagemId id = c.contagem.abrir("João");
+        ContagemId id = c.contagem.abrir(c.restaurante, "João");
 
-        falhaCom(Erro.QUANTIDADE_INVALIDA, () -> c.contagem.registrar(id, c.arroz, dec("-1")));
-        falhaCom(Erro.QUANTIDADE_INVALIDA, () -> c.contagem.registrar(id, c.arroz, null));
+        falhaCom(Erro.QUANTIDADE_INVALIDA, () -> c.contagem.registrar(c.restaurante, id, c.arroz, dec("-1")));
+        falhaCom(Erro.QUANTIDADE_INVALIDA, () -> c.contagem.registrar(c.restaurante, id, c.arroz, null));
     }
 
     @Test
     void itemDesativadoOuInexistenteERecusado() {
-        ContagemId id = c.contagem.abrir("João");
-        c.cadastroDeItens.desativar(c.sal);
+        ContagemId id = c.contagem.abrir(c.restaurante, "João");
+        c.cadastroDeItens.desativar(c.restaurante, c.sal);
 
-        falhaCom(Erro.ITEM_INATIVO, () -> c.contagem.registrar(id, c.sal, dec("1")));
-        falhaCom(Erro.ITEM_NAO_ENCONTRADO, () -> c.contagem.registrar(id, ItemId.novo(), dec("1")));
+        falhaCom(Erro.ITEM_INATIVO, () -> c.contagem.registrar(c.restaurante, id, c.sal, dec("1")));
+        falhaCom(Erro.ITEM_NAO_ENCONTRADO, () -> c.contagem.registrar(c.restaurante, id, ItemId.novo(), dec("1")));
     }
 
     @Test
     void contagemFechadaNaoAceitaLancamento() {
-        ContagemId id = c.contagem.abrir("João");
-        c.contagem.fechar(id);
+        ContagemId id = c.contagem.abrir(c.restaurante, "João");
+        c.contagem.fechar(c.restaurante, id);
 
-        falhaCom(Erro.CONTAGEM_FECHADA, () -> c.contagem.registrar(id, c.arroz, dec("1")));
-        falhaCom(Erro.CONTAGEM_FECHADA, () -> c.contagem.fechar(id));
-        falhaCom(Erro.CONTAGEM_NAO_ENCONTRADA, () -> c.contagem.fechar(ContagemId.novo()));
+        falhaCom(Erro.CONTAGEM_FECHADA, () -> c.contagem.registrar(c.restaurante, id, c.arroz, dec("1")));
+        falhaCom(Erro.CONTAGEM_FECHADA, () -> c.contagem.fechar(c.restaurante, id));
+        falhaCom(Erro.CONTAGEM_NAO_ENCONTRADA, () -> c.contagem.fechar(c.restaurante, ContagemId.novo()));
     }
 
     @Test
     void mostraANecessidadeAntesDeFechar() {
-        ContagemId id = c.contagem.abrir("João");
-        c.contagem.registrar(id, c.arroz, dec("13"));
-        c.contagem.registrar(id, c.feijao, dec("4"));
-        c.contagem.desfazer(id, c.feijao);
+        ContagemId id = c.contagem.abrir(c.restaurante, "João");
+        c.contagem.registrar(c.restaurante, id, c.arroz, dec("13"));
+        c.contagem.registrar(c.restaurante, id, c.feijao, dec("4"));
+        c.contagem.desfazer(c.restaurante, id, c.feijao);
 
-        ResultadoNecessidade necessidade = c.contagem.necessidade(id);
+        ResultadoNecessidade necessidade = c.contagem.necessidade(c.restaurante, id);
 
         assertThat(necessidade.aComprar()).extracting(n -> n.item().id()).containsExactly(c.arroz);
         assertThat(necessidade.aComprar()).extracting(Necessidade::quantidade)

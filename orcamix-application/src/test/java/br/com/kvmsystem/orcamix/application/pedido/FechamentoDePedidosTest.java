@@ -33,59 +33,59 @@ class FechamentoDePedidosTest {
     @Test
     void naoGeraPedidoDuasVezes() {
         CotacaoId cotacao = rodadaRespondidaSoPeloAtacado();
-        c.fechamento.gerarPedidos(cotacao);
+        c.fechamento.gerarPedidos(c.restaurante, cotacao);
 
-        falhaCom(Erro.COTACAO_FECHADA, () -> c.fechamento.gerarPedidos(cotacao));
-        assertThat(c.fechamento.pedidosDaCotacao(cotacao)).hasSize(1);
+        falhaCom(Erro.COTACAO_FECHADA, () -> c.fechamento.gerarPedidos(c.restaurante, cotacao));
+        assertThat(c.fechamento.pedidosDaCotacao(c.restaurante, cotacao)).hasSize(1);
     }
 
     @Test
     void pedidoDiretoPeloUltimoPrecoSemEnviarCotacao() {
-        c.banco.historico.save(new HistoricoPreco(c.tomate, c.hortifruti, dec("50.00"), LocalDate.of(2026, 10, 4)));
-        CotacaoId cotacao = c.rodada.preparar(c.contagemFechada(Map.of(c.tomate, "7.7")), Cenario.PRAZO).cotacao();
+        c.banco.historico.save(c.restaurante, new HistoricoPreco(c.tomate, c.hortifruti, dec("50.00"), LocalDate.of(2026, 10, 4)));
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, c.contagemFechada(Map.of(c.tomate, "7.7")), Cenario.PRAZO).cotacao();
 
-        List<PedidoId> pedidos = c.fechamento.gerarPedidos(cotacao);
+        List<PedidoId> pedidos = c.fechamento.gerarPedidos(c.restaurante, cotacao);
 
-        Pedido pedido = c.banco.pedidos.findById(pedidos.getFirst()).orElseThrow();
+        Pedido pedido = c.banco.pedidos.findById(c.restaurante, pedidos.getFirst()).orElseThrow();
         assertThat(pedido.fornecedor()).isEqualTo(c.hortifruti);
         assertThat(pedido.itens()).extracting(PedidoItem::origem).containsExactly(OrigemPreco.ESTIMADO);
-        assertThat(c.fechamento.paraEnviar(pedido.id()).contemEstimativa()).isTrue();
+        assertThat(c.fechamento.paraEnviar(c.restaurante, pedido.id()).contemEstimativa()).isTrue();
     }
 
     @Test
     void semRespostaESemHistoricoNaoHaPedido() {
-        CotacaoId cotacao = c.rodada.preparar(c.contagemFechada(Map.of(c.tomate, "7.7")), Cenario.PRAZO).cotacao();
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, c.contagemFechada(Map.of(c.tomate, "7.7")), Cenario.PRAZO).cotacao();
 
-        falhaCom(Erro.NENHUM_ITEM_ESCOLHIDO, () -> c.fechamento.gerarPedidos(cotacao));
-        assertThat(c.rodada.emAndamento()).contains(cotacao);
+        falhaCom(Erro.NENHUM_ITEM_ESCOLHIDO, () -> c.fechamento.gerarPedidos(c.restaurante, cotacao));
+        assertThat(c.rodada.emAndamento(c.restaurante)).contains(cotacao);
     }
 
     @Test
     void precoEstimadoNaoEntraNoHistorico() {
-        c.banco.historico.save(new HistoricoPreco(c.tomate, c.hortifruti, dec("50.00"), LocalDate.of(2026, 10, 4)));
-        CotacaoId cotacao = c.rodada.preparar(c.contagemFechada(Map.of(c.tomate, "7.7")), Cenario.PRAZO).cotacao();
-        PedidoId pedido = c.fechamento.gerarPedidos(cotacao).getFirst();
+        c.banco.historico.save(c.restaurante, new HistoricoPreco(c.tomate, c.hortifruti, dec("50.00"), LocalDate.of(2026, 10, 4)));
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, c.contagemFechada(Map.of(c.tomate, "7.7")), Cenario.PRAZO).cotacao();
+        PedidoId pedido = c.fechamento.gerarPedidos(c.restaurante, cotacao).getFirst();
 
-        c.fechamento.marcarEnviado(pedido);
+        c.fechamento.marcarEnviado(c.restaurante, pedido);
 
-        assertThat(c.banco.historico.todos()).hasSize(1);
-        assertThat(c.banco.pedidos.findById(pedido).orElseThrow().status()).isEqualTo(StatusPedido.ENVIADO);
+        assertThat(c.banco.historico.todos(c.restaurante)).hasSize(1);
+        assertThat(c.banco.pedidos.findById(c.restaurante, pedido).orElseThrow().status()).isEqualTo(StatusPedido.ENVIADO);
     }
 
     @Test
     void naoEnviaDuasVezes() {
-        PedidoId pedido = c.fechamento.gerarPedidos(rodadaRespondidaSoPeloAtacado()).getFirst();
-        c.fechamento.marcarEnviado(pedido);
+        PedidoId pedido = c.fechamento.gerarPedidos(c.restaurante, rodadaRespondidaSoPeloAtacado()).getFirst();
+        c.fechamento.marcarEnviado(c.restaurante, pedido);
 
-        falhaCom(Erro.PEDIDO_JA_ENVIADO, () -> c.fechamento.marcarEnviado(pedido));
-        assertThat(c.banco.historico.todos()).hasSize(2);
+        falhaCom(Erro.PEDIDO_JA_ENVIADO, () -> c.fechamento.marcarEnviado(c.restaurante, pedido));
+        assertThat(c.banco.historico.todos(c.restaurante)).hasSize(2);
     }
 
     @Test
     void conferirOPedidoNaoMudaNada() {
-        PedidoId pedido = c.fechamento.gerarPedidos(rodadaRespondidaSoPeloAtacado()).getFirst();
+        PedidoId pedido = c.fechamento.gerarPedidos(c.restaurante, rodadaRespondidaSoPeloAtacado()).getFirst();
 
-        PedidoParaEnviar paraEnviar = c.fechamento.paraEnviar(pedido);
+        PedidoParaEnviar paraEnviar = c.fechamento.paraEnviar(c.restaurante, pedido);
 
         assertThat(paraEnviar.texto()).isEqualTo("""
                 Olá, Atacado Bom Preço! Aqui é do Restaurante do João.
@@ -94,7 +94,7 @@ class FechamentoDePedidosTest {
                 • 4 cx Tomate
                 Pode confirmar, por favor?""");
         assertThat(paraEnviar.total()).isEqualTo(dec("230.00"));
-        assertThat(c.banco.pedidos.findById(pedido).orElseThrow().status()).isEqualTo(StatusPedido.RASCUNHO);
-        assertThat(c.banco.historico.todos()).isEmpty();
+        assertThat(c.banco.pedidos.findById(c.restaurante, pedido).orElseThrow().status()).isEqualTo(StatusPedido.RASCUNHO);
+        assertThat(c.banco.historico.todos(c.restaurante)).isEmpty();
     }
 }

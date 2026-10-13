@@ -1,6 +1,6 @@
 package br.com.kvmsystem.orcamix.application.whatsapp;
 
-import br.com.kvmsystem.orcamix.application.Estabelecimento;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.funcionario.Funcionario;
 import br.com.kvmsystem.orcamix.domain.item.Item;
@@ -29,13 +29,8 @@ public final class MensagemWhatsapp {
     private static final Locale PT_BR = Locale.of("pt", "BR");
     private static final DateTimeFormatter PRAZO = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm", PT_BR);
 
-    private final Estabelecimento estabelecimento;
-
-    public MensagemWhatsapp(Estabelecimento estabelecimento) {
-        this.estabelecimento = estabelecimento;
-    }
-
-    public String conviteCotacao(Fornecedor fornecedor, URI linkCotacao, int quantidadeItens, Instant prazoLimite) {
+    public String conviteCotacao(Estabelecimento estabelecimento, Fornecedor fornecedor, URI linkCotacao,
+                                 int quantidadeItens, Instant prazoLimite) {
         return """
                 Olá, %s! Aqui é do %s.
                 Segue o link da nossa cotação desta semana (%s):
@@ -53,7 +48,8 @@ public final class MensagemWhatsapp {
                 .formatted(funcionario.nome(), itens(quantidadeItens), linkContagem);
     }
 
-    public String pedido(Fornecedor fornecedor, List<PedidoItem> itensDoPedido, Map<ItemId, Item> itens) {
+    public String pedido(Estabelecimento estabelecimento, Fornecedor fornecedor, List<PedidoItem> itensDoPedido,
+                         Map<ItemId, Item> itens) {
         StringBuilder texto = new StringBuilder()
                 .append("Olá, ").append(fornecedor.nome()).append("! Aqui é do ")
                 .append(estabelecimento.nome()).append('.')

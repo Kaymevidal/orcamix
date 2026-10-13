@@ -34,97 +34,97 @@ class CadastroTest {
             +1 415 555 2671        | +14155552671
             """)
     void telefoneDigitadoViraE164(String digitado, String esperado) {
-        FornecedorId id = c.cadastroDeFornecedores.cadastrar("Fornecedor", digitado, null, null);
+        FornecedorId id = c.cadastroDeFornecedores.cadastrar(c.restaurante, "Fornecedor", digitado, null, null);
 
-        assertThat(c.banco.fornecedores.findById(id).orElseThrow().telefoneWhatsapp()).isEqualTo(esperado);
+        assertThat(c.banco.fornecedores.findById(c.restaurante, id).orElseThrow().telefoneWhatsapp()).isEqualTo(esperado);
     }
 
     @ParameterizedTest(name = "\"{0}\" é recusado")
     @NullAndEmptySource
     @ValueSource(strings = {"   ", "99999-8888", "123", "+55 15", "abc", "(15) 99999-88881234"})
     void telefoneInvalido(String digitado) {
-        falhaCom(Erro.TELEFONE_INVALIDO, () -> c.cadastroDeFornecedores.cadastrar("Fornecedor", digitado, null, null));
+        falhaCom(Erro.TELEFONE_INVALIDO, () -> c.cadastroDeFornecedores.cadastrar(c.restaurante, "Fornecedor", digitado, null, null));
     }
 
     @Test
     void campoInvalidoViraErroDeCadastroNaoExcecaoCrua() {
         falhaCom(Erro.DADOS_INVALIDOS,
-                () -> c.cadastroDeItens.cadastrar("  ", Unidade.KG, null, null, dec("1")));
+                () -> c.cadastroDeItens.cadastrar(c.restaurante, "  ", Unidade.KG, null, null, dec("1")));
         falhaCom(Erro.DADOS_INVALIDOS,
-                () -> c.cadastroDeItens.cadastrar("Arroz", Unidade.KG, null, null, dec("-1")));
+                () -> c.cadastroDeItens.cadastrar(c.restaurante, "Arroz", Unidade.KG, null, null, dec("-1")));
         falhaCom(Erro.DADOS_INVALIDOS,
-                () -> c.cadastroDeItens.alterar(c.arroz, "Arroz", null, null, dec("-1")));
+                () -> c.cadastroDeItens.alterar(c.restaurante, c.arroz, "Arroz", null, null, dec("-1")));
         falhaCom(Erro.DADOS_INVALIDOS,
-                () -> c.cadastroDeFornecedores.vincularItem(c.atacado, c.sal, null, dec("0")));
+                () -> c.cadastroDeFornecedores.vincularItem(c.restaurante, c.atacado, c.sal, null, dec("0")));
     }
 
     @Test
     void alteracaoInvalidaNaoGravaNadaPelaMetade() {
         falhaCom(Erro.DADOS_INVALIDOS,
-                () -> c.cadastroDeItens.alterar(c.arroz, "Arroz tipo 1", null, null, dec("-1")));
+                () -> c.cadastroDeItens.alterar(c.restaurante, c.arroz, "Arroz tipo 1", null, null, dec("-1")));
 
-        assertThat(c.banco.itens.findById(c.arroz).orElseThrow().descricao()).isEqualTo("Arroz agulhinha");
+        assertThat(c.banco.itens.findById(c.restaurante, c.arroz).orElseThrow().descricao()).isEqualTo("Arroz agulhinha");
     }
 
     @Test
     void listaSoAtivosEmOrdemAlfabetica() {
-        c.cadastroDeItens.desativar(c.oleo);
-        c.cadastroDeFornecedores.desativar(c.hortifruti);
+        c.cadastroDeItens.desativar(c.restaurante, c.oleo);
+        c.cadastroDeFornecedores.desativar(c.restaurante, c.hortifruti);
 
-        assertThat(c.cadastroDeItens.listarAtivos()).extracting(Item::descricao)
+        assertThat(c.cadastroDeItens.listarAtivos(c.restaurante)).extracting(Item::descricao)
                 .containsExactly("Arroz agulhinha", "Feijão carioca", "Sal", "Tomate");
-        assertThat(c.cadastroDeFornecedores.listarAtivos()).extracting(Fornecedor::nome)
+        assertThat(c.cadastroDeFornecedores.listarAtivos(c.restaurante)).extracting(Fornecedor::nome)
                 .containsExactly("Atacado Bom Preço");
 
-        c.cadastroDeItens.reativar(c.oleo);
-        assertThat(c.cadastroDeItens.listarAtivos()).hasSize(5);
+        c.cadastroDeItens.reativar(c.restaurante, c.oleo);
+        assertThat(c.cadastroDeItens.listarAtivos(c.restaurante)).hasSize(5);
     }
 
     @Test
     void naoVinculaItemOuFornecedorDesativado() {
-        c.cadastroDeItens.desativar(c.sal);
-        falhaCom(Erro.ITEM_INATIVO, () -> c.cadastroDeFornecedores.vincularItem(c.atacado, c.sal, null, dec("1")));
+        c.cadastroDeItens.desativar(c.restaurante, c.sal);
+        falhaCom(Erro.ITEM_INATIVO, () -> c.cadastroDeFornecedores.vincularItem(c.restaurante, c.atacado, c.sal, null, dec("1")));
 
-        c.cadastroDeFornecedores.desativar(c.hortifruti);
+        c.cadastroDeFornecedores.desativar(c.restaurante, c.hortifruti);
         falhaCom(Erro.FORNECEDOR_INATIVO,
-                () -> c.cadastroDeFornecedores.vincularItem(c.hortifruti, c.arroz, null, dec("1")));
+                () -> c.cadastroDeFornecedores.vincularItem(c.restaurante, c.hortifruti, c.arroz, null, dec("1")));
     }
 
     @Test
     void vincularDeNovoAtualizaAEmbalagemEDesvincularRemove() {
-        c.cadastroDeFornecedores.vincularItem(c.atacado, c.arroz, "ARR1", dec("1"));
+        c.cadastroDeFornecedores.vincularItem(c.restaurante, c.atacado, c.arroz, "ARR1", dec("1"));
 
-        assertThat(c.cadastroDeFornecedores.itensDoFornecedor(c.atacado))
+        assertThat(c.cadastroDeFornecedores.itensDoFornecedor(c.restaurante, c.atacado))
                 .filteredOn(v -> v.item().equals(c.arroz))
                 .singleElement()
                 .extracting(FornecedorItem::embalagemMinima, FornecedorItem::codigoNoFornecedor)
                 .containsExactly(dec("1"), "ARR1");
 
-        c.cadastroDeFornecedores.desvincularItem(c.atacado, c.arroz);
-        assertThat(c.cadastroDeFornecedores.itensDoFornecedor(c.atacado)).extracting(FornecedorItem::item)
+        c.cadastroDeFornecedores.desvincularItem(c.restaurante, c.atacado, c.arroz);
+        assertThat(c.cadastroDeFornecedores.itensDoFornecedor(c.restaurante, c.atacado)).extracting(FornecedorItem::item)
                 .doesNotContain(c.arroz);
     }
 
     @Test
     void funcionarioComTelefoneDigitadoDoJeitoDoUsuario() {
-        FuncionarioId ana = c.cadastroDeFuncionarios.cadastrar("Ana", "(15) 96666-5555");
+        FuncionarioId ana = c.cadastroDeFuncionarios.cadastrar(c.restaurante, "Ana", "(15) 96666-5555");
 
-        assertThat(c.banco.funcionarios.findById(ana).orElseThrow().telefoneWhatsapp()).isEqualTo("+5515966665555");
-        falhaCom(Erro.TELEFONE_INVALIDO, () -> c.cadastroDeFuncionarios.cadastrar("Ana", "96666"));
-        falhaCom(Erro.DADOS_INVALIDOS, () -> c.cadastroDeFuncionarios.cadastrar("  ", "(15) 96666-5555"));
+        assertThat(c.banco.funcionarios.findById(c.restaurante, ana).orElseThrow().telefoneWhatsapp()).isEqualTo("+5515966665555");
+        falhaCom(Erro.TELEFONE_INVALIDO, () -> c.cadastroDeFuncionarios.cadastrar(c.restaurante, "Ana", "96666"));
+        falhaCom(Erro.DADOS_INVALIDOS, () -> c.cadastroDeFuncionarios.cadastrar(c.restaurante, "  ", "(15) 96666-5555"));
     }
 
     @Test
     void funcionarioDesativadoSaiDaListaMasNaoEApagado() {
-        c.cadastroDeFuncionarios.desativar(c.pedro);
+        c.cadastroDeFuncionarios.desativar(c.restaurante, c.pedro);
 
-        assertThat(c.cadastroDeFuncionarios.listarAtivos()).extracting(Funcionario::nome).containsExactly("Maria");
-        assertThat(c.banco.funcionarios.findById(c.pedro)).isPresent();
+        assertThat(c.cadastroDeFuncionarios.listarAtivos(c.restaurante)).extracting(Funcionario::nome).containsExactly("Maria");
+        assertThat(c.banco.funcionarios.findById(c.restaurante, c.pedro)).isPresent();
 
-        c.cadastroDeFuncionarios.alterar(c.pedro, "Pedro Henrique", "(15) 97777-6666");
-        c.cadastroDeFuncionarios.reativar(c.pedro);
-        assertThat(c.cadastroDeFuncionarios.listarAtivos()).extracting(Funcionario::nome)
+        c.cadastroDeFuncionarios.alterar(c.restaurante, c.pedro, "Pedro Henrique", "(15) 97777-6666");
+        c.cadastroDeFuncionarios.reativar(c.restaurante, c.pedro);
+        assertThat(c.cadastroDeFuncionarios.listarAtivos(c.restaurante)).extracting(Funcionario::nome)
                 .containsExactly("Maria", "Pedro Henrique");
-        falhaCom(Erro.FUNCIONARIO_NAO_ENCONTRADO, () -> c.cadastroDeFuncionarios.desativar(FuncionarioId.novo()));
+        falhaCom(Erro.FUNCIONARIO_NAO_ENCONTRADO, () -> c.cadastroDeFuncionarios.desativar(c.restaurante, FuncionarioId.novo()));
     }
 }

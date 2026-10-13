@@ -32,8 +32,8 @@ class PaginaDeContagemTest {
 
     @BeforeEach
     void listaDaMaria() {
-        contagem = c.contagem.abrir("João");
-        lista = c.listas.enviarLista(contagem, c.maria, List.of(c.sal, c.tomate, c.arroz)).lista();
+        contagem = c.contagem.abrir(c.restaurante, "João");
+        lista = c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.sal, c.tomate, c.arroz)).lista();
     }
 
     @Test
@@ -59,20 +59,20 @@ class PaginaDeContagemTest {
         assertThat(pagina.podeEnviar()).isFalse();
         assertThat(pagina.itens()).isEmpty();
         falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("31"))));
-        assertThat(c.listas.listas(contagem).getFirst().status()).isEqualTo(StatusListaDeContagem.RECEBIDA);
+        assertThat(c.listas.listas(c.restaurante, contagem).getFirst().status()).isEqualTo(StatusListaDeContagem.RECEBIDA);
     }
 
     @Test
     void recontagemChegaPorUmLinkNovoEOAntigoDeixaDeValer() {
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("130")));
 
-        ListaParaRevisar recontagem = c.listas.pedirRecontagem(contagem, lista);
+        ListaParaRevisar recontagem = c.listas.pedirRecontagem(c.restaurante, contagem, lista);
 
         assertThat(recontagem.linkWhatsapp().toString()).contains("orcamix.teste%2Fl%2Ftok2");
         falhaCom(Erro.LINK_INVALIDO, () -> c.paginaDeContagem.abrir("tok1"));
         assertThat(c.paginaDeContagem.abrir("tok2").itens()).hasSize(3);
         c.paginaDeContagem.enviar("tok2", Map.of(c.arroz, dec("13")));
-        assertThat(c.listas.listas(contagem).getFirst().itens())
+        assertThat(c.listas.listas(c.restaurante, contagem).getFirst().itens())
                 .filteredOn(linha -> linha.quantidadeInformada() != null)
                 .extracting(ListaParaRevisar.Linha::quantidadeInformada)
                 .containsExactly(dec("13"));
@@ -86,7 +86,7 @@ class PaginaDeContagemTest {
 
         c.paginaDeContagem.enviar("tok1", formulario);
 
-        assertThat(c.listas.listas(contagem).getFirst().itens())
+        assertThat(c.listas.listas(c.restaurante, contagem).getFirst().itens())
                 .filteredOn(linha -> linha.quantidadeInformada() != null)
                 .extracting(linha -> linha.item().descricao())
                 .containsExactly("Arroz agulhinha");
@@ -113,7 +113,7 @@ class PaginaDeContagemTest {
     @Test
     void depoisDeAceitaOLinkEncerra() {
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13")));
-        c.listas.aceitar(contagem, lista);
+        c.listas.aceitar(c.restaurante, contagem, lista);
 
         assertThat(c.paginaDeContagem.abrir("tok1").podeEnviar()).isFalse();
         falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("31"))));
@@ -121,7 +121,7 @@ class PaginaDeContagemTest {
 
     @Test
     void contagemFechadaEncerraOLink() {
-        c.contagem.fechar(contagem);
+        c.contagem.fechar(c.restaurante, contagem);
 
         assertThat(c.paginaDeContagem.abrir("tok1").podeEnviar()).isFalse();
         falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13"))));

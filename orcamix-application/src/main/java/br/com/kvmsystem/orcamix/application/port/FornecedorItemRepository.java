@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.application.port;
 
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorItem;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
@@ -12,12 +13,12 @@ import java.util.List;
  */
 public interface FornecedorItemRepository {
 
-    List<FornecedorItem> findAll();
+    List<FornecedorItem> findAll(EstabelecimentoId estabelecimento);
 
-    List<FornecedorItem> findByFornecedor(FornecedorId fornecedor);
+    List<FornecedorItem> findByFornecedor(EstabelecimentoId estabelecimento, FornecedorId fornecedor);
 
     /** Grava o vínculo; se já existir para o par fornecedor-item, substitui. */
-    void save(FornecedorItem vinculo);
+    void save(EstabelecimentoId estabelecimento, FornecedorItem vinculo);
 
-    void delete(FornecedorId fornecedor, ItemId item);
+    void delete(EstabelecimentoId estabelecimento, FornecedorId fornecedor, ItemId item);
 }

@@ -31,12 +31,12 @@ class ListasDeContagemTest {
 
     @BeforeEach
     void abrirContagem() {
-        contagem = c.contagem.abrir("João");
+        contagem = c.contagem.abrir(c.restaurante, "João");
     }
 
     @Test
     void enviarListaDevolveOLinkDoWhatsappProntoParaOFuncionario() {
-        ListaParaRevisar lista = c.listas.enviarLista(contagem, c.maria, List.of(c.arroz, c.feijao));
+        ListaParaRevisar lista = c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz, c.feijao));
 
         assertThat(lista.nomeFuncionario()).isEqualTo("Maria");
         assertThat(lista.status()).isEqualTo(StatusListaDeContagem.ENVIADA);
@@ -50,17 +50,17 @@ class ListasDeContagemTest {
 
     @Test
     void itemSelecionadoDuasVezesContaUmaSo() {
-        ListaParaRevisar lista = c.listas.enviarLista(contagem, c.maria, List.of(c.arroz, c.arroz, c.feijao));
+        ListaParaRevisar lista = c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz, c.arroz, c.feijao));
 
         assertThat(lista.itens()).hasSize(2);
     }
 
     @Test
     void cadaItemComUmFuncionarioSo() {
-        c.listas.enviarLista(contagem, c.maria, List.of(c.arroz, c.feijao));
+        c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz, c.feijao));
 
-        assertThatFalhaComItens(() -> c.listas.enviarLista(contagem, c.pedro, List.of(c.tomate, c.feijao)));
-        assertThat(c.listas.listas(contagem)).hasSize(1);
+        assertThatFalhaComItens(() -> c.listas.enviarLista(c.restaurante, contagem, c.pedro, List.of(c.tomate, c.feijao)));
+        assertThat(c.listas.listas(c.restaurante, contagem)).hasSize(1);
     }
 
     private static void assertThatFalhaComItens(ThrowingCallable operacao) {
@@ -73,27 +73,27 @@ class ListasDeContagemTest {
 
     @Test
     void validacoesDoEnvio() {
-        falhaCom(Erro.LISTA_VAZIA, () -> c.listas.enviarLista(contagem, c.maria, List.of()));
+        falhaCom(Erro.LISTA_VAZIA, () -> c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of()));
         falhaCom(Erro.FUNCIONARIO_NAO_ENCONTRADO,
-                () -> c.listas.enviarLista(contagem, FuncionarioId.novo(), List.of(c.arroz)));
-        falhaCom(Erro.ITEM_NAO_ENCONTRADO, () -> c.listas.enviarLista(contagem, c.maria, List.of(ItemId.novo())));
+                () -> c.listas.enviarLista(c.restaurante, contagem, FuncionarioId.novo(), List.of(c.arroz)));
+        falhaCom(Erro.ITEM_NAO_ENCONTRADO, () -> c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(ItemId.novo())));
 
-        c.cadastroDeFuncionarios.desativar(c.pedro);
-        falhaCom(Erro.FUNCIONARIO_INATIVO, () -> c.listas.enviarLista(contagem, c.pedro, List.of(c.arroz)));
+        c.cadastroDeFuncionarios.desativar(c.restaurante, c.pedro);
+        falhaCom(Erro.FUNCIONARIO_INATIVO, () -> c.listas.enviarLista(c.restaurante, contagem, c.pedro, List.of(c.arroz)));
 
-        c.cadastroDeItens.desativar(c.sal);
-        falhaCom(Erro.ITEM_INATIVO, () -> c.listas.enviarLista(contagem, c.maria, List.of(c.sal)));
+        c.cadastroDeItens.desativar(c.restaurante, c.sal);
+        falhaCom(Erro.ITEM_INATIVO, () -> c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.sal)));
 
-        c.contagem.fechar(contagem);
-        falhaCom(Erro.CONTAGEM_FECHADA, () -> c.listas.enviarLista(contagem, c.maria, List.of(c.arroz)));
+        c.contagem.fechar(c.restaurante, contagem);
+        falhaCom(Erro.CONTAGEM_FECHADA, () -> c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz)));
     }
 
     @Test
     void revisaoMostraOQueOFuncionarioInformou() {
-        c.listas.enviarLista(contagem, c.maria, List.of(c.arroz, c.feijao));
+        c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz, c.feijao));
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13")));
 
-        ListaParaRevisar lista = c.listas.listas(contagem).getFirst();
+        ListaParaRevisar lista = c.listas.listas(c.restaurante, contagem).getFirst();
 
         assertThat(lista.status()).isEqualTo(StatusListaDeContagem.RECEBIDA);
         assertThat(lista.recebidaEm()).contains(Cenario.DOMINGO);
@@ -105,41 +105,41 @@ class ListasDeContagemTest {
 
     @Test
     void aceitarJogaAsQuantidadesNaContagem() {
-        ListaDeContagemId lista = c.listas.enviarLista(contagem, c.maria, List.of(c.arroz)).lista();
+        ListaDeContagemId lista = c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz)).lista();
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13")));
 
-        c.listas.aceitar(contagem, lista);
+        c.listas.aceitar(c.restaurante, contagem, lista);
 
-        assertThat(c.contagem.necessidade(contagem).aComprar())
+        assertThat(c.contagem.necessidade(c.restaurante, contagem).aComprar())
                 .singleElement()
                 .satisfies(n -> assertThat(n.quantidade()).isEqualByComparingTo("7"));
     }
 
     @Test
     void soRevisaListaRecebida() {
-        ListaDeContagemId lista = c.listas.enviarLista(contagem, c.maria, List.of(c.arroz)).lista();
+        ListaDeContagemId lista = c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz)).lista();
 
-        falhaCom(Erro.LISTA_NAO_RECEBIDA, () -> c.listas.aceitar(contagem, lista));
-        falhaCom(Erro.LISTA_NAO_RECEBIDA, () -> c.listas.pedirRecontagem(contagem, lista));
-        falhaCom(Erro.LISTA_NAO_ENCONTRADA, () -> c.listas.aceitar(contagem, ListaDeContagemId.novo()));
+        falhaCom(Erro.LISTA_NAO_RECEBIDA, () -> c.listas.aceitar(c.restaurante, contagem, lista));
+        falhaCom(Erro.LISTA_NAO_RECEBIDA, () -> c.listas.pedirRecontagem(c.restaurante, contagem, lista));
+        falhaCom(Erro.LISTA_NAO_ENCONTRADA, () -> c.listas.aceitar(c.restaurante, contagem, ListaDeContagemId.novo()));
 
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13")));
-        c.listas.aceitar(contagem, lista);
-        falhaCom(Erro.LISTA_JA_ACEITA, () -> c.listas.aceitar(contagem, lista));
+        c.listas.aceitar(c.restaurante, contagem, lista);
+        falhaCom(Erro.LISTA_JA_ACEITA, () -> c.listas.aceitar(c.restaurante, contagem, lista));
     }
 
     @Test
     void naoFechaComListaEsperandoRevisao() {
-        ListaDeContagemId daMaria = c.listas.enviarLista(contagem, c.maria, List.of(c.arroz)).lista();
-        c.listas.enviarLista(contagem, c.pedro, List.of(c.tomate));
+        ListaDeContagemId daMaria = c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz)).lista();
+        c.listas.enviarLista(c.restaurante, contagem, c.pedro, List.of(c.tomate));
         c.paginaDeContagem.enviar("tok1", Map.of(c.arroz, dec("13")));
 
-        falhaCom(Erro.LISTA_AGUARDANDO_REVISAO, () -> c.contagem.fechar(contagem));
+        falhaCom(Erro.LISTA_AGUARDANDO_REVISAO, () -> c.contagem.fechar(c.restaurante, contagem));
 
         // o Pedro nunca respondeu: não impede de fechar, e o tomate fica sem contagem
-        c.listas.aceitar(contagem, daMaria);
-        c.contagem.fechar(contagem);
-        assertThat(c.contagem.necessidade(contagem).semContagem()).extracting(item -> item.descricao())
+        c.listas.aceitar(c.restaurante, contagem, daMaria);
+        c.contagem.fechar(c.restaurante, contagem);
+        assertThat(c.contagem.necessidade(c.restaurante, contagem).semContagem()).extracting(item -> item.descricao())
                 .contains("Tomate");
     }
 }

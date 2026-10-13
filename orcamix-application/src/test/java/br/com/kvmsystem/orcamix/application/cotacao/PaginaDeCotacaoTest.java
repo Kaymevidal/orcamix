@@ -62,7 +62,7 @@ class PaginaDeCotacaoTest {
 
         assertThat(c.paginaDeCotacao.abrir("tok1").itens()).extracting(ItemParaCotar::situacao)
                 .containsExactly(SituacaoOferta.COTADA, SituacaoOferta.SEM_RESPOSTA);
-        assertThat(c.painel.montar(cotacao).fornecedoresQueResponderam()).isEqualTo(1);
+        assertThat(c.painel.montar(c.restaurante, cotacao).fornecedoresQueResponderam()).isEqualTo(1);
     }
 
     @Test
@@ -103,7 +103,7 @@ class PaginaDeCotacaoTest {
     @Test
     void linkEncerraQuandoACotacaoViraPedido() {
         c.paginaDeCotacao.responder("tok2", List.of(preco(c.tomate, "50")));
-        c.fechamento.gerarPedidos(cotacao);
+        c.fechamento.gerarPedidos(c.restaurante, cotacao);
 
         assertThat(c.paginaDeCotacao.abrir("tok2").podeResponder()).isFalse();
         falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeCotacao.responder("tok2", List.of(preco(c.tomate, "40"))));

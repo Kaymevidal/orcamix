@@ -1,6 +1,7 @@
 package br.com.kvmsystem.orcamix.domain;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -50,6 +51,21 @@ public final class Validacoes {
     }
 
     private static final Pattern E164 = Pattern.compile("\\+[1-9]\\d{7,14}");
+
+    /**
+     * E-mail sem espaços nas pontas e em minúsculas — é assim que ele é
+     * guardado e comparado no login. A checagem de formato é só a básica:
+     * quem confirma que o e-mail existe é o envio de confirmação.
+     */
+    public static String exigirEmail(String email, String campo) {
+        String valor = exigirTexto(email, campo).toLowerCase(Locale.ROOT);
+        if (!EMAIL.matcher(valor).matches()) {
+            throw new IllegalArgumentException(campo + " não é um e-mail válido: " + valor);
+        }
+        return valor;
+    }
+
+    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     /** Texto opcional: devolve {@code null} para nulo ou em branco, senão o texto sem espaços nas pontas. */
     public static String textoOpcional(String valor) {

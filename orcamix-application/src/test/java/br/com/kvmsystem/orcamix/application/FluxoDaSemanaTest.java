@@ -44,9 +44,9 @@ class FluxoDaSemanaTest {
     @Test
     void semanaCompleta() {
         // 1. contagem dividida: a Maria conta a despensa, o Pedro a câmara fria; o óleo fica sem contar
-        ContagemId contagem = c.contagem.abrir("João");
-        ListaParaRevisar daMaria = c.listas.enviarLista(contagem, c.maria, List.of(c.arroz, c.feijao, c.sal));
-        ListaParaRevisar doPedro = c.listas.enviarLista(contagem, c.pedro, List.of(c.tomate));
+        ContagemId contagem = c.contagem.abrir(c.restaurante, "João");
+        ListaParaRevisar daMaria = c.listas.enviarLista(c.restaurante, contagem, c.maria, List.of(c.arroz, c.feijao, c.sal));
+        ListaParaRevisar doPedro = c.listas.enviarLista(c.restaurante, contagem, c.pedro, List.of(c.tomate));
         assertThat(daMaria.linkWhatsapp().toString()).startsWith("https://wa.me/5515988887777?text=");
 
         // a Maria abre o link no celular: só os itens dela, sem consumo nem preço
@@ -61,19 +61,19 @@ class FluxoDaSemanaTest {
 
         // o Pedro digita 77 caixas; o João estranha e pede recontagem, que vai por um link novo
         c.paginaDeContagem.enviar("tok2", Map.of(c.tomate, dec("77")));
-        ListaParaRevisar recontagem = c.listas.pedirRecontagem(contagem, doPedro.lista());
+        ListaParaRevisar recontagem = c.listas.pedirRecontagem(c.restaurante, contagem, doPedro.lista());
         assertThat(recontagem.linkWhatsapp().toString()).contains("tok3");
         c.paginaDeContagem.enviar("tok3", Map.of(c.tomate, dec("7.7")));
 
         // o João revisa e aceita as duas; aí as quantidades entram na contagem
-        assertThat(c.listas.listas(contagem)).extracting(ListaParaRevisar::status)
+        assertThat(c.listas.listas(c.restaurante, contagem)).extracting(ListaParaRevisar::status)
                 .containsOnly(StatusListaDeContagem.RECEBIDA);
-        c.listas.aceitar(contagem, daMaria.lista());
-        c.listas.aceitar(contagem, doPedro.lista());
-        c.contagem.fechar(contagem);
+        c.listas.aceitar(c.restaurante, contagem, daMaria.lista());
+        c.listas.aceitar(c.restaurante, contagem, doPedro.lista());
+        c.contagem.fechar(c.restaurante, contagem);
 
         // 2 e 3. necessidade e rodada por fornecedor
-        RodadaPreparada rodada = c.rodada.preparar(contagem, Cenario.PRAZO);
+        RodadaPreparada rodada = c.rodada.preparar(c.restaurante, contagem, Cenario.PRAZO);
         CotacaoId cotacao = rodada.cotacao();
         assertThat(rodada.quantidadeFornecedores()).isEqualTo(2);
         assertThat(rodada.quantidadeItens()).isEqualTo(3);
@@ -81,7 +81,7 @@ class FluxoDaSemanaTest {
         assertThat(rodada.itensSemFornecedor()).extracting(Item::descricao).containsExactly("Sal");
 
         // 4. um link por fornecedor, em ordem alfabética
-        List<ConviteDeCotacao> convites = c.rodada.enviar(cotacao);
+        List<ConviteDeCotacao> convites = c.rodada.enviar(c.restaurante, cotacao);
         assertThat(convites).extracting(ConviteDeCotacao::nomeFornecedor)
                 .containsExactly("Atacado Bom Preço", "Hortifruti Silva");
         assertThat(convites.getFirst().linkCotacao()).hasToString("https://orcamix.teste/c/tok4");
@@ -104,7 +104,7 @@ class FluxoDaSemanaTest {
         c.paginaDeCotacao.responder("tok5", List.of(preco(c.tomate, "50.00")));
 
         // 6. comparação: tomate vai para o atacado (menor por caixa), mas sai mais caro no total
-        Painel painel = c.painel.montar(cotacao);
+        Painel painel = c.painel.montar(c.restaurante, cotacao);
         assertThat(painel.fornecedoresQueResponderam()).isEqualTo(2);
         assertThat(painel.comparacao().escolhas())
                 .extracting(Escolha::item, Escolha::fornecedor)
@@ -116,28 +116,28 @@ class FluxoDaSemanaTest {
         });
 
         // 7. o João troca o tomate para o hortifruti
-        painel = c.painel.trocarFornecedor(cotacao, c.tomate, c.hortifruti);
+        painel = c.painel.trocarFornecedor(c.restaurante, cotacao, c.tomate, c.hortifruti);
         ResumoCompra resumo = painel.comparacao().resumo();
         assertThat(resumo.total()).isEqualTo(dec("244.10"));
         assertThat(resumo.diferencaParaSugestao()).isEqualTo(dec("-30.00"));
 
         // 8. pedidos; os links dos fornecedores deixam de aceitar resposta
-        List<PedidoId> pedidos = c.fechamento.gerarPedidos(cotacao);
+        List<PedidoId> pedidos = c.fechamento.gerarPedidos(c.restaurante, cotacao);
         assertThat(pedidos).hasSize(2);
-        assertThat(c.rodada.emAndamento()).isEmpty();
+        assertThat(c.rodada.emAndamento(c.restaurante)).isEmpty();
         assertThat(c.paginaDeCotacao.abrir("tok4").podeResponder()).isFalse();
 
-        PedidoParaEnviar doAtacado = c.fechamento.paraEnviar(pedidos.get(0));
+        PedidoParaEnviar doAtacado = c.fechamento.paraEnviar(c.restaurante, pedidos.get(0));
         assertThat(doAtacado.total()).isEqualTo(dec("94.10"));
         assertThat(doAtacado.texto())
                 .contains("• 10 kg Arroz agulhinha", "• 6 kg Feijão carioca")
                 .doesNotContain("R$", "Tomate");
-        assertThat(c.fechamento.paraEnviar(pedidos.get(1)).texto()).contains("• 3 cx Tomate");
+        assertThat(c.fechamento.paraEnviar(c.restaurante, pedidos.get(1)).texto()).contains("• 3 cx Tomate");
 
         // o pedido saiu na segunda de manhã; os preços cotados viram histórico
-        pedidos.forEach(c.fechamento::marcarEnviado);
+        pedidos.forEach(id -> c.fechamento.marcarEnviado(c.restaurante, id));
         LocalDate segunda = LocalDate.of(2026, 10, 12);
-        assertThat(c.banco.historico.todos()).containsExactlyInAnyOrder(
+        assertThat(c.banco.historico.todos(c.restaurante)).containsExactlyInAnyOrder(
                 new HistoricoPreco(c.arroz, c.atacado, dec("5.00"), segunda),
                 new HistoricoPreco(c.feijao, c.atacado, dec("7.35"), segunda),
                 new HistoricoPreco(c.tomate, c.hortifruti, dec("50.00"), segunda));
@@ -150,13 +150,13 @@ class FluxoDaSemanaTest {
         c.relogio.avancar(Duration.ofDays(7));
         ContagemId contagem = c.contagemFechada(Map.of(
                 c.arroz, "13", c.feijao, "4", c.tomate, "7.7", c.oleo, "6", c.sal, "2"));
-        CotacaoId cotacao = c.rodada.preparar(contagem, Cenario.PRAZO.plus(Duration.ofDays(7))).cotacao();
-        c.rodada.enviar(cotacao);
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, contagem, Cenario.PRAZO.plus(Duration.ofDays(7))).cotacao();
+        c.rodada.enviar(c.restaurante, cotacao);
 
         // só o atacado responde, e está sem tomate
         c.fornecedorResponde(cotacao, c.atacado, preco(c.arroz, "5.20"), preco(c.feijao, "7.35"), naoTem(c.tomate));
 
-        Painel painel = c.painel.montar(cotacao);
+        Painel painel = c.painel.montar(c.restaurante, cotacao);
         assertThat(painel.comparacao().escolha(c.tomate)).hasValueSatisfying(tomate -> {
             assertThat(tomate.fornecedor()).isEqualTo(c.hortifruti);
             assertThat(tomate.origem()).isEqualTo(OrigemPreco.ESTIMADO);
@@ -172,6 +172,6 @@ class FluxoDaSemanaTest {
         CotacaoId cotacao = c.rodadaEnviada(Map.of(c.arroz, "13", c.feijao, "4", c.tomate, "7.7"));
         c.fornecedorResponde(cotacao, c.atacado, preco(c.arroz, "5.00"), preco(c.feijao, "7.35"), naoTem(c.tomate));
         c.fornecedorResponde(cotacao, c.hortifruti, preco(c.tomate, "50.00"));
-        c.fechamento.gerarPedidos(cotacao).forEach(c.fechamento::marcarEnviado);
+        c.fechamento.gerarPedidos(c.restaurante, cotacao).forEach(id -> c.fechamento.marcarEnviado(c.restaurante, id));
     }
 }

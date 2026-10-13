@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.application.port;
 
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.historico.HistoricoPreco;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
@@ -11,7 +12,7 @@ import java.util.Optional;
 public interface HistoricoPrecoRepository {
 
     /** O preço da compra mais recente deste item com este fornecedor. */
-    Optional<BigDecimal> findUltimoPreco(ItemId item, FornecedorId fornecedor);
+    Optional<BigDecimal> findUltimoPreco(EstabelecimentoId estabelecimento, ItemId item, FornecedorId fornecedor);
 
-    void save(HistoricoPreco preco);
+    void save(EstabelecimentoId estabelecimento, HistoricoPreco preco);
 }

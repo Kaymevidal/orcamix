@@ -14,6 +14,7 @@ import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagemId;
 import br.com.kvmsystem.orcamix.domain.contagem.StatusListaDeContagem;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.funcionario.Funcionario;
 import br.com.kvmsystem.orcamix.domain.funcionario.FuncionarioId;
 import br.com.kvmsystem.orcamix.domain.item.Item;
@@ -58,19 +59,20 @@ public final class ListasDeContagem {
      * Cria a lista do funcionário e devolve o link do WhatsApp para o
      * responsável enviar. Cada item só pode estar na lista de uma pessoa.
      */
-    public ListaParaRevisar enviarLista(ContagemId contagemId, FuncionarioId funcionarioId, List<ItemId> itensDaLista) {
+    public ListaParaRevisar enviarLista(EstabelecimentoId estabelecimento, ContagemId contagemId,
+                                        FuncionarioId funcionarioId, List<ItemId> itensDaLista) {
         List<ItemId> selecionados = List.copyOf(new LinkedHashSet<>(itensDaLista));
         if (selecionados.isEmpty()) {
             throw new ErroDeAplicacao(Erro.LISTA_VAZIA, null);
         }
         return transacao.inTransaction(() -> {
-            Contagem contagem = carregarAberta(contagemId);
-            Funcionario funcionario = funcionarios.findById(funcionarioId).orElseThrow(() ->
+            Contagem contagem = carregarAberta(estabelecimento, contagemId);
+            Funcionario funcionario = funcionarios.findById(estabelecimento, funcionarioId).orElseThrow(() ->
                     new ErroDeAplicacao(Erro.FUNCIONARIO_NAO_ENCONTRADO, "funcionário " + funcionarioId));
             if (!funcionario.ativo()) {
                 throw new ErroDeAplicacao(Erro.FUNCIONARIO_INATIVO, funcionario.nome());
             }
-            Map<ItemId, Item> itensPorId = itensPorId();
+            Map<ItemId, Item> itensPorId = itensPorId(estabelecimento);
             for (ItemId itemId : selecionados) {
                 Item item = itensPorId.get(itemId);
                 if (item == null) {
@@ -87,16 +89,16 @@ public final class ListasDeContagem {
                         .collect(Collectors.joining(", ")));
             }
             ListaDeContagem lista = contagem.enviarLista(funcionarioId, selecionados, tokens.novo());
-            contagens.save(contagem);
+            contagens.save(estabelecimento, contagem);
             return paraRevisar(lista, funcionario, itensPorId);
         });
     }
 
     /** As listas da contagem, para a tela de revisão. */
-    public List<ListaParaRevisar> listas(ContagemId contagemId) {
-        Contagem contagem = carregar(contagemId);
-        Map<ItemId, Item> itensPorId = itensPorId();
-        Map<FuncionarioId, Funcionario> funcionariosPorId = funcionarios.findAll().stream()
+    public List<ListaParaRevisar> listas(EstabelecimentoId estabelecimento, ContagemId contagemId) {
+        Contagem contagem = carregar(estabelecimento, contagemId);
+        Map<ItemId, Item> itensPorId = itensPorId(estabelecimento);
+        Map<FuncionarioId, Funcionario> funcionariosPorId = funcionarios.findAll(estabelecimento).stream()
                 .collect(Collectors.toMap(Funcionario::id, Function.identity()));
         return contagem.listas().stream()
                 .map(lista -> paraRevisar(lista, funcionariosPorId.get(lista.funcionario()), itensPorId))
@@ -104,12 +106,12 @@ public final class ListasDeContagem {
     }
 
     /** As quantidades da lista entram na contagem, por cima do que houver. */
-    public void aceitar(ContagemId contagemId, ListaDeContagemId listaId) {
+    public void aceitar(EstabelecimentoId estabelecimento, ContagemId contagemId, ListaDeContagemId listaId) {
         transacao.runInTransaction(() -> {
-            Contagem contagem = carregarAberta(contagemId);
+            Contagem contagem = carregarAberta(estabelecimento, contagemId);
             exigirRecebida(contagem, listaId);
             contagem.aceitarLista(listaId);
-            contagens.save(contagem);
+            contagens.save(estabelecimento, contagem);
         });
     }
 
@@ -117,14 +119,15 @@ public final class ListasDeContagem {
      * O funcionário conta de novo. A lista volta vazia com um link novo — o
      * antigo deixa de valer — e o responsável recebe a mensagem para reenviar.
      */
-    public ListaParaRevisar pedirRecontagem(ContagemId contagemId, ListaDeContagemId listaId) {
+    public ListaParaRevisar pedirRecontagem(EstabelecimentoId estabelecimento, ContagemId contagemId,
+                                            ListaDeContagemId listaId) {
         return transacao.inTransaction(() -> {
-            Contagem contagem = carregarAberta(contagemId);
+            Contagem contagem = carregarAberta(estabelecimento, contagemId);
             exigirRecebida(contagem, listaId);
             ListaDeContagem lista = contagem.pedirRecontagem(listaId, tokens.novo());
-            contagens.save(contagem);
-            Funcionario funcionario = funcionarios.findById(lista.funcionario()).orElseThrow();
-            return paraRevisar(lista, funcionario, itensPorId());
+            contagens.save(estabelecimento, contagem);
+            Funcionario funcionario = funcionarios.findById(estabelecimento, lista.funcionario()).orElseThrow();
+            return paraRevisar(lista, funcionario, itensPorId(estabelecimento));
         });
     }
 
@@ -150,20 +153,20 @@ public final class ListasDeContagem {
                 MensagemWhatsapp.link(funcionario.telefoneWhatsapp(), texto));
     }
 
-    private Map<ItemId, Item> itensPorId() {
-        return itens.findAll().stream().collect(Collectors.toMap(Item::id, Function.identity()));
+    private Map<ItemId, Item> itensPorId(EstabelecimentoId estabelecimento) {
+        return itens.findAll(estabelecimento).stream().collect(Collectors.toMap(Item::id, Function.identity()));
     }
 
-    private Contagem carregarAberta(ContagemId id) {
-        Contagem contagem = carregar(id);
+    private Contagem carregarAberta(EstabelecimentoId estabelecimento, ContagemId id) {
+        Contagem contagem = carregar(estabelecimento, id);
         if (!contagem.aberta()) {
             throw new ErroDeAplicacao(Erro.CONTAGEM_FECHADA, "contagem " + id);
         }
         return contagem;
     }
 
-    private Contagem carregar(ContagemId id) {
-        return contagens.findById(id)
+    private Contagem carregar(EstabelecimentoId estabelecimento, ContagemId id) {
+        return contagens.findById(estabelecimento, id)
                 .orElseThrow(() -> new ErroDeAplicacao(Erro.CONTAGEM_NAO_ENCONTRADA, "contagem " + id));
     }
 }

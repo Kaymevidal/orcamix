@@ -29,88 +29,88 @@ class RodadaDeCotacaoTest {
 
     @Test
     void naoPreparaComContagemAberta() {
-        ContagemId aberta = c.contagem.abrir("João");
-        c.contagem.registrar(aberta, c.arroz, dec("1"));
+        ContagemId aberta = c.contagem.abrir(c.restaurante, "João");
+        c.contagem.registrar(c.restaurante, aberta, c.arroz, dec("1"));
 
-        falhaCom(Erro.CONTAGEM_AINDA_ABERTA, () -> c.rodada.preparar(aberta, Cenario.PRAZO));
+        falhaCom(Erro.CONTAGEM_AINDA_ABERTA, () -> c.rodada.preparar(c.restaurante, aberta, Cenario.PRAZO));
     }
 
     @Test
     void soUmaCotacaoEmAndamentoPorVez() {
-        c.rodada.preparar(contagemPadrao(), Cenario.PRAZO);
+        c.rodada.preparar(c.restaurante, contagemPadrao(), Cenario.PRAZO);
         ContagemId outra = c.contagemFechada(Map.of(c.arroz, "0"));
 
-        falhaCom(Erro.COTACAO_EM_ANDAMENTO, () -> c.rodada.preparar(outra, Cenario.PRAZO));
+        falhaCom(Erro.COTACAO_EM_ANDAMENTO, () -> c.rodada.preparar(c.restaurante, outra, Cenario.PRAZO));
     }
 
     @Test
     void estoqueCheioNaoTemNadaACotar() {
         ContagemId contagem = c.contagemFechada(Map.of(c.arroz, "30", c.feijao, "10"));
 
-        falhaCom(Erro.NADA_A_COTAR, () -> c.rodada.preparar(contagem, Cenario.PRAZO));
+        falhaCom(Erro.NADA_A_COTAR, () -> c.rodada.preparar(c.restaurante, contagem, Cenario.PRAZO));
     }
 
     @Test
     void soItensSemFornecedorNaoViramCotacao() {
         ContagemId contagem = c.contagemFechada(Map.of(c.sal, "0"));
 
-        falhaCom(Erro.ITENS_SEM_FORNECEDOR, () -> c.rodada.preparar(contagem, Cenario.PRAZO));
+        falhaCom(Erro.ITENS_SEM_FORNECEDOR, () -> c.rodada.preparar(c.restaurante, contagem, Cenario.PRAZO));
     }
 
     @Test
     void prazoPrecisaSerNoFuturo() {
         ContagemId contagem = contagemPadrao();
 
-        falhaCom(Erro.PRAZO_INVALIDO, () -> c.rodada.preparar(contagem, Cenario.DOMINGO.minusSeconds(1)));
-        falhaCom(Erro.PRAZO_INVALIDO, () -> c.rodada.preparar(contagem, null));
+        falhaCom(Erro.PRAZO_INVALIDO, () -> c.rodada.preparar(c.restaurante, contagem, Cenario.DOMINGO.minusSeconds(1)));
+        falhaCom(Erro.PRAZO_INVALIDO, () -> c.rodada.preparar(c.restaurante, contagem, null));
     }
 
     @Test
     void naoEnviaRascunhoComPrazoJaVencido() {
-        CotacaoId cotacao = c.rodada.preparar(contagemPadrao(), Cenario.PRAZO).cotacao();
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, contagemPadrao(), Cenario.PRAZO).cotacao();
         c.relogio.avancar(Duration.ofDays(3));
 
-        falhaCom(Erro.PRAZO_INVALIDO, () -> c.rodada.enviar(cotacao));
-        assertThat(c.banco.cotacoes.findById(cotacao).orElseThrow().status()).isEqualTo(StatusCotacao.RASCUNHO);
+        falhaCom(Erro.PRAZO_INVALIDO, () -> c.rodada.enviar(c.restaurante, cotacao));
+        assertThat(c.banco.cotacoes.findById(c.restaurante, cotacao).orElseThrow().status()).isEqualTo(StatusCotacao.RASCUNHO);
     }
 
     @Test
     void fornecedorDesativadoFicaForaDaRodada() {
-        c.cadastroDeFornecedores.desativar(c.hortifruti);
+        c.cadastroDeFornecedores.desativar(c.restaurante, c.hortifruti);
 
-        RodadaPreparada rodada = c.rodada.preparar(contagemPadrao(), Cenario.PRAZO);
+        RodadaPreparada rodada = c.rodada.preparar(c.restaurante, contagemPadrao(), Cenario.PRAZO);
 
         assertThat(rodada.quantidadeFornecedores()).isEqualTo(1);
     }
 
     @Test
     void enviarGeraUmLinkPorFornecedor() {
-        CotacaoId cotacao = c.rodada.preparar(contagemPadrao(), Cenario.PRAZO).cotacao();
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, contagemPadrao(), Cenario.PRAZO).cotacao();
 
-        List<ConviteDeCotacao> convites = c.rodada.enviar(cotacao);
+        List<ConviteDeCotacao> convites = c.rodada.enviar(c.restaurante, cotacao);
 
         assertThat(convites).extracting(convite -> convite.linkCotacao().toString())
                 .containsExactly("https://orcamix.teste/c/tok1", "https://orcamix.teste/c/tok2");
         assertThat(convites).extracting(ConviteDeCotacao::respondeu).containsOnly(false);
-        assertThat(c.banco.cotacoes.findById(cotacao).orElseThrow().status()).isEqualTo(StatusCotacao.ENVIADA);
+        assertThat(c.banco.cotacoes.findById(c.restaurante, cotacao).orElseThrow().status()).isEqualTo(StatusCotacao.ENVIADA);
     }
 
     @Test
     void naoEnviaDuasVezes() {
         CotacaoId cotacao = c.rodadaEnviada(Map.of(c.arroz, "13"));
 
-        falhaCom(Erro.COTACAO_JA_ENVIADA, () -> c.rodada.enviar(cotacao));
+        falhaCom(Erro.COTACAO_JA_ENVIADA, () -> c.rodada.enviar(c.restaurante, cotacao));
     }
 
     @Test
     void reenviarLinksSoDepoisDeEnviarEMostraQuemRespondeu() {
-        CotacaoId cotacao = c.rodada.preparar(contagemPadrao(), Cenario.PRAZO).cotacao();
-        falhaCom(Erro.COTACAO_NAO_ENVIADA, () -> c.rodada.convites(cotacao));
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, contagemPadrao(), Cenario.PRAZO).cotacao();
+        falhaCom(Erro.COTACAO_NAO_ENVIADA, () -> c.rodada.convites(c.restaurante, cotacao));
 
-        c.rodada.enviar(cotacao);
+        c.rodada.enviar(c.restaurante, cotacao);
         c.fornecedorResponde(cotacao, c.hortifruti, preco(c.tomate, "50"));
 
-        assertThat(c.rodada.convites(cotacao))
+        assertThat(c.rodada.convites(c.restaurante, cotacao))
                 .extracting(ConviteDeCotacao::nomeFornecedor, ConviteDeCotacao::respondeu)
                 .containsExactly(
                         tuple("Atacado Bom Preço", false),
@@ -121,7 +121,7 @@ class RodadaDeCotacaoTest {
     void mensagemDoConviteTemLinkEPrazo() {
         CotacaoId cotacao = c.rodadaEnviada(Map.of(c.arroz, "13", c.feijao, "4", c.tomate, "7.7"));
 
-        ConviteDeCotacao doAtacado = c.rodada.convites(cotacao).getFirst();
+        ConviteDeCotacao doAtacado = c.rodada.convites(c.restaurante, cotacao).getFirst();
         String texto = URLDecoder.decode(doAtacado.linkWhatsapp().getRawQuery().substring("text=".length()),
                 StandardCharsets.UTF_8);
 
@@ -134,10 +134,10 @@ class RodadaDeCotacaoTest {
 
     @Test
     void cotacaoEmAndamentoAteVirarPedido() {
-        assertThat(c.rodada.emAndamento()).isEmpty();
+        assertThat(c.rodada.emAndamento(c.restaurante)).isEmpty();
 
-        CotacaoId cotacao = c.rodada.preparar(contagemPadrao(), Cenario.PRAZO).cotacao();
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, contagemPadrao(), Cenario.PRAZO).cotacao();
 
-        assertThat(c.rodada.emAndamento()).contains(cotacao);
+        assertThat(c.rodada.emAndamento(c.restaurante)).contains(cotacao);
     }
 }

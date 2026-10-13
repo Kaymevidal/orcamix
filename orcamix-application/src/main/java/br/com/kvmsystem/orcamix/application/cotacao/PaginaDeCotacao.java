@@ -1,17 +1,19 @@
 package br.com.kvmsystem.orcamix.application.cotacao;
 
-import br.com.kvmsystem.orcamix.application.Estabelecimento;
 import br.com.kvmsystem.orcamix.application.cotacao.CotacaoParaResponder.ItemParaCotar;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
+import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
 import br.com.kvmsystem.orcamix.application.port.FornecedorRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
+import br.com.kvmsystem.orcamix.application.port.NoEstabelecimento;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.RespostaItem;
 import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.item.Item;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
@@ -26,32 +28,35 @@ import java.util.stream.Collectors;
 /**
  * A página que o fornecedor abre pelo link do WhatsApp, sem cadastro e sem
  * login: vê só os itens dele, preenche preço ou "não tenho" e envia. Pode
- * corrigir e enviar de novo até o prazo.
+ * corrigir e enviar de novo até o prazo. O restaurante vem do token.
  */
 public final class PaginaDeCotacao {
 
     private final CotacaoRepository cotacoes;
     private final ItemRepository itens;
     private final FornecedorRepository fornecedores;
+    private final EstabelecimentoRepository estabelecimentos;
     private final TransactionRunner transacao;
     private final Clock relogio;
-    private final Estabelecimento estabelecimento;
 
     public PaginaDeCotacao(CotacaoRepository cotacoes, ItemRepository itens, FornecedorRepository fornecedores,
-                           TransactionRunner transacao, Clock relogio, Estabelecimento estabelecimento) {
+                           EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio) {
         this.cotacoes = cotacoes;
         this.itens = itens;
         this.fornecedores = fornecedores;
+        this.estabelecimentos = estabelecimentos;
         this.transacao = transacao;
         this.relogio = relogio;
-        this.estabelecimento = estabelecimento;
     }
 
     public CotacaoParaResponder abrir(String token) {
-        Cotacao cotacao = carregar(token);
+        NoEstabelecimento<Cotacao> encontrada = carregar(token);
+        EstabelecimentoId estabelecimento = encontrada.estabelecimento();
+        Cotacao cotacao = encontrada.valor();
         CotacaoFornecedor parte = cotacao.fornecedorPorToken(token).orElseThrow();
-        Fornecedor fornecedor = fornecedores.findById(parte.fornecedor()).orElseThrow();
-        Map<ItemId, Item> itensPorId = itens.findAll().stream()
+        Fornecedor fornecedor = fornecedores.findById(estabelecimento, parte.fornecedor()).orElseThrow();
+        String nomeDoRestaurante = estabelecimentos.findById(estabelecimento).orElseThrow().nome();
+        Map<ItemId, Item> itensPorId = itens.findAll(estabelecimento).stream()
                 .collect(Collectors.toMap(Item::id, Function.identity()));
 
         List<ItemParaCotar> itensParaCotar = parte.itens().stream()
@@ -62,7 +67,7 @@ public final class PaginaDeCotacao {
                             cotacaoItem.precoUnitario(), cotacaoItem.observacao());
                 })
                 .toList();
-        return new CotacaoParaResponder(estabelecimento.nome(), fornecedor.nome(), cotacao.prazoLimite(),
+        return new CotacaoParaResponder(nomeDoRestaurante, fornecedor.nome(), cotacao.prazoLimite(),
                 cotacao.recebendoRespostas(relogio.instant()), itensParaCotar);
     }
 
@@ -85,7 +90,8 @@ public final class PaginaDeCotacao {
                 .toList();
 
         transacao.runInTransaction(() -> {
-            Cotacao cotacao = carregar(token);
+            NoEstabelecimento<Cotacao> encontrada = carregar(token);
+            Cotacao cotacao = encontrada.valor();
             Instant agora = relogio.instant();
             if (cotacao.status() == StatusCotacao.FECHADA) {
                 throw new ErroDeAplicacao(Erro.LINK_ENCERRADO, "cotação " + cotacao.id() + " fechada");
@@ -95,11 +101,11 @@ public final class PaginaDeCotacao {
             }
             CotacaoFornecedor parte = cotacao.fornecedorPorToken(token).orElseThrow();
             ErroDeAplicacao.validando(() -> cotacao.registrarResposta(parte.fornecedor(), respostas, agora));
-            cotacoes.save(cotacao);
+            cotacoes.save(encontrada.estabelecimento(), cotacao);
         });
     }
 
-    private Cotacao carregar(String token) {
+    private NoEstabelecimento<Cotacao> carregar(String token) {
         if (token == null || token.isBlank()) {
             throw new ErroDeAplicacao(Erro.LINK_INVALIDO, "token vazio");
         }
