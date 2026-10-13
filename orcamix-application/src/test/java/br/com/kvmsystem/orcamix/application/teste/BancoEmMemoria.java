@@ -6,7 +6,6 @@ import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
 import br.com.kvmsystem.orcamix.application.port.FornecedorItemRepository;
 import br.com.kvmsystem.orcamix.application.port.FornecedorRepository;
 import br.com.kvmsystem.orcamix.application.port.FuncionarioRepository;
-import br.com.kvmsystem.orcamix.application.port.HistoricoPrecoRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.NoEstabelecimento;
 import br.com.kvmsystem.orcamix.application.port.PedidoRepository;
@@ -35,7 +34,6 @@ import br.com.kvmsystem.orcamix.domain.usuario.Usuario;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,27 +51,29 @@ import java.util.function.UnaryOperator;
  *   <li>gravar por cima de linha de outro restaurante é erro, não sobrescrita;</li>
  *   <li>guarda e devolve <b>cópias</b>: se um caso de uso esquecer o
  *       {@code save()}, a mudança some e o teste pega. As cópias usam os mesmos
- *       construtores de reconstrução que o mapper JPA vai usar.</li>
+ *       construtores de reconstrução que o mapeamento do banco usa.</li>
  * </ul>
+ *
+ * <p>É o banco padrão do {@link Cenario}. O módulo de persistência troca por
+ * PostgreSQL de verdade com {@link FabricaDeBanco}, e os mesmos testes rodam nos dois.
  */
 public final class BancoEmMemoria {
 
-    public final Estabelecimentos estabelecimentos = new Estabelecimentos();
-    public final Usuarios usuarios = new Usuarios();
-    public final Itens itens = new Itens();
-    public final Fornecedores fornecedores = new Fornecedores();
-    public final Funcionarios funcionarios = new Funcionarios();
-    public final Catalogo catalogo = new Catalogo();
-    public final Contagens contagens = new Contagens();
-    public final Cotacoes cotacoes = new Cotacoes();
-    public final Pedidos pedidos = new Pedidos();
-    public final Historico historico = new Historico();
-    public final TransactionRunner transacao = new TransactionRunner() {
-        @Override
-        public <T> T inTransaction(Supplier<T> work) {
-            return work.get();
-        }
-    };
+    private BancoEmMemoria() {
+    }
+
+    /** Um banco vazio. */
+    public static Banco novo() {
+        TransactionRunner semTransacao = new TransactionRunner() {
+            @Override
+            public <T> T inTransaction(Supplier<T> work) {
+                return work.get();
+            }
+        };
+        return new Banco(new Estabelecimentos(), new Usuarios(), new Itens(), new Fornecedores(),
+                new Funcionarios(), new Catalogo(), new Contagens(), new Cotacoes(), new Pedidos(),
+                new Historico(), semTransacao);
+    }
 
     /** Uma tabela em que cada linha pertence a um restaurante. */
     private static final class Tabela<K, V> {
@@ -350,7 +350,7 @@ public final class BancoEmMemoria {
         }
     }
 
-    public static final class Historico implements HistoricoPrecoRepository {
+    public static final class Historico implements HistoricoParaConferir {
         private record Registro(EstabelecimentoId dono, HistoricoPreco preco) {
         }
 
@@ -363,7 +363,8 @@ public final class BancoEmMemoria {
                     .filter(r -> r.dono().equals(estabelecimento))
                     .map(Registro::preco)
                     .filter(h -> h.item().equals(item) && h.fornecedor().equals(fornecedor))
-                    .max(Comparator.comparing(HistoricoPreco::data))
+                    .reduce((anterior, posterior) ->
+                            posterior.data().isBefore(anterior.data()) ? anterior : posterior)
                     .map(HistoricoPreco::preco);
         }
 
@@ -372,6 +373,7 @@ public final class BancoEmMemoria {
             dados.add(new Registro(estabelecimento, preco));
         }
 
+        @Override
         public List<HistoricoPreco> todos(EstabelecimentoId estabelecimento) {
             return dados.stream().filter(r -> r.dono().equals(estabelecimento)).map(Registro::preco).toList();
         }

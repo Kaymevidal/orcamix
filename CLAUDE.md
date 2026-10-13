@@ -46,11 +46,12 @@ Java puro, e só.
 Isso não é estilo. É o que permite trocar a interface, o banco ou o framework
 sem reescrever a regra de negócio — e foi o que permitiu trocar o desktop pela
 web sem jogar fora nenhuma regra. Toda vez que anotar uma entidade de domínio
-com `@Entity` parecer uma economia de vinte minutos, é esse o momento em que o
-produto deixa de ser portável.
+para o banco (ou para qualquer framework) parecer uma economia de vinte
+minutos, é esse o momento em que o produto deixa de ser portável.
 
-Entidade de domínio e entidade JPA são classes diferentes, em módulos
-diferentes, com um mapper entre elas. Sempre.
+O domínio e o banco ficam em módulos diferentes: o SQL e o mapeamento entre
+linha e entidade de domínio moram em `orcamix-persistence`, e o domínio nem
+sabe que existe tabela. Sempre.
 
 ## Estrutura
 
@@ -60,7 +61,7 @@ Maven multi-módulo. Grupo: `br.com.kvmsystem.orcamix`.
 orcamix-parent
 ├── orcamix-domain       entidades e regras. Java puro, zero dependência de framework
 ├── orcamix-application  casos de uso e portas (interfaces). Depende só de domain
-├── orcamix-persistence  JPA sobre PostgreSQL + Flyway. Implementa as portas de repositório
+├── orcamix-persistence  PostgreSQL + Flyway, SQL explícito (Spring JDBC). Implementa as portas de repositório
 └── orcamix-web          Spring Boot web: telas do restaurante, páginas por link, login. Monta tudo
 ```
 
@@ -76,8 +77,9 @@ resposta não for óbvia, provavelmente ela está no lugar errado.
 | Peça | Escolha |
 | --- | --- |
 | Java | 21 LTS |
-| Container | Spring Boot 3.5.x, web |
+| Container | Spring Boot 4.1.x, web (a linha 3.5 já saiu do suporte) |
 | Banco | PostgreSQL gerenciado, com backup automático |
+| Acesso ao banco | Spring JDBC (`JdbcClient`) com SQL escrito à mão — sem JPA/Hibernate |
 | Migrations | Flyway, desde a V1 |
 | Testes | JUnit 5 + AssertJ |
 | Build | Maven (wrapper) |
@@ -220,6 +222,16 @@ Os dados ficam na nuvem — é o SaaS. Em troca:
 - **toda tabela tem `estabelecimento_id` desde a V1**, e toda consulta filtra
   por ele. Um restaurante nunca vê dado de outro. O estabelecimento vem do
   usuário logado; nas páginas por link, vem do token
+- o banco guarda isso sozinho, além do código: toda referência entre tabelas
+  é composta, começando por `estabelecimento_id` (uma linha não aponta para dado
+  de outro restaurante); `item`, `fornecedor` e `funcionario` têm gatilho que
+  barra `DELETE`; dinheiro e quantidade são `numeric`; no máximo uma contagem
+  aberta e uma cotação em andamento por restaurante; token de link e e-mail
+  são únicos no sistema inteiro
+- contagem, cotação e pedido são lidos e gravados inteiros, e a leitura trava
+  a linha-raiz (`for update`): dois funcionários enviando, ou dois fornecedores
+  respondendo, ao mesmo tempo se enfileiram em vez de um sobrescrever o outro.
+  Por isso a transação nunca é `readOnly`
 - estoque, consumo, histórico de preços e totais do restaurante só aparecem
   para o restaurante
 - telefone de funcionário e fornecedor é dado pessoal (LGPD): serve para o
@@ -236,7 +248,12 @@ Os casos de uso são testados com `BancoEmMemoria`, que guarda **cópias** das
 entidades: esquecer o `save()` faz o teste falhar. `FluxoDaSemanaTest` percorre
 a semana inteira de ponta a ponta.
 
-Persistência se testa contra PostgreSQL de verdade, não H2.
+Persistência se testa contra PostgreSQL de verdade, não H2: o próprio teste
+sobe um PostgreSQL embutido (binário num jar, sem instalar nada). Os testes dos
+casos de uso de `orcamix-application` rodam de novo ali, sobre o banco de
+verdade — o `Cenario` troca o banco em memória pelo PostgreSQL (`FabricaDeBanco`,
+registrada em `META-INF/services`). Teste novo de caso de uso, portanto, já vale
+para os dois bancos.
 
 `mvnw clean verify` tem que passar antes de qualquer commit.
 
@@ -273,6 +290,7 @@ migration em produção.
 ```
 mvnw clean verify                 build completo com testes
 mvnw -pl orcamix-domain test      só as regras de negócio
+mvnw -pl orcamix-persistence -am verify   persistência, com os casos de uso sobre PostgreSQL
 ```
 
 Maven Wrapper: não precisa de Maven instalado, só `JAVA_HOME` apontando
@@ -296,9 +314,18 @@ para um JDK 21.
   (`NoEstabelecimento`). `IsolamentoEntreRestaurantesTest` prova que um não
   alcança dado do outro
 
+`orcamix-persistence` completo:
+
+- schema `V1__schema_inicial.sql` (Flyway) e um repositório para cada porta
+  (`PersistenciaJdbc` monta todos; `TransactionRunnerSpring` é a transação)
+- testes sobre PostgreSQL de verdade: os casos de uso de `orcamix-application`
+  rodam também ali, mais `EsquemaDoBancoTest` (o que o banco recusa sozinho),
+  `FidelidadeDosRepositoriosTest` e `ConcorrenciaTest`
+
 Próximos, para o MVP do João, nesta ordem:
-1. `orcamix-persistence` — PostgreSQL + Flyway, com `estabelecimento_id` em
-   tudo
-2. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
-   limite de tentativas, comando para criar a conta do João
-3. deploy em plano gratuito
+1. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
+   limite de tentativas, comando para criar a conta do João, e as
+   implementações de `CodificadorDeSenha` (bcrypt/argon2) e `EnderecosPublicos`.
+   Decidir a tecnologia de UI no começo
+2. deploy em plano gratuito, com as migrations rodando na subida e backup
+   antes de cada migration em produção

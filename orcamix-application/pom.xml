@@ -35,6 +35,22 @@
     <build>
         <plugins>
             <!--
+                Os testes dos casos de uso (Cenario, FluxoDaSemanaTest...) viram um
+                test-jar: o orcamix-persistence roda os mesmos testes sobre PostgreSQL.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!--
                 orcamix-application depende só de orcamix-domain. Spring entra no
                 orcamix-web, que monta tudo; aqui as portas são interfaces puras.
             -->

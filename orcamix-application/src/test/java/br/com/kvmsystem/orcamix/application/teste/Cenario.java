@@ -36,7 +36,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Monta todos os casos de uso sobre o banco em memória, com tokens previsíveis
+ * Monta todos os casos de uso sobre o banco do teste ({@link FabricaDeBanco}:
+ * em memória, ou PostgreSQL quando rodado pelo módulo de persistência), com tokens previsíveis
  * ({@code tok1}, {@code tok2}…, na ordem em que são gerados) e um relógio que o
  * teste avança. Já nasce com a conta do restaurante do João
  * ({@link #restaurante}), criada pelo comando de administração.
@@ -60,7 +61,7 @@ public final class Cenario {
     /** Terça, 13/10/2026, 18h — prazo da cotação. */
     public static final Instant PRAZO = ZonedDateTime.of(2026, 10, 13, 18, 0, 0, 0, FUSO).toInstant();
 
-    public final BancoEmMemoria banco = new BancoEmMemoria();
+    public final Banco banco = FabricaDeBanco.padrao();
     public final Relogio relogio = new Relogio(DOMINGO);
     public final CodificadorFalso codificador = new CodificadorFalso();
     public final MensagemWhatsapp mensagens = new MensagemWhatsapp();

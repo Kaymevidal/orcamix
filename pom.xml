@@ -19,6 +19,7 @@
     <modules>
         <module>orcamix-domain</module>
         <module>orcamix-application</module>
+        <module>orcamix-persistence</module>
     </modules>
 
     <properties>
@@ -32,6 +33,21 @@
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
         <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+        <maven-jar-plugin.version>3.4.1</maven-jar-plugin.version>
+
+        <!--
+            Versões que o Spring Boot 4.1 gerencia (spring-boot-dependencies 4.1.1).
+            A persistência usa só estas bibliotecas, sem Spring Boot; quando entrar o
+            orcamix-web, o Boot da mesma linha escolhe as mesmas versões.
+        -->
+        <spring-framework.version>7.0.9</spring-framework.version>
+        <flyway.version>12.4.0</flyway.version>
+        <postgresql.version>42.7.13</postgresql.version>
+        <hikaricp.version>7.0.2</hikaricp.version>
+
+        <!-- PostgreSQL dos testes de persistência (jar com o binário, sem instalar nada). -->
+        <embedded-postgres.version>2.2.2</embedded-postgres.version>
+        <embedded-postgres-binaries.version>17.11.0</embedded-postgres-binaries.version>
     </properties>
 
     <dependencyManagement>
@@ -52,6 +68,55 @@
                 <groupId>br.com.kvmsystem.orcamix</groupId>
                 <artifactId>orcamix-domain</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>br.com.kvmsystem.orcamix</groupId>
+                <artifactId>orcamix-application</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>br.com.kvmsystem.orcamix</groupId>
+                <artifactId>orcamix-application</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-jdbc</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-core</artifactId>
+                <version>${flyway.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.flywaydb</groupId>
+                <artifactId>flyway-database-postgresql</artifactId>
+                <version>${flyway.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${postgresql.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.zaxxer</groupId>
+                <artifactId>HikariCP</artifactId>
+                <version>${hikaricp.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.zonky.test</groupId>
+                <artifactId>embedded-postgres</artifactId>
+                <version>${embedded-postgres.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.zonky.test.postgres</groupId>
+                <artifactId>embedded-postgres-binaries-bom</artifactId>
+                <version>${embedded-postgres-binaries.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -78,6 +143,11 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-enforcer-plugin</artifactId>
                     <version>${maven-enforcer-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>${maven-jar-plugin.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>
