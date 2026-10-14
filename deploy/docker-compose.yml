@@ -1,0 +1,66 @@
+# OrçaMix no servidor: PostgreSQL, aplicação e o proxy com HTTPS automático.
+# Uso: na pasta deploy/, com o arquivo .env preenchido (ver .env.exemplo):
+#   docker compose up -d --build
+# Só o proxy fica exposto (portas 80 e 443). Banco e aplicação ficam na rede interna.
+
+name: orcamix
+
+services:
+  banco:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orcamix
+      POSTGRES_USER: orcamix
+      POSTGRES_PASSWORD: ${ORCAMIX_SENHA_DO_BANCO:?defina ORCAMIX_SENHA_DO_BANCO no .env}
+    volumes:
+      - dados-do-banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orcamix -d orcamix"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  app:
+    build:
+      context: ..
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://banco:5432/orcamix
+      SPRING_DATASOURCE_USERNAME: orcamix
+      SPRING_DATASOURCE_PASSWORD: ${ORCAMIX_SENHA_DO_BANCO}
+      ORCAMIX_URL_PUBLICA: https://${ORCAMIX_DOMINIO:?defina ORCAMIX_DOMINIO no .env}
+      ORCAMIX_FORWARD_HEADERS: native
+      ORCAMIX_TURNSTILE_SITE_KEY: ${ORCAMIX_TURNSTILE_SITE_KEY:?defina a chave do captcha no .env}
+      ORCAMIX_TURNSTILE_SECRET: ${ORCAMIX_TURNSTILE_SECRET:?defina o segredo do captcha no .env}
+    mem_limit: 1g
+    logging: *logs
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ORCAMIX_DOMINIO: ${ORCAMIX_DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+      - config-do-proxy:/config
+    logging: *logs
+
+volumes:
+  dados-do-banco:
+  certificados:
+  config-do-proxy:

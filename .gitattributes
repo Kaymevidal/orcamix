@@ -4,6 +4,11 @@
 mvnw text eol=lf
 *.cmd text eol=crlf
 
+# rodam no servidor Linux
+*.sh text eol=lf
+Dockerfile text eol=lf
+deploy/Caddyfile text eol=lf
+
 *.pdf binary
 *.png binary
 *.jar binary

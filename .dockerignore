@@ -1,0 +1,10 @@
+.git/
+.dev-data/
+**/target/
+.idea/
+.vscode/
+*.iml
+*.log
+*.pdf
+backups/
+logs/

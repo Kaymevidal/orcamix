@@ -1,12 +1,9 @@
 # O que falta (em ordem)
 
-## 0. Commitar a trilha de auditoria e o redesenho
+## 0. Já resolvido
 
-Build verde (`mvnw clean verify`) e revisão de segurança feitas em 2026-10-14;
-falta só o commit. Antes de produção: a V2 cria a tabela `atividade` — snapshot
-do banco antes, como toda migration.
-
-Já resolvido: tudo commitado, `Untitled.pdf` no `.gitignore`, e o limite de links
+Trilha de auditoria e redesenho commitados (`a52d9da`) e no GitHub privado
+(`Kaymevidal/orcamix`). `Untitled.pdf` no `.gitignore`, e o limite de links
 tem teste (`FiltroDeLimiteDeLinksTest`, sem servlet path, para não mascarar o bug).
 Nota: `FiltroDeLoginTest` ainda chama `setServletPath` — o `LoginEHeadersWebTest`
 cobre o caminho real, mas vale tirar essa chamada do unitário.
@@ -32,19 +29,37 @@ Pendências que dependem da hospedagem real:
   inteiro). O comentário do `application.properties` estava errado e foi corrigido.
   Conferir também que o proxy da hospedagem está em faixa privada (o Tomcat só
   confia nas internas por padrão).
-- Cookie de sessão `HttpOnly`/`Secure`/`SameSite` só sob HTTPS — validar na
-  hospedagem real (nos testes `secure=false`).
+- Cookie de sessão `HttpOnly`/`Secure`/`SameSite` só sob HTTPS: conferido na
+  stack do `deploy/` rodando no Docker local (cookie `Secure`, HSTS, HTTP → HTTPS);
+  falta repetir no servidor de verdade.
 - Aviso do Mockito (self-attach) nos testes web: inofensivo hoje; resolver
   adicionando o agente quando subir de JDK.
 
 ## 2. Deploy gratuito (MVP) — próximo marco do CLAUDE.md
 
-- escolher hospedagem e PostgreSQL gerenciado em plano gratuito, sem recurso que
-  prenda ao provedor (jar comum, PostgreSQL padrão, tudo por variável de ambiente);
-- migrations Flyway rodando na subida;
-- backup automático diário e **snapshot antes de toda migration em produção**;
-- HTTPS obrigatório; variáveis: banco, `orcamix.url-publica`, captcha;
-- criar a conta do João pelo `ComandoDeAdministracao`;
+Escolha: VM Always Free da Oracle Cloud (Ubuntu, de preferência Ampere A1), com
+tudo em Docker. Pronto e testado no Docker local (`deploy/`):
+
+- `Dockerfile` na raiz (jar comum, Java 21, usuário sem root) e
+  `deploy/docker-compose.yml`: PostgreSQL 17, aplicação e Caddy (HTTPS automático
+  pelo Let's Encrypt). Só as portas 80 e 443 ficam abertas;
+- Flyway roda na subida (V1 e V2 aplicadas na primeira subida);
+- `backup.sh` (pg_dump diário às 3h pelo cron, guarda 14 dias) e `atualizar.sh`
+  (backup **antes** de pôr a versão nova no ar; se o backup falhar, não atualiza);
+- `conta.sh criar|redefinir-senha` (senha pedida no terminal, nunca em argumento);
+  o `ComandoDeAdministracao` não subia sem o servidor web e foi corrigido, com
+  `ComandoDeAdministracaoTest`;
+- `preparar-servidor.sh`: Docker, firewall da VM (80/443) e o cron do backup.
+
+Falta, e depende de conta/acesso do Kayo:
+
+- criar a VM e abrir 80/443 na *Security List* da VCN;
+- domínio: próprio (melhor para vender) ou `<ip-com-tracos>.sslip.io` no MVP;
+- widget do Cloudflare Turnstile com esse domínio (site key e secret no `.env`);
+- clonar o repositório na VM, `preparar-servidor.sh`, preencher `deploy/.env`,
+  `docker compose up -d --build`, `./conta.sh criar ...` para o João;
+- cópia do backup fora da VM (hoje fica no disco da própria VM): Object Storage
+  da Oracle (compatível com S3) ou download periódico;
 - atualizar a seção "Estado atual" do `CLAUDE.md` quando o deploy fechar.
 
 ## 3. Depois do MVP (não começar antes de o João aprovar)

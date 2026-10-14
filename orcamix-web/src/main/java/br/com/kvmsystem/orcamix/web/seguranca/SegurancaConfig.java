@@ -4,6 +4,7 @@ import br.com.kvmsystem.orcamix.application.conta.Autenticacao;
 import br.com.kvmsystem.orcamix.web.config.PropriedadesOrcaMix;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -67,6 +68,7 @@ class SegurancaConfig {
     }
 
     @Bean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http, AuthenticationProvider autenticador,
                                           VerificadorDeCaptcha captcha, Clock relogio,
                                           PropriedadesOrcaMix propriedades) throws Exception {

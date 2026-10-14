@@ -21,14 +21,21 @@ public class OrcaMixApplication {
     private static final String PREFIXO_DO_COMANDO = "--orcamix.admin.comando=";
 
     public static void main(String[] args) {
-        boolean comandoDeAdministracao = Arrays.stream(args).anyMatch(arg -> arg.startsWith(PREFIXO_DO_COMANDO));
-        SpringApplicationBuilder aplicacao = new SpringApplicationBuilder(OrcaMixApplication.class);
-        if (comandoDeAdministracao) {
-            aplicacao.web(WebApplicationType.NONE).bannerMode(Banner.Mode.OFF);
-        }
-        ConfigurableApplicationContext contexto = aplicacao.run(args);
-        if (comandoDeAdministracao) {
+        ConfigurableApplicationContext contexto = aplicacao(args).run(args);
+        if (comandoDeAdministracao(args)) {
             System.exit(SpringApplication.exit(contexto));
         }
+    }
+
+    static SpringApplicationBuilder aplicacao(String[] args) {
+        SpringApplicationBuilder aplicacao = new SpringApplicationBuilder(OrcaMixApplication.class);
+        if (comandoDeAdministracao(args)) {
+            aplicacao.web(WebApplicationType.NONE).bannerMode(Banner.Mode.OFF);
+        }
+        return aplicacao;
+    }
+
+    private static boolean comandoDeAdministracao(String[] args) {
+        return Arrays.stream(args).anyMatch(arg -> arg.startsWith(PREFIXO_DO_COMANDO));
     }
 }

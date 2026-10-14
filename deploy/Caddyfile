@@ -1,0 +1,6 @@
+# O Caddy tira o certificado HTTPS (Let's Encrypt) sozinho e manda o HTTP para o HTTPS.
+# Os cabeçalhos de segurança vêm da aplicação; aqui só entra o proxy.
+{$ORCAMIX_DOMINIO} {
+	encode gzip
+	reverse_proxy app:8080
+}

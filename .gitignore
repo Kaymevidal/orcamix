@@ -20,3 +20,7 @@ logs/
 
 # dados do ambiente de desenvolvimento local
 .dev-data/
+
+# servidor: segredos e cópias do banco ficam só lá
+deploy/.env
+deploy/backups/
