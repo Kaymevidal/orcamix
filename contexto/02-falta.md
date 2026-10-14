@@ -7,16 +7,25 @@ cobre o caminho real, mas vale tirar essa chamada do unitário.
 
 ## 1. Revisão antes de o João usar
 
-- Rever o `git diff` dos ajustes em application/persistence (pequenos, não
-  descritos por item aqui).
-- Conferir a lista "O que nunca fazer" do CLAUDE.md contra o web: nenhuma consulta
-  sem `estabelecimento_id`; funcionário nunca vê a lista/contagem depois do envio;
-  fornecedor nunca vê total, estoque ou preço alheio; nenhum stacktrace na tela.
+Revisão do web contra "O que nunca fazer" (feita em 2026-10-14):
+
+- OK: o web não tem SQL nem recebe `estabelecimento_id` do pedido (vem da sessão ou
+  do token); nenhum `th:utext`; nenhum log de token ou senha; páginas de link sem
+  estoque, consumo, total ou preço alheio; erro sempre com código, sem stacktrace;
+  sem login para funcionário/fornecedor.
+- Não revisado: o `git diff` dos ajustes em application/persistence (pequenos).
+
+Pendências que dependem da hospedagem real:
+
 - Captcha: definir `ORCAMIX_TURNSTILE_SITE_KEY` e `ORCAMIX_TURNSTILE_SECRET` em
   produção; `orcamix.captcha.modo=desligado` só em desenvolvimento/teste (a
   aplicação recusa subir com captcha ligado e sem chaves).
-- Atrás de proxy/HTTPS da hospedagem: conferir `getRemoteAddr()` (os limites por IP
-  usam ele; sem `server.forward-headers-strategy` correta, todos parecem um IP só).
+- **Proxy**: usar `ORCAMIX_FORWARD_HEADERS=native`, não `framework`. Só o Tomcat troca
+  `getRemoteAddr()` pelo IP do cliente; com `framework` todos os usuários dividem
+  o limite do IP do proxy (30 logins/15 min e 120 links/min para o restaurante
+  inteiro). O comentário do `application.properties` estava errado e foi corrigido.
+  Conferir também que o proxy da hospedagem está em faixa privada (o Tomcat só
+  confia nas internas por padrão).
 - Cookie de sessão `HttpOnly`/`Secure`/`SameSite` só sob HTTPS — validar na
   hospedagem real (nos testes `secure=false`).
 - Aviso do Mockito (self-attach) nos testes web: inofensivo hoje; resolver

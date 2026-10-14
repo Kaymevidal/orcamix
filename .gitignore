@@ -17,3 +17,6 @@ backups/
 *.lic
 *.key
 logs/
+
+# dados do ambiente de desenvolvimento local
+.dev-data/

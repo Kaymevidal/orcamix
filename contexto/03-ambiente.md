@@ -41,12 +41,23 @@ JAVA_HOME="C:/Users/Kayo/.jdks/jdk-21.0.12.1+1" ./mvnw -B clean verify
 Um teste só: `-Dtest=Classe#metodo -Dsurefire.failIfNoSpecifiedTests=false`.
 Relatórios: `<modulo>/target/surefire-reports/`.
 
-## Rodar a aplicação
+## Rodar a aplicação em desenvolvimento
 
-Classe principal: `br.com.kvmsystem.orcamix.web.OrcaMixApplication` (módulo `orcamix-web`).
-Em desenvolvimento, captcha desligado: `ORCAMIX_CAPTCHA=desligado`
-(propriedade `orcamix.captcha.modo=desligado`). Configuração: `orcamix-web/src/main/resources/application.properties`.
-A criação da conta do João é pelo `ComandoDeAdministracao`.
+Sem PostgreSQL instalado: a classe de teste `DesenvolvimentoLocal`
+(`orcamix-web/src/test/java/.../web/`) sobe um PostgreSQL embutido na porta 54329
+com dados em `.dev-data/` (fora do git; apague a pasta para recomeçar), captcha
+desligado, cookie sem HTTPS e cria a conta de dev.
+
+- Endereço: http://localhost:8080
+- Conta de dev: `dev@orcamix.local` / `senha-de-dev-123`
+- Na IDE: executar o `main` de `DesenvolvimentoLocal` (classpath de teste do módulo `orcamix-web`).
+- Pelo terminal, a partir da raiz: compilar com
+  `mvnw -pl orcamix-web -am test-compile`, montar o classpath com
+  `dependency:build-classpath -Dmdep.includeScope=test` e rodar
+  `java -cp <test-classes;classes;...> br.com.kvmsystem.orcamix.web.DesenvolvimentoLocal`.
+
+Produção usa `OrcaMixApplication` com `SPRING_DATASOURCE_*` e as variáveis do
+`application.properties`. A conta do João sai do `ComandoDeAdministracao`.
 
 ## Armadilhas já encontradas
 
