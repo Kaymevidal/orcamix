@@ -1,7 +1,12 @@
 # O que está feito
 
-Build completo verde em 2026-10-13: `mvnw clean verify` → domain 184, application
-123, persistence 143, web 50 testes, 0 falhas.
+Build completo verde: `mvnw clean verify` → domain 184, application 123,
+persistence 143, web 55 testes, 0 falhas. Tudo commitado (último: `eae9d02`).
+
+Depois do build verde, em 2026-10-14: `FiltroDeLimiteDeLinksTest` (5 casos, sem
+servlet path), `DesenvolvimentoLocal` (servidor local com PostgreSQL embutido e
+conta de dev), revisão do web contra "O que nunca fazer" e correção da orientação
+de proxy (`ORCAMIX_FORWARD_HEADERS=native`).
 
 ## Commitado (até `dc251d4`)
 
@@ -19,7 +24,7 @@ Build completo verde em 2026-10-13: `mvnw clean verify` → domain 184, applicat
   embutido: casos de uso rodando também ali, `EsquemaDoBancoTest`,
   `FidelidadeDosRepositoriosTest`, `ConcorrenciaTest`.
 
-## Pronto, mas NÃO commitado (working tree)
+## Entrou nos commits `635fc4e` e `b7637ba` (antes estava só no working tree)
 
 ### orcamix-application
 - novo pacote `semana/` com `AndamentoDaSemana` (+ `AndamentoDaSemanaTest`):

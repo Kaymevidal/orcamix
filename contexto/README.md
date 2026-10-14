@@ -1,6 +1,6 @@
 # Pasta de contexto — OrçaMix
 
-Retrato do projeto em 2026-10-13 (fim do dia). Serve para retomar o trabalho em
+Retrato do projeto em 2026-10-14. Serve para retomar o trabalho em
 outra IDE, ou com outra pessoa/ferramenta, sem reler nenhuma conversa.
 
 | Arquivo | Conteúdo |
@@ -16,8 +16,10 @@ vale o `CLAUDE.md`.
 ## Em uma frase
 
 **`mvnw clean verify` passa nos 4 módulos** (domain 184 testes, application 123,
-persistence 143, web 50). O MVP está escrito; falta commitar, revisar e fazer o
-deploy gratuito para o João.
+persistence 143, web 55). O MVP está escrito, commitado e a revisão de segurança do
+web foi feita. Falta o deploy gratuito para o João (precisa escolher a hospedagem).
+Para ver rodando: `DesenvolvimentoLocal` (ver [03-ambiente.md](03-ambiente.md)),
+login `dev@orcamix.local` / `senha-de-dev-123`.
 
 ## Primeira coisa a fazer na IDE nova
 
