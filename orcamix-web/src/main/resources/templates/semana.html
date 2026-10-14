@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Semana', ~{::main}, 'semana')}">
+<head><title>Semana</title></head>
+<body>
+<main class="conteudo"
+      th:with="etapa=${situacao.etapa().name()},
+               passoAtual=${situacao.etapa().name() == 'SEM_RODADA' or situacao.etapa().name() == 'CONTANDO' ? 1
+                           : situacao.etapa().name() == 'PRONTA_PARA_COTAR' ? 2
+                           : situacao.etapa().name() == 'COTANDO' ? 3 : 5}">
+    <div class="cabecalho-pagina">
+        <h1>Sua semana</h1>
+        <p class="suave">Siga os passos na ordem. O sistema mostra o que fazer agora.</p>
+    </div>
+
+    <div class="cartao"
+         th:if="${quantidadeDeItens == 0 or quantidadeDeFornecedores == 0 or quantidadeDeFuncionarios == 0}">
+        <h2>Antes de começar</h2>
+        <ul>
+            <li th:if="${quantidadeDeItens == 0}">
+                Cadastre os <a th:href="@{/itens}">itens</a> que você compra, com o consumo semanal de cada um.
+            </li>
+            <li th:if="${quantidadeDeFornecedores == 0}">
+                Cadastre os <a th:href="@{/fornecedores}">fornecedores</a> e diga quais itens cada um vende.
+            </li>
+            <li th:if="${quantidadeDeFuncionarios == 0}">
+                Cadastre os <a th:href="@{/funcionarios}">funcionários</a> que vão contar o estoque pelo celular
+                (opcional: você também pode lançar as quantidades direto).
+            </li>
+        </ul>
+    </div>
+
+    <div class="cartao cartao-destaque" th:switch="${etapa}">
+        <th:block th:case="'SEM_RODADA'">
+            <h2>Comece uma nova semana</h2>
+            <p>Abra a contagem para lançar o estoque. Você pode mandar listas de itens para os funcionários
+                contarem pelo WhatsApp.</p>
+            <form th:action="@{/contagem/abrir}" method="post">
+                <button class="grande" type="submit">Abrir contagem</button>
+            </form>
+        </th:block>
+        <th:block th:case="'CONTANDO'">
+            <h2>Contagem em andamento</h2>
+            <p>Lance as quantidades, revise as listas dos funcionários e feche a contagem quando terminar.</p>
+            <a class="botao grande" th:href="@{/contagem}">Continuar a contagem</a>
+        </th:block>
+        <th:block th:case="'PRONTA_PARA_COTAR'">
+            <h2>Contagem fechada</h2>
+            <p>Confira o que falta comprar e gere a cotação para os fornecedores.</p>
+            <div class="acoes">
+                <a class="botao grande"
+                   th:href="@{/contagem/{id}/necessidade(id=${situacao.contagem().valor()})}">
+                    Ver o que falta e gerar a cotação</a>
+                <form th:action="@{/contagem/abrir}" method="post">
+                    <button class="secundario" type="submit">Abrir uma nova contagem</button>
+                </form>
+            </div>
+        </th:block>
+        <th:block th:case="'COTANDO'">
+            <h2>Cotação em andamento</h2>
+            <p>Envie o link aos fornecedores, acompanhe as respostas e escolha de quem comprar.</p>
+            <a class="botao grande" th:href="@{/cotacao}">Abrir a cotação</a>
+        </th:block>
+        <th:block th:case="'PEDIDOS'">
+            <h2>Pedidos prontos</h2>
+            <p>Confira cada pedido e envie pelo WhatsApp. Depois, comece a próxima semana.</p>
+            <div class="acoes">
+                <a class="botao grande" th:href="@{/pedidos}">Ver os pedidos</a>
+                <form th:action="@{/contagem/abrir}" method="post">
+                    <button class="secundario" type="submit">Começar a próxima contagem</button>
+                </form>
+            </div>
+        </th:block>
+    </div>
+
+    <h2>Os passos da semana</h2>
+    <ol class="passos">
+        <li th:classappend="${passoAtual == 1} ? 'atual' : (${passoAtual > 1} ? 'feito')">
+            Contar o estoque <span class="suave pequeno">— direto ou pelas listas dos funcionários</span></li>
+        <li th:classappend="${passoAtual == 2} ? 'atual' : (${passoAtual > 2} ? 'feito')">
+            Gerar a cotação <span class="suave pequeno">— um link por fornecedor, pelo WhatsApp</span></li>
+        <li th:classappend="${passoAtual == 3} ? 'atual' : (${passoAtual > 3} ? 'feito')">
+            Comparar os preços <span class="suave pequeno">— por unidade e no total da compra</span></li>
+        <li th:classappend="${passoAtual == 4} ? 'atual' : (${passoAtual > 4} ? 'feito')">
+            Gerar os pedidos <span class="suave pequeno">— um por fornecedor</span></li>
+        <li th:classappend="${passoAtual == 5} ? 'atual'">
+            Enviar os pedidos <span class="suave pequeno">— pelo WhatsApp</span></li>
+    </ol>
+</main>
+</body>
+</html>

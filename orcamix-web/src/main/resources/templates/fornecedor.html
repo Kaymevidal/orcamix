@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Fornecedor', ~{::main}, 'fornecedores')}">
+<head><title>Fornecedor</title></head>
+<body>
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <h1 th:text="${fornecedor.nome}">Fornecedor</h1>
+        <p><a th:href="@{/fornecedores}">← Voltar para os fornecedores</a></p>
+    </div>
+
+    <div class="cartao">
+        <h2>Dados</h2>
+        <form th:action="@{/fornecedores/{id}(id=${fornecedor.id.valor})}" method="post">
+            <div class="campos-em-linha tres">
+                <div class="campo">
+                    <label for="nome">Nome</label>
+                    <input id="nome" name="nome" type="text" required maxlength="120" th:value="${fornecedor.nome}">
+                </div>
+                <div class="campo">
+                    <label for="telefone">WhatsApp</label>
+                    <input id="telefone" name="telefone" type="text" inputmode="tel" required
+                           th:value="${@fmt.telefone(fornecedor.telefoneWhatsapp)}">
+                </div>
+                <div class="campo">
+                    <label for="email">E-mail</label>
+                    <input id="email" name="email" type="email" maxlength="120" th:value="${fornecedor.email}">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="observacoes">Observações</label>
+                <input id="observacoes" name="observacoes" type="text" maxlength="200"
+                       th:value="${fornecedor.observacoes}">
+            </div>
+            <button type="submit">Salvar dados</button>
+        </form>
+    </div>
+
+    <div class="cartao">
+        <h2>Itens que este fornecedor vende</h2>
+        <p class="suave">Marque o que ele vende e a <strong>embalagem mínima</strong>, na unidade do item:
+            saco de 5 kg → 5; caixa avulsa → 1. A quantidade da cotação sobe até o múltiplo da embalagem.</p>
+        <p class="vazio" th:if="${linhas.isEmpty()}">Cadastre itens primeiro, na aba Itens.</p>
+        <div class="rolagem" th:unless="${linhas.isEmpty()}">
+            <table>
+                <thead>
+                <tr><th>Item</th><th>Código dele</th><th>Embalagem mínima</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="linha : ${linhas}">
+                    <td>
+                        <strong th:text="${linha.item.descricao}">Arroz</strong>
+                        <span class="suave" th:text="'(' + ${linha.item.unidade.sigla} + ')'">(kg)</span>
+                        <span class="selo" th:if="${linha.vende}">vende</span>
+                    </td>
+                    <td colspan="3">
+                        <form th:action="@{/fornecedores/{f}/itens/{i}(f=${fornecedor.id.valor}, i=${linha.item.id.valor})}"
+                              method="post" class="acoes">
+                            <input type="text" name="codigo" maxlength="40" placeholder="código (opcional)" class="campo-curto"
+                                   th:value="${linha.vende} ? ${linha.vinculo.codigoNoFornecedor}">
+                            <input type="text" name="embalagem" inputmode="decimal" class="campo-numero"
+                                   th:value="${linha.vende} ? ${@fmt.campo(linha.vinculo.embalagemMinima)} : '1'"
+                                   aria-label="Embalagem mínima">
+                            <button class="pequeno" type="submit" th:text="${linha.vende} ? 'Salvar' : 'Vende este item'">Salvar</button>
+                        </form>
+                        <form th:if="${linha.vende}"
+                              th:action="@{/fornecedores/{f}/itens/{i}/remover(f=${fornecedor.id.valor}, i=${linha.item.id.valor})}"
+                              method="post" class="em-linha">
+                            <button class="perigo pequeno" type="submit">Não vende mais</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

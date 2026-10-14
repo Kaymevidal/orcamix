@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Itens', ~{::main}, 'itens')}">
+<head><title>Itens</title></head>
+<body>
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <h1>Itens</h1>
+        <p class="suave">O que o restaurante compra. O consumo semanal é a base do cálculo: o sistema compra
+            o consumo da semana menos o que você contou no estoque.</p>
+    </div>
+
+    <div class="cartao">
+        <h2>Novo item</h2>
+        <form th:action="@{/itens}" method="post">
+            <div class="campos-em-linha quatro">
+                <div class="campo">
+                    <label for="descricao">Nome do item</label>
+                    <input id="descricao" name="descricao" type="text" required maxlength="120"
+                           placeholder="Ex.: Arroz agulhinha">
+                </div>
+                <div class="campo">
+                    <label for="unidade">Unidade</label>
+                    <select id="unidade" name="unidade" required>
+                        <option th:each="unidade : ${unidades}" th:value="${unidade.name()}"
+                                th:text="${unidade.descricao()} + ' (' + ${unidade.sigla()} + ')'">quilo</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="localEstoque">Onde fica</label>
+                    <input id="localEstoque" name="localEstoque" type="text" maxlength="60"
+                           placeholder="Ex.: Câmara fria">
+                </div>
+                <div class="campo">
+                    <label for="consumoSemanal">Consumo por semana</label>
+                    <input id="consumoSemanal" name="consumoSemanal" type="text" inputmode="decimal"
+                           placeholder="Ex.: 20">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="categoria">Categoria (opcional)</label>
+                <input id="categoria" name="categoria" type="text" maxlength="60" placeholder="Ex.: Grãos">
+            </div>
+            <button type="submit">Cadastrar item</button>
+        </form>
+    </div>
+
+    <div class="cartao">
+        <h2>Itens cadastrados</h2>
+        <p class="vazio" th:if="${ativos.isEmpty()}">Nenhum item ainda. Cadastre o primeiro acima.</p>
+        <div class="rolagem" th:unless="${ativos.isEmpty()}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Unidade</th>
+                    <th>Onde fica</th>
+                    <th class="numero">Consumo/semana</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${ativos}">
+                    <td>
+                        <strong th:text="${item.descricao}">Arroz</strong>
+                        <div class="suave pequeno" th:if="${item.categoria != null}" th:text="${item.categoria}">Grãos</div>
+                    </td>
+                    <td th:text="${item.unidade.sigla}">kg</td>
+                    <td th:text="${item.localEstoque != null} ? ${item.localEstoque} : '—'">Despensa</td>
+                    <td class="numero" th:text="${@fmt.quantidade(item.consumoSemanal)}">20</td>
+                    <td class="direita">
+                        <div class="acoes">
+                            <a class="botao secundario pequeno" th:href="@{/itens/{id}(id=${item.id.valor})}">Editar</a>
+                            <form class="em-linha" th:action="@{/itens/{id}/desativar(id=${item.id.valor})}" method="post">
+                                <button class="perigo pequeno" type="submit">Desativar</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="cartao" th:unless="${desativados.isEmpty()}">
+        <h2>Desativados</h2>
+        <p class="suave pequeno">Itens desativados não entram nas contagens, mas o histórico deles continua guardado.</p>
+        <ul>
+            <li th:each="item : ${desativados}">
+                <span th:text="${item.descricao}">Sal</span>
+                <form class="em-linha" th:action="@{/itens/{id}/reativar(id=${item.id.valor})}" method="post">
+                    <button class="secundario pequeno" type="submit">Reativar</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</main>
+</body>
+</html>

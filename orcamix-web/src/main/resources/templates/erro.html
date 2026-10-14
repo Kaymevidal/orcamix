@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Algo deu errado', ~{::main}, '')}">
+<head><title>Algo deu errado</title></head>
+<body>
+<main class="conteudo estreito">
+    <div class="cartao">
+        <h1 th:text="${erro != null} ? ${erro.mensagem} : 'Algo deu errado'">Algo deu errado</h1>
+        <p th:if="${erro != null}" th:text="${erro.comoResolver}">Tente de novo.</p>
+        <p class="suave pequeno" th:if="${erro != null}" th:text="'Código ' + ${erro.codigo}">Código</p>
+        <p th:unless="${publica != null and publica}">
+            <a class="botao secundario" th:href="@{/semana}">Voltar para a tela inicial</a>
+        </p>
+    </div>
+</main>
+</body>
+</html>

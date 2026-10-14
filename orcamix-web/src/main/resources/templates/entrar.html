@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Entrar', ~{::main}, '')}">
+<head><title>Entrar</title></head>
+<body>
+<main class="conteudo estreito">
+    <div class="cartao">
+        <h1>Entrar</h1>
+        <p class="suave">Compras e cotação do seu restaurante.</p>
+
+        <div class="aviso erro" role="alert" th:if="${mensagemDeErro != null}" th:text="${mensagemDeErro}">Erro</div>
+        <div class="aviso sucesso" role="status" th:if="${saiu}">Você saiu do sistema.</div>
+
+        <form th:action="@{/entrar}" method="post">
+            <div class="campo">
+                <label for="email">E-mail</label>
+                <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+            </div>
+            <div class="campo">
+                <label for="senha">Senha</label>
+                <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="campo" th:if="${captchaAtivo}">
+                <div class="cf-turnstile" th:attr="data-sitekey=${chaveDoCaptcha}"></div>
+            </div>
+            <button class="grande" type="submit">Entrar</button>
+        </form>
+        <p class="ajuda">Esqueceu a senha? Fale com o suporte do OrçaMix.</p>
+    </div>
+    <script th:if="${captchaAtivo}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</main>
+</body>
+</html>

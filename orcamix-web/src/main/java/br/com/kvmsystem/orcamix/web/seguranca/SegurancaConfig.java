@@ -1,0 +1,112 @@
+package br.com.kvmsystem.orcamix.web.seguranca;
+
+import br.com.kvmsystem.orcamix.application.conta.Autenticacao;
+import br.com.kvmsystem.orcamix.web.config.PropriedadesOrcaMix;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+
+import java.time.Clock;
+import java.time.Duration;
+
+/**
+ * A segurança do restaurante: login por e-mail e senha com captcha e limite
+ * de tentativas, sessão em cookie, proteção contra CSRF e cabeçalhos de
+ * segurança. As páginas por link ({@code /l/**} e {@code /c/**}) ficam
+ * abertas, sem login, com limite de requisições por IP.
+ */
+@Configuration(proxyBeanMethods = false)
+class SegurancaConfig {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SegurancaConfig.class);
+    private static final int MAXIMO_DE_CHAVES_NA_MEMORIA = 50_000;
+
+    /**
+     * O Turnstile roda num iframe do Cloudflare, e o resto da página só carrega
+     * o que é do próprio site. Nenhum script ou estilo inline.
+     */
+    private static final String POLITICA_DE_CONTEUDO = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self' https://challenges.cloudflare.com",
+            "frame-src https://challenges.cloudflare.com",
+            "connect-src 'self' https://challenges.cloudflare.com",
+            "style-src 'self'",
+            "img-src 'self' data:",
+            "form-action 'self'",
+            "base-uri 'self'",
+            "frame-ancestors 'none'");
+
+    @Bean
+    VerificadorDeCaptcha verificadorDeCaptcha(PropriedadesOrcaMix propriedades) {
+        PropriedadesOrcaMix.Captcha captcha = propriedades.captcha();
+        if (captcha.desligado()) {
+            LOG.warn("CAPTCHA DESLIGADO (orcamix.captcha.modo=desligado). Use só em desenvolvimento e testes: "
+                    + "em produção o login fica sem proteção contra robôs.");
+            return new CaptchaDesligado();
+        }
+        if (captcha.siteKey().isBlank() || captcha.secret().isBlank()) {
+            throw new IllegalStateException("O captcha está ligado, mas faltam as chaves do Cloudflare Turnstile: "
+                    + "configure ORCAMIX_TURNSTILE_SITE_KEY e ORCAMIX_TURNSTILE_SECRET "
+                    + "(ou, só em desenvolvimento, ORCAMIX_CAPTCHA=desligado).");
+        }
+        return new CaptchaTurnstile(captcha.siteKey(), captcha.secret());
+    }
+
+    @Bean
+    AuthenticationProvider autenticadorOrcaMix(Autenticacao autenticacao) {
+        return new AutenticadorOrcaMix(autenticacao);
+    }
+
+    @Bean
+    SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http, AuthenticationProvider autenticador,
+                                          VerificadorDeCaptcha captcha, Clock relogio,
+                                          PropriedadesOrcaMix propriedades) throws Exception {
+        PropriedadesOrcaMix.Limites limites = propriedades.limites();
+        FiltroDeLogin filtroDeLogin = new FiltroDeLogin(
+                new LimitadorDeTentativas(relogio, limites.janelaDoLogin(), MAXIMO_DE_CHAVES_NA_MEMORIA),
+                captcha, limites.loginPorIp(), limites.falhasPorEmail());
+        FiltroDeLimiteDeLinks filtroDeLinks = new FiltroDeLimiteDeLinks(
+                new LimitadorDeTentativas(relogio, Duration.ofMinutes(1), MAXIMO_DE_CHAVES_NA_MEMORIA),
+                limites.requisicoesDeLinkPorMinuto());
+
+        http
+                .authenticationProvider(autenticador)
+                .authorizeHttpRequests(regras -> regras
+                        .requestMatchers("/entrar", "/saude", "/error", "/l/**", "/c/**",
+                                "/css/**", "/js/**", "/img/**", "/favicon.ico").permitAll()
+                        .anyRequest().authenticated())
+                .formLogin(login -> login
+                        .loginPage("/entrar")
+                        .loginProcessingUrl("/entrar")
+                        .usernameParameter("email")
+                        .passwordParameter("senha")
+                        .successHandler((requisicao, resposta, autenticacao) -> {
+                            filtroDeLogin.registrarSucesso(requisicao.getParameter("email"));
+                            resposta.sendRedirect(requisicao.getContextPath() + "/semana");
+                        })
+                        .failureHandler((requisicao, resposta, excecao) -> {
+                            filtroDeLogin.registrarFalha(requisicao.getParameter("email"));
+                            resposta.sendRedirect(requisicao.getContextPath() + "/entrar?erro=credenciais");
+                        }))
+                .logout(logout -> logout
+                        .logoutUrl("/sair")
+                        .logoutSuccessUrl("/entrar?saiu"))
+                // o link já é o segredo: as páginas por link não têm sessão nem token CSRF
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/l/**", "/c/**"))
+                .headers(cabecalhos -> cabecalhos
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_DE_CONTEUDO))
+                        // o token vai na URL do link: nunca sai do site pelo Referer
+                        .referrerPolicy(referrer -> referrer
+                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN))
+                        .frameOptions(frame -> frame.deny()))
+                .addFilterBefore(filtroDeLinks, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(filtroDeLogin, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+}

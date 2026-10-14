@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+    Uma linha da tabela de contagem. Usa as variáveis "linha" e "contagem". É também o que o htmx
+    devolve quando o usuário salva uma quantidade, para trocar só esta linha.
+-->
+    <tr th:fragment="linha" th:id="'item-' + ${linha.item.id.valor}">
+        <td>
+            <span th:text="${linha.item.descricao}">Arroz</span>
+            <span class="selo cinza" th:if="${linha.emLista}"
+                  th:text="'lista de ' + ${linha.listaDe}">lista de Maria</span>
+        </td>
+        <td class="nao-quebra" th:text="${linha.item.unidade.sigla}">kg</td>
+        <td>
+            <form class="acoes"
+                  th:action="@{/contagem/{c}/itens/{i}(c=${contagem.id.valor}, i=${linha.item.id.valor})}"
+                  method="post"
+                  th:attr="hx-post=@{/contagem/{c}/itens/{i}(c=${contagem.id.valor}, i=${linha.item.id.valor})},hx-target='closest tr',hx-swap='outerHTML'">
+                <input type="text" name="quantidade" inputmode="decimal" autocomplete="off"
+                       class="campo-numero" th:value="${@fmt.campo(linha.quantidade)}"
+                       th:attr="aria-label='Quantidade de ' + ${linha.item.descricao}">
+                <button class="pequeno" type="submit">Salvar</button>
+            </form>
+            <form th:if="${linha.contada}" class="em-linha"
+                  th:action="@{/contagem/{c}/itens/{i}/desfazer(c=${contagem.id.valor}, i=${linha.item.id.valor})}"
+                  method="post"
+                  th:attr="hx-post=@{/contagem/{c}/itens/{i}/desfazer(c=${contagem.id.valor}, i=${linha.item.id.valor})},hx-target='closest tr',hx-swap='outerHTML'">
+                <button class="secundario pequeno" type="submit">Limpar</button>
+            </form>
+        </td>
+    </tr>
+</body>
+</html>

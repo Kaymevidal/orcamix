@@ -1,4 +1,6 @@
 target/
+# documento de arquitetura da versão desktop (abandonada): fora do git
+Untitled.pdf
 .mvn/wrapper/maven-wrapper.jar
 
 # IDEs

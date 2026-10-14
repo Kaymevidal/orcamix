@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Cotação', ~{::main}, 'cotacao')}">
+<head><title>Cotação</title></head>
+<body>
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <h1>Cotação da semana</h1>
+        <p class="suave" th:if="${restaurante != null}"
+           th:text="'Os fornecedores respondem até ' + ${@fmt.dataEHora(painel.prazoLimite, restaurante.fuso)} + '.'">
+            Os fornecedores respondem até terça.</p>
+    </div>
+
+    <!-- Rascunho: montada, ainda sem links -->
+    <div class="cartao cartao-destaque" th:if="${rascunho}">
+        <h2>Pronta para enviar</h2>
+        <p>Estes fornecedores vão receber um link com os itens que vendem:</p>
+        <ul>
+            <li th:each="coluna : ${colunas}">
+                <strong th:text="${coluna.nome}">Atacado</strong>
+                <span class="suave" th:text="'— ' + ${coluna.resumo.itensSemResposta} + ' item(ns)'">— 4 itens</span>
+            </li>
+        </ul>
+        <form th:action="@{/cotacao/{id}/enviar(id=${painel.cotacao.valor})}" method="post">
+            <button class="grande" type="submit">Gerar os links dos fornecedores</button>
+        </form>
+    </div>
+
+    <!-- Enviada: quem respondeu e os links para reenviar -->
+    <div class="cartao" th:unless="${rascunho}">
+        <h2>Fornecedores</h2>
+        <p class="suave" th:text="${painel.fornecedoresQueResponderam} + ' de ' + ${painel.totalFornecedores} + ' responderam.'">
+            1 de 2 responderam.</p>
+        <div class="rolagem">
+            <table>
+                <tbody>
+                <tr th:each="coluna : ${colunas}">
+                    <td><strong th:text="${coluna.nome}">Atacado</strong></td>
+                    <td>
+                        <span class="selo sucesso" th:if="${coluna.resumo.respondeu}">Respondeu</span>
+                        <span class="selo cinza" th:unless="${coluna.resumo.respondeu}">Aguardando</span>
+                    </td>
+                    <td class="direita">
+                        <a class="botao whatsapp pequeno" th:if="${coluna.linkWhatsapp != null}"
+                           th:href="${coluna.linkWhatsapp}" target="_blank" rel="noopener noreferrer"
+                           th:text="${coluna.resumo.respondeu} ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'">Enviar no WhatsApp</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Painel de comparação: o htmx troca só este bloco -->
+    <section id="painel" th:fragment="painel" th:unless="${rascunho}">
+        <div class="cartao cartao-destaque">
+            <h2>Quanto vai custar</h2>
+            <div class="totais">
+                <div>
+                    <div class="suave pequeno">Total da compra (escolhas atuais)</div>
+                    <div class="total-grande" th:text="${@fmt.dinheiro(resumo.total)}">R$ 0,00</div>
+                    <div class="suave pequeno" th:if="${resumo.contemEstimativa}">
+                        Inclui itens com preço estimado (último pedido).</div>
+                </div>
+                <div>
+                    <div class="suave pequeno">Pela sugestão do sistema</div>
+                    <div class="total-grande" th:text="${@fmt.dinheiro(resumo.totalSugerido)}">R$ 0,00</div>
+                </div>
+                <div>
+                    <div class="suave pequeno">Suas trocas custam</div>
+                    <div class="total-grande" th:text="${@fmt.diferenca(resumo.diferencaParaSugestao())}">R$ 0,00</div>
+                    <div class="suave pequeno" th:text="${resumo.itensTrocados} + ' item(ns) trocado(s)'">0 itens</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="aviso atencao" th:unless="${trocasDescartadas.isEmpty()}">
+            Estes itens voltaram para a sugestão porque o fornecedor que você tinha escolhido deixou de ter preço:
+            <strong th:text="${#strings.listJoin(trocasDescartadas, ', ')}">Tomate</strong>.
+        </div>
+        <div class="aviso atencao" th:unless="${itensSemOferta.isEmpty()}">
+            Sem nenhuma oferta (ninguém respondeu e não há pedido anterior):
+            <strong th:text="${#strings.listJoin(itensSemOferta, ', ')}">Sal</strong>.
+            Ficam fora do pedido.
+        </div>
+        <div class="aviso atencao" th:each="economia : ${economias}">
+            <strong th:text="${painel.itens[economia.escolha.item].descricao}">Tomate</strong>:
+            o menor preço por unidade é de
+            <span th:text="${painel.fornecedores[economia.escolha.fornecedor].nome}">Atacado</span>
+            (total <span th:text="${@fmt.dinheiro(economia.escolha.total())}">R$ 180,00</span>),
+            mas levar de
+            <span th:text="${painel.fornecedores[economia.alternativa.fornecedor].nome}">Hortifruti</span>
+            sai <strong th:text="${@fmt.dinheiro(economia.economia())}">R$ 20,00</strong> mais barato
+            no total (<span th:text="${@fmt.dinheiro(economia.totalAlternativa())}">R$ 160,00</span>),
+            porque a embalagem dele pede menos. O sistema não troca sozinho: a unidade a mais pode servir
+            na semana seguinte. A escolha é sua.
+        </div>
+
+        <div class="cartao painel">
+            <h2>Compare as ofertas</h2>
+            <p class="suave pequeno">★ marca o menor preço por unidade. O total é preço × quantidade que aquele
+                fornecedor vende (a embalagem dele pode obrigar a levar mais). Toque em "Usar este" para trocar.</p>
+            <div class="rolagem">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th th:each="coluna : ${colunas}" th:text="${coluna.nome}">Fornecedor</th>
+                        <th>Escolha atual</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="linha : ${linhas}">
+                        <td>
+                            <strong th:text="${linha.item.descricao}">Arroz</strong>
+                            <div class="suave pequeno" th:text="'em ' + ${linha.item.unidade.sigla}">em kg</div>
+                        </td>
+
+                        <td th:each="celula : ${linha.celulas}" class="oferta"
+                            th:classappend="(${celula.escolhida} ? 'escolhida ' : '') + (${celula.melhorPreco} ? 'melhor' : '')">
+                            <span class="suave" th:unless="${celula.vende}">não vende</span>
+                            <th:block th:if="${celula.cotada or celula.estimada}">
+                                <div class="preco" th:text="${@fmt.precoUnitario(celula.oferta.precoUnitario)}">R$ 5,00</div>
+                                <div class="pequeno" th:text="${@fmt.quantidade(celula.oferta.quantidade)} + ' ' + ${linha.item.unidade.sigla}
+                                     + ' = ' + ${@fmt.dinheiro(celula.oferta.total().orElse(null))}">10 kg = R$ 50,00</div>
+                                <div class="suave pequeno" th:if="${celula.estimada}">estimado (último pedido)</div>
+                            </th:block>
+                            <span class="suave" th:if="${celula.indisponivel}">não tem</span>
+                            <span class="suave" th:if="${celula.semResposta}">aguardando</span>
+                            <form class="em-linha" th:if="${celula.podeEscolher}"
+                                  th:action="@{/cotacao/{id}/troca(id=${painel.cotacao.valor})}" method="post"
+                                  th:attr="hx-post=@{/cotacao/{id}/troca(id=${painel.cotacao.valor})},hx-target='#painel',hx-swap='outerHTML'">
+                                <input type="hidden" name="item" th:value="${linha.item.id.valor}">
+                                <input type="hidden" name="fornecedor" th:value="${celula.fornecedor.valor}">
+                                <button class="secundario pequeno" type="submit">Usar este</button>
+                            </form>
+                        </td>
+
+                        <td>
+                            <span class="suave" th:if="${linha.semOferta}">sem oferta</span>
+                            <th:block th:unless="${linha.semOferta}">
+                                <strong th:text="${linha.fornecedorEscolhido}">Atacado</strong>
+                                <div class="pequeno" th:text="${@fmt.dinheiro(linha.escolha.total())}">R$ 50,00</div>
+                                <div th:if="${linha.trocada}">
+                                    <span class="selo atencao">trocado</span>
+                                    <span class="pequeno" th:text="${@fmt.diferenca(linha.diferencaParaSugestao)}">+ R$ 2,00</span>
+                                    <form class="em-linha"
+                                          th:action="@{/cotacao/{id}/troca/desfazer(id=${painel.cotacao.valor})}" method="post"
+                                          th:attr="hx-post=@{/cotacao/{id}/troca/desfazer(id=${painel.cotacao.valor})},hx-target='#painel',hx-swap='outerHTML'">
+                                        <input type="hidden" name="item" th:value="${linha.item.id.valor}">
+                                        <button class="secundario pequeno" type="submit">Voltar à sugestão</button>
+                                    </form>
+                                </div>
+                                <span class="selo" th:if="${linha.escolha.estimada()}">estimado</span>
+                            </th:block>
+                        </td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <th>Total da resposta</th>
+                        <td th:each="coluna : ${colunas}">
+                            <strong th:text="${@fmt.dinheiro(coluna.resumo.totalCotado)}">R$ 0,00</strong>
+                            <div class="suave pequeno" th:if="${coluna.resumo.acimaDoMelhorPreco.signum() > 0}"
+                                 th:text="${@fmt.dinheiro(coluna.resumo.acimaDoMelhorPreco)} + ' acima do melhor preço'">acima</div>
+                        </td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <th>Pedido que vai para ele</th>
+                        <td th:each="coluna : ${colunas}">
+                            <strong th:text="${@fmt.dinheiro(coluna.resumo.totalEscolhido)}">R$ 0,00</strong>
+                            <div class="suave pequeno"
+                                 th:text="${coluna.resumo.itensEscolhidos} + ' item(ns)'">2 itens</div>
+                        </td>
+                        <td><strong th:text="${@fmt.dinheiro(resumo.total)}">R$ 0,00</strong></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <div class="cartao" th:unless="${rascunho}">
+        <h2>Fechar a cotação</h2>
+        <p>Gera um pedido por fornecedor com as escolhas acima. Depois disso os links deixam de aceitar
+            respostas. Dá para gerar mesmo sem todos terem respondido: quem não respondeu entra pelo último
+            preço pago, marcado como estimado.</p>
+        <form th:action="@{/cotacao/{id}/pedidos(id=${painel.cotacao.valor})}" method="post">
+            <button class="grande" type="submit">Gerar os pedidos</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

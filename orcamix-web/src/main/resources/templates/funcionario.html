@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Editar funcionário', ~{::main}, 'funcionarios')}">
+<head><title>Editar funcionário</title></head>
+<body>
+<main class="conteudo estreito">
+    <div class="cabecalho-pagina">
+        <h1>Editar funcionário</h1>
+        <p><a th:href="@{/funcionarios}">← Voltar para os funcionários</a></p>
+    </div>
+    <div class="cartao">
+        <form th:action="@{/funcionarios/{id}(id=${funcionario.id.valor})}" method="post">
+            <div class="campo">
+                <label for="nome">Nome</label>
+                <input id="nome" name="nome" type="text" required maxlength="120" th:value="${funcionario.nome}">
+            </div>
+            <div class="campo">
+                <label for="telefone">WhatsApp</label>
+                <input id="telefone" name="telefone" type="text" inputmode="tel" required
+                       th:value="${@fmt.telefone(funcionario.telefoneWhatsapp)}">
+            </div>
+            <button type="submit">Salvar</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Fornecedores', ~{::main}, 'fornecedores')}">
+<head><title>Fornecedores</title></head>
+<body>
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <h1>Fornecedores</h1>
+        <p class="suave">Quem vende para o restaurante. Cada fornecedor recebe um link pelo WhatsApp com
+            só os itens que ele vende — sem cadastro e sem senha.</p>
+    </div>
+
+    <div class="cartao">
+        <h2>Novo fornecedor</h2>
+        <form th:action="@{/fornecedores}" method="post">
+            <div class="campos-em-linha tres">
+                <div class="campo">
+                    <label for="nome">Nome</label>
+                    <input id="nome" name="nome" type="text" required maxlength="120">
+                </div>
+                <div class="campo">
+                    <label for="telefone">WhatsApp</label>
+                    <input id="telefone" name="telefone" type="text" inputmode="tel" required
+                           placeholder="(15) 99999-8888">
+                </div>
+                <div class="campo">
+                    <label for="email">E-mail (opcional)</label>
+                    <input id="email" name="email" type="email" maxlength="120">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="observacoes">Observações (opcional)</label>
+                <input id="observacoes" name="observacoes" type="text" maxlength="200"
+                       placeholder="Ex.: entrega às terças, pedido mínimo R$ 200">
+            </div>
+            <button type="submit">Cadastrar fornecedor</button>
+        </form>
+    </div>
+
+    <div class="cartao">
+        <h2>Fornecedores cadastrados</h2>
+        <p class="vazio" th:if="${ativos.isEmpty()}">Nenhum fornecedor ainda. Cadastre o primeiro acima.</p>
+        <div class="rolagem" th:unless="${ativos.isEmpty()}">
+            <table>
+                <thead>
+                <tr><th>Fornecedor</th><th>WhatsApp</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="fornecedor : ${ativos}">
+                    <td>
+                        <strong th:text="${fornecedor.nome}">Atacado</strong>
+                        <div class="suave pequeno" th:if="${fornecedor.observacoes != null}"
+                             th:text="${fornecedor.observacoes}">Observações</div>
+                    </td>
+                    <td class="nao-quebra" th:text="${@fmt.telefone(fornecedor.telefoneWhatsapp)}">(15) 99999-8888</td>
+                    <td class="direita">
+                        <div class="acoes">
+                            <a class="botao secundario pequeno"
+                               th:href="@{/fornecedores/{id}(id=${fornecedor.id.valor})}">Itens e dados</a>
+                            <form class="em-linha"
+                                  th:action="@{/fornecedores/{id}/desativar(id=${fornecedor.id.valor})}" method="post">
+                                <button class="perigo pequeno" type="submit">Desativar</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="cartao" th:unless="${desativados.isEmpty()}">
+        <h2>Desativados</h2>
+        <ul>
+            <li th:each="fornecedor : ${desativados}">
+                <span th:text="${fornecedor.nome}">Fornecedor</span>
+                <form class="em-linha"
+                      th:action="@{/fornecedores/{id}/reativar(id=${fornecedor.id.valor})}" method="post">
+                    <button class="secundario pequeno" type="submit">Reativar</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</main>
+</body>
+</html>

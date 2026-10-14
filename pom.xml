@@ -20,6 +20,7 @@
         <module>orcamix-domain</module>
         <module>orcamix-application</module>
         <module>orcamix-persistence</module>
+        <module>orcamix-web</module>
     </modules>
 
     <properties>
@@ -27,23 +28,17 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <junit.version>5.11.4</junit.version>
-        <assertj.version>3.27.3</assertj.version>
+        <!--
+            Versões das bibliotecas (JUnit, AssertJ, Spring, Flyway, driver do PostgreSQL,
+            HikariCP...) vêm do BOM do Spring Boot, importado abaixo: uma linha só para
+            o build inteiro, e o orcamix-web usa a mesma sem escolher versão nenhuma.
+        -->
+        <spring-boot.version>4.1.1</spring-boot.version>
 
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
-        <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
+        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
         <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
         <maven-jar-plugin.version>3.4.1</maven-jar-plugin.version>
-
-        <!--
-            Versões que o Spring Boot 4.1 gerencia (spring-boot-dependencies 4.1.1).
-            A persistência usa só estas bibliotecas, sem Spring Boot; quando entrar o
-            orcamix-web, o Boot da mesma linha escolhe as mesmas versões.
-        -->
-        <spring-framework.version>7.0.9</spring-framework.version>
-        <flyway.version>12.4.0</flyway.version>
-        <postgresql.version>42.7.13</postgresql.version>
-        <hikaricp.version>7.0.2</hikaricp.version>
 
         <!-- PostgreSQL dos testes de persistência (jar com o binário, sem instalar nada). -->
         <embedded-postgres.version>2.2.2</embedded-postgres.version>
@@ -53,17 +48,13 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>org.junit</groupId>
-                <artifactId>junit-bom</artifactId>
-                <version>${junit.version}</version>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            <dependency>
-                <groupId>org.assertj</groupId>
-                <artifactId>assertj-core</artifactId>
-                <version>${assertj.version}</version>
-            </dependency>
+
             <dependency>
                 <groupId>br.com.kvmsystem.orcamix</groupId>
                 <artifactId>orcamix-domain</artifactId>
@@ -80,32 +71,12 @@
                 <version>${project.version}</version>
                 <type>test-jar</type>
             </dependency>
+            <dependency>
+                <groupId>br.com.kvmsystem.orcamix</groupId>
+                <artifactId>orcamix-persistence</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
-            <dependency>
-                <groupId>org.springframework</groupId>
-                <artifactId>spring-jdbc</artifactId>
-                <version>${spring-framework.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.flywaydb</groupId>
-                <artifactId>flyway-core</artifactId>
-                <version>${flyway.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.flywaydb</groupId>
-                <artifactId>flyway-database-postgresql</artifactId>
-                <version>${flyway.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.postgresql</groupId>
-                <artifactId>postgresql</artifactId>
-                <version>${postgresql.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.zaxxer</groupId>
-                <artifactId>HikariCP</artifactId>
-                <version>${hikaricp.version}</version>
-            </dependency>
             <dependency>
                 <groupId>io.zonky.test</groupId>
                 <artifactId>embedded-postgres</artifactId>
@@ -129,6 +100,7 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
                     <configuration>
+                        <parameters>true</parameters>
                         <compilerArgs>
                             <arg>-Xlint:all</arg>
                         </compilerArgs>

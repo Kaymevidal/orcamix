@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Editar item', ~{::main}, 'itens')}">
+<head><title>Editar item</title></head>
+<body>
+<main class="conteudo estreito">
+    <div class="cabecalho-pagina">
+        <h1>Editar item</h1>
+        <p><a th:href="@{/itens}">← Voltar para os itens</a></p>
+    </div>
+    <div class="cartao">
+        <form th:action="@{/itens/{id}(id=${item.id.valor})}" method="post">
+            <div class="campo">
+                <label for="descricao">Nome do item</label>
+                <input id="descricao" name="descricao" type="text" required maxlength="120"
+                       th:value="${item.descricao}">
+            </div>
+            <div class="campo">
+                <label>Unidade</label>
+                <div th:text="${item.unidade.descricao} + ' (' + ${item.unidade.sigla} + ')'">quilo (kg)</div>
+                <div class="ajuda">A unidade não muda depois do cadastro: trocar bagunçaria os preços antigos.
+                    Se precisar de outra unidade, desative este item e cadastre um novo.</div>
+            </div>
+            <div class="campo">
+                <label for="localEstoque">Onde fica</label>
+                <input id="localEstoque" name="localEstoque" type="text" maxlength="60"
+                       th:value="${item.localEstoque}">
+            </div>
+            <div class="campo">
+                <label for="categoria">Categoria</label>
+                <input id="categoria" name="categoria" type="text" maxlength="60" th:value="${item.categoria}">
+            </div>
+            <div class="campo">
+                <label for="consumoSemanal">Consumo por semana</label>
+                <input id="consumoSemanal" name="consumoSemanal" type="text" inputmode="decimal"
+                       th:value="${@fmt.campo(item.consumoSemanal)}">
+            </div>
+            <button type="submit">Salvar</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,152 @@
+package br.com.kvmsystem.orcamix.web.config;
+
+import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeFornecedores;
+import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeFuncionarios;
+import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeItens;
+import br.com.kvmsystem.orcamix.application.conta.AdministracaoDeContas;
+import br.com.kvmsystem.orcamix.application.conta.Autenticacao;
+import br.com.kvmsystem.orcamix.application.contagem.ContagemDeEstoque;
+import br.com.kvmsystem.orcamix.application.contagem.ListasDeContagem;
+import br.com.kvmsystem.orcamix.application.contagem.PaginaDeContagem;
+import br.com.kvmsystem.orcamix.application.cotacao.PaginaDeCotacao;
+import br.com.kvmsystem.orcamix.application.cotacao.PainelDeComparacao;
+import br.com.kvmsystem.orcamix.application.cotacao.RodadaDeCotacao;
+import br.com.kvmsystem.orcamix.application.pedido.FechamentoDePedidos;
+import br.com.kvmsystem.orcamix.application.port.CodificadorDeSenha;
+import br.com.kvmsystem.orcamix.application.port.EnderecosPublicos;
+import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
+import br.com.kvmsystem.orcamix.application.port.GeradorDeToken;
+import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.application.semana.AndamentoDaSemana;
+import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
+import br.com.kvmsystem.orcamix.persistence.PersistenciaJdbc;
+import br.com.kvmsystem.orcamix.web.seguranca.CodificadorBcrypt;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import java.time.Clock;
+
+/**
+ * Monta os casos de uso com a persistência e as portas da camada web. É o
+ * único lugar que conhece as duas pontas; os controladores só recebem casos de
+ * uso prontos.
+ */
+@Configuration(proxyBeanMethods = false)
+class CasosDeUsoConfig {
+
+    @Bean
+    PersistenciaJdbc persistencia(JdbcClient jdbc, PlatformTransactionManager gerenteDeTransacao) {
+        return new PersistenciaJdbc(jdbc, gerenteDeTransacao);
+    }
+
+    @Bean
+    TransactionRunner transacao(PersistenciaJdbc persistencia) {
+        return persistencia.transacao();
+    }
+
+    @Bean
+    EstabelecimentoRepository estabelecimentos(PersistenciaJdbc persistencia) {
+        return persistencia.estabelecimentos();
+    }
+
+    @Bean
+    Clock relogio() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    CodificadorDeSenha codificadorDeSenha() {
+        return new CodificadorBcrypt();
+    }
+
+    @Bean
+    GeradorDeToken geradorDeToken() {
+        return GeradorDeToken.seguro();
+    }
+
+    @Bean
+    MensagemWhatsapp mensagemWhatsapp() {
+        return new MensagemWhatsapp();
+    }
+
+    @Bean
+    EnderecosPublicos enderecosPublicos(PropriedadesOrcaMix propriedades) {
+        return new EnderecosPublicosPorConfiguracao(propriedades.urlPublica());
+    }
+
+    @Bean
+    AdministracaoDeContas administracaoDeContas(PersistenciaJdbc p, CodificadorDeSenha codificador,
+                                                TransactionRunner transacao) {
+        return new AdministracaoDeContas(p.estabelecimentos(), p.usuarios(), codificador, transacao);
+    }
+
+    @Bean
+    Autenticacao autenticacao(PersistenciaJdbc p, CodificadorDeSenha codificador) {
+        return new Autenticacao(p.usuarios(), codificador);
+    }
+
+    @Bean
+    CadastroDeItens cadastroDeItens(PersistenciaJdbc p, TransactionRunner transacao) {
+        return new CadastroDeItens(p.itens(), transacao);
+    }
+
+    @Bean
+    CadastroDeFornecedores cadastroDeFornecedores(PersistenciaJdbc p, TransactionRunner transacao) {
+        return new CadastroDeFornecedores(p.fornecedores(), p.itens(), p.catalogo(), transacao);
+    }
+
+    @Bean
+    CadastroDeFuncionarios cadastroDeFuncionarios(PersistenciaJdbc p, TransactionRunner transacao) {
+        return new CadastroDeFuncionarios(p.funcionarios(), transacao);
+    }
+
+    @Bean
+    ContagemDeEstoque contagemDeEstoque(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio) {
+        return new ContagemDeEstoque(p.contagens(), p.itens(), p.estabelecimentos(), transacao, relogio);
+    }
+
+    @Bean
+    ListasDeContagem listasDeContagem(PersistenciaJdbc p, GeradorDeToken tokens, EnderecosPublicos enderecos,
+                                      TransactionRunner transacao, MensagemWhatsapp mensagens) {
+        return new ListasDeContagem(p.contagens(), p.itens(), p.funcionarios(), tokens, enderecos, transacao,
+                mensagens);
+    }
+
+    @Bean
+    PaginaDeContagem paginaDeContagem(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio) {
+        return new PaginaDeContagem(p.contagens(), p.itens(), p.funcionarios(), p.estabelecimentos(), transacao,
+                relogio);
+    }
+
+    @Bean
+    RodadaDeCotacao rodadaDeCotacao(PersistenciaJdbc p, GeradorDeToken tokens, EnderecosPublicos enderecos,
+                                    TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens) {
+        return new RodadaDeCotacao(p.contagens(), p.itens(), p.fornecedores(), p.catalogo(), p.cotacoes(),
+                p.estabelecimentos(), tokens, enderecos, transacao, relogio, mensagens);
+    }
+
+    @Bean
+    PaginaDeCotacao paginaDeCotacao(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio) {
+        return new PaginaDeCotacao(p.cotacoes(), p.itens(), p.fornecedores(), p.estabelecimentos(), transacao,
+                relogio);
+    }
+
+    @Bean
+    PainelDeComparacao painelDeComparacao(PersistenciaJdbc p, TransactionRunner transacao) {
+        return new PainelDeComparacao(p.cotacoes(), p.itens(), p.fornecedores(), p.historico(), transacao);
+    }
+
+    @Bean
+    FechamentoDePedidos fechamentoDePedidos(PersistenciaJdbc p, PainelDeComparacao painel,
+                                            TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens) {
+        return new FechamentoDePedidos(p.cotacoes(), p.pedidos(), p.itens(), p.fornecedores(), p.historico(),
+                p.estabelecimentos(), painel, transacao, relogio, mensagens);
+    }
+
+    @Bean
+    AndamentoDaSemana andamentoDaSemana(PersistenciaJdbc p) {
+        return new AndamentoDaSemana(p.contagens(), p.cotacoes());
+    }
+}
