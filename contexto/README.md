@@ -26,5 +26,4 @@ deploy gratuito para o João.
 3. Ativar **processamento de anotações / flag `-parameters`**: já vem do `pom.xml`,
    mas a IDE precisa importar o Maven para respeitar.
 4. Rodar `mvnw clean verify` uma vez para confirmar que está tudo verde.
-5. **Commitar** o que está no working tree (ver [02-falta.md](02-falta.md), item 1).
-   Hoje nada do módulo web nem do pacote `semana` está commitado; o último commit é `dc251d4`.
+5. Seguir [02-falta.md](02-falta.md): revisão, depois deploy gratuito. Tudo está commitado.
