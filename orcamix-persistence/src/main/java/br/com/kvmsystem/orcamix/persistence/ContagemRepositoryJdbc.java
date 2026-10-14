@@ -82,6 +82,16 @@ public final class ContagemRepositoryJdbc implements ContagemRepository {
     }
 
     @Override
+    public Optional<Contagem> findMaisRecente(EstabelecimentoId estabelecimento) {
+        // só para leitura: sem for update
+        return jdbc.sql(CABECALHO + " where c.estabelecimento_id = :estabelecimento order by c.ordem desc limit 1")
+                .param("estabelecimento", estabelecimento.valor())
+                .query(ContagemRepositoryJdbc::cabecalho)
+                .optional()
+                .map(this::montar);
+    }
+
+    @Override
     public Optional<NoEstabelecimento<Contagem>> findByTokenDeLista(String token) {
         // a única leitura sem restaurante: o token é global, e devolve o dono junto
         return jdbc.sql(CABECALHO + """

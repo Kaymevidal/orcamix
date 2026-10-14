@@ -99,7 +99,7 @@ public final class PainelDeComparacao {
                 .filter(fornecedor -> fornecedoresDaCotacao.contains(fornecedor.id()))
                 .collect(Collectors.toMap(Fornecedor::id, Function.identity()));
 
-        return new Painel(cotacao.id(), cotacao.status(), cotacao.quantidadeQueResponderam(),
+        return new Painel(cotacao.id(), cotacao.status(), cotacao.prazoLimite(), cotacao.quantidadeQueResponderam(),
                 cotacao.fornecedores().size(), comparacao, itensPorId, fornecedoresPorId, descartadas);
     }
 

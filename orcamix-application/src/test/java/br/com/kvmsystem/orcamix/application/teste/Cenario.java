@@ -16,6 +16,7 @@ import br.com.kvmsystem.orcamix.application.pedido.FechamentoDePedidos;
 import br.com.kvmsystem.orcamix.application.port.CodificadorDeSenha;
 import br.com.kvmsystem.orcamix.application.port.EnderecosPublicos;
 import br.com.kvmsystem.orcamix.application.port.GeradorDeToken;
+import br.com.kvmsystem.orcamix.application.semana.AndamentoDaSemana;
 import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
@@ -106,6 +107,7 @@ public final class Cenario {
             banco.fornecedores, banco.estabelecimentos, banco.transacao, relogio);
     public final PainelDeComparacao painel = new PainelDeComparacao(banco.cotacoes, banco.itens, banco.fornecedores,
             banco.historico, banco.transacao);
+    public final AndamentoDaSemana andamento = new AndamentoDaSemana(banco.contagens, banco.cotacoes);
     public final FechamentoDePedidos fechamento = new FechamentoDePedidos(banco.cotacoes, banco.pedidos, banco.itens,
             banco.fornecedores, banco.historico, banco.estabelecimentos, painel, banco.transacao, relogio, mensagens);
 

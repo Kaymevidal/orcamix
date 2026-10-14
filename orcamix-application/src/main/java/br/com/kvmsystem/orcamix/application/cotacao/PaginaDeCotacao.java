@@ -13,6 +13,7 @@ import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.RespostaItem;
 import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
+import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.item.Item;
@@ -55,7 +56,7 @@ public final class PaginaDeCotacao {
         Cotacao cotacao = encontrada.valor();
         CotacaoFornecedor parte = cotacao.fornecedorPorToken(token).orElseThrow();
         Fornecedor fornecedor = fornecedores.findById(estabelecimento, parte.fornecedor()).orElseThrow();
-        String nomeDoRestaurante = estabelecimentos.findById(estabelecimento).orElseThrow().nome();
+        Estabelecimento restaurante = estabelecimentos.findById(estabelecimento).orElseThrow();
         Map<ItemId, Item> itensPorId = itens.findAll(estabelecimento).stream()
                 .collect(Collectors.toMap(Item::id, Function.identity()));
 
@@ -67,8 +68,8 @@ public final class PaginaDeCotacao {
                             cotacaoItem.precoUnitario(), cotacaoItem.observacao());
                 })
                 .toList();
-        return new CotacaoParaResponder(nomeDoRestaurante, fornecedor.nome(), cotacao.prazoLimite(),
-                cotacao.recebendoRespostas(relogio.instant()), itensParaCotar);
+        return new CotacaoParaResponder(restaurante.nome(), fornecedor.nome(), cotacao.prazoLimite(),
+                restaurante.fuso(), cotacao.recebendoRespostas(relogio.instant()), itensParaCotar);
     }
 
     /**

@@ -127,4 +127,20 @@ class CadastroTest {
                 .containsExactly("Maria", "Pedro Henrique");
         falhaCom(Erro.FUNCIONARIO_NAO_ENCONTRADO, () -> c.cadastroDeFuncionarios.desativar(c.restaurante, FuncionarioId.novo()));
     }
+
+    @Test
+    void listarTodosTrazOsDesativadosEListarAtivosNao() {
+        c.cadastroDeItens.desativar(c.restaurante, c.sal);
+        c.cadastroDeFornecedores.desativar(c.restaurante, c.hortifruti);
+        c.cadastroDeFuncionarios.desativar(c.restaurante, c.pedro);
+
+        assertThat(c.cadastroDeItens.listarAtivos(c.restaurante)).extracting(item -> item.id()).doesNotContain(c.sal);
+        assertThat(c.cadastroDeItens.listarTodos(c.restaurante)).extracting(item -> item.id()).contains(c.sal);
+        assertThat(c.cadastroDeFornecedores.listarTodos(c.restaurante)).extracting(f -> f.id()).contains(c.hortifruti);
+        assertThat(c.cadastroDeFornecedores.listarAtivos(c.restaurante)).extracting(f -> f.id())
+                .doesNotContain(c.hortifruti);
+        assertThat(c.cadastroDeFuncionarios.listarTodos(c.restaurante)).extracting(f -> f.id()).contains(c.pedro);
+        assertThat(c.cadastroDeFuncionarios.listarAtivos(c.restaurante)).extracting(f -> f.id())
+                .doesNotContain(c.pedro);
+    }
 }

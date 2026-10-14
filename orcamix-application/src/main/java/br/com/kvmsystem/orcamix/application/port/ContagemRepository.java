@@ -13,6 +13,12 @@ public interface ContagemRepository {
     /** A contagem com status ABERTA, se houver. Só existe uma por vez. */
     Optional<Contagem> findAberta(EstabelecimentoId estabelecimento);
 
+    /**
+     * A contagem mais recente, aberta ou fechada. Só para leitura (a tela inicial
+     * decide em que etapa da semana o restaurante está): não trava a linha.
+     */
+    Optional<Contagem> findMaisRecente(EstabelecimentoId estabelecimento);
+
     /** A contagem que tem uma lista de funcionário com este token, e de qual restaurante ela é. */
     Optional<NoEstabelecimento<Contagem>> findByTokenDeLista(String token);
 

@@ -275,6 +275,11 @@ public final class BancoEmMemoria {
         }
 
         @Override
+        public Optional<Contagem> findMaisRecente(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento).stream().reduce((anterior, posterior) -> posterior);
+        }
+
+        @Override
         public Optional<NoEstabelecimento<Contagem>> findByTokenDeLista(String token) {
             return tabela.procurarEmTodos(c -> c.listaPorToken(token).isPresent());
         }
@@ -304,6 +309,11 @@ public final class BancoEmMemoria {
         @Override
         public Optional<Cotacao> findEmAndamento(EstabelecimentoId estabelecimento) {
             return tabela.todos(estabelecimento).stream().filter(c -> c.status().emAndamento()).findFirst();
+        }
+
+        @Override
+        public Optional<Cotacao> findMaisRecente(EstabelecimentoId estabelecimento) {
+            return tabela.todos(estabelecimento).stream().reduce((anterior, posterior) -> posterior);
         }
 
         @Override

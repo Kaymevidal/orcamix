@@ -13,6 +13,12 @@ public interface CotacaoRepository {
     /** A cotação que ainda não foi fechada, se houver. Só existe uma por vez. */
     Optional<Cotacao> findEmAndamento(EstabelecimentoId estabelecimento);
 
+    /**
+     * A cotação mais recente, em andamento ou fechada. Só para leitura (a tela
+     * inicial decide em que etapa da semana o restaurante está): não trava a linha.
+     */
+    Optional<Cotacao> findMaisRecente(EstabelecimentoId estabelecimento);
+
     /** A cotação que tem um fornecedor com este token, e de qual restaurante ela é. */
     Optional<NoEstabelecimento<Cotacao>> findByToken(String token);
 

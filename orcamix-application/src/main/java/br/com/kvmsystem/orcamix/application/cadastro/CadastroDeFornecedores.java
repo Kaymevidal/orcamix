@@ -74,6 +74,13 @@ public final class CadastroDeFornecedores {
         });
     }
 
+    /** Todos os fornecedores, inclusive os desativados, por ordem alfabética — para a tela de cadastro. */
+    public List<Fornecedor> listarTodos(EstabelecimentoId estabelecimento) {
+        return fornecedores.findAll(estabelecimento).stream()
+                .sorted(Comparator.comparing(Fornecedor::nome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     public List<Fornecedor> listarAtivos(EstabelecimentoId estabelecimento) {
         return fornecedores.findByAtivoTrue(estabelecimento).stream()
                 .sorted(Comparator.comparing(Fornecedor::nome, String.CASE_INSENSITIVE_ORDER))

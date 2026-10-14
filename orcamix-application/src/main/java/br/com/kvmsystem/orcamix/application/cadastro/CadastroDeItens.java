@@ -63,6 +63,13 @@ public final class CadastroDeItens {
         });
     }
 
+    /** Todos os itens, inclusive os desativados, por ordem alfabética — para a tela de cadastro. */
+    public List<Item> listarTodos(EstabelecimentoId estabelecimento) {
+        return itens.findAll(estabelecimento).stream()
+                .sorted(Comparator.comparing(Item::descricao, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     public List<Item> listarAtivos(EstabelecimentoId estabelecimento) {
         return itens.findByAtivoTrue(estabelecimento).stream()
                 .sorted(Comparator.comparing(Item::descricao, String.CASE_INSENSITIVE_ORDER))

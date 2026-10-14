@@ -59,6 +59,13 @@ public final class CadastroDeFuncionarios {
         });
     }
 
+    /** Todos os funcionários, inclusive os desativados, por ordem alfabética — para a tela de cadastro. */
+    public List<Funcionario> listarTodos(EstabelecimentoId estabelecimento) {
+        return funcionarios.findAll(estabelecimento).stream()
+                .sorted(Comparator.comparing(Funcionario::nome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     public List<Funcionario> listarAtivos(EstabelecimentoId estabelecimento) {
         return funcionarios.findByAtivoTrue(estabelecimento).stream()
                 .sorted(Comparator.comparing(Funcionario::nome, String.CASE_INSENSITIVE_ORDER))

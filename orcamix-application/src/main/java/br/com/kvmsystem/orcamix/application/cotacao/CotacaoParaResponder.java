@@ -6,6 +6,7 @@ import br.com.kvmsystem.orcamix.domain.item.Unidade;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -14,10 +15,11 @@ import java.util.List;
  * preços de outros fornecedores e totais do restaurante não têm campo aqui: o
  * tipo é a fronteira.
  *
+ * @param fuso          o fuso do restaurante, para mostrar o prazo na hora dele
  * @param podeResponder falso depois do prazo ou quando a cotação já virou pedido
  */
 public record CotacaoParaResponder(String nomeEstabelecimento, String nomeFornecedor, Instant prazoLimite,
-                                   boolean podeResponder, List<ItemParaCotar> itens) {
+                                   ZoneId fuso, boolean podeResponder, List<ItemParaCotar> itens) {
 
     public CotacaoParaResponder {
         itens = List.copyOf(itens);

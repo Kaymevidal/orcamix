@@ -83,6 +83,16 @@ public final class CotacaoRepositoryJdbc implements CotacaoRepository {
     }
 
     @Override
+    public Optional<Cotacao> findMaisRecente(EstabelecimentoId estabelecimento) {
+        // só para leitura: sem for update
+        return jdbc.sql(CABECALHO + " where c.estabelecimento_id = :estabelecimento order by c.ordem desc limit 1")
+                .param("estabelecimento", estabelecimento.valor())
+                .query(CotacaoRepositoryJdbc::cabecalho)
+                .optional()
+                .map(this::montar);
+    }
+
+    @Override
     public Optional<NoEstabelecimento<Cotacao>> findByToken(String token) {
         // a única leitura sem restaurante: o token é global, e devolve o dono junto
         return jdbc.sql(CABECALHO + """
