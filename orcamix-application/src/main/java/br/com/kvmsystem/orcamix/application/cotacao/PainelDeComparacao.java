@@ -1,5 +1,7 @@
 package br.com.kvmsystem.orcamix.application.cotacao;
 
+import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
@@ -7,6 +9,7 @@ import br.com.kvmsystem.orcamix.application.port.FornecedorRepository;
 import br.com.kvmsystem.orcamix.application.port.HistoricoPrecoRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.comparacao.ComparacaoPrecos;
 import br.com.kvmsystem.orcamix.domain.comparacao.ResultadoComparacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
@@ -39,14 +42,17 @@ public final class PainelDeComparacao {
     private final FornecedorRepository fornecedores;
     private final HistoricoPrecoRepository historico;
     private final TransactionRunner transacao;
+    private final RegistroDeAtividades registro;
 
     public PainelDeComparacao(CotacaoRepository cotacoes, ItemRepository itens, FornecedorRepository fornecedores,
-                              HistoricoPrecoRepository historico, TransactionRunner transacao) {
+                              HistoricoPrecoRepository historico, TransactionRunner transacao,
+                              RegistroDeAtividades registro) {
         this.cotacoes = cotacoes;
         this.itens = itens;
         this.fornecedores = fornecedores;
         this.historico = historico;
         this.transacao = transacao;
+        this.registro = registro;
     }
 
     public Painel montar(EstabelecimentoId estabelecimento, CotacaoId id) {
@@ -57,12 +63,22 @@ public final class PainelDeComparacao {
                                    FornecedorId fornecedor) {
         return transacao.inTransaction(() -> {
             Cotacao cotacao = carregarEmAndamento(estabelecimento, id);
-            if (!montar(estabelecimento, cotacao).comparacao().podeSobrescrever(item, fornecedor)) {
+            Painel antes = montar(estabelecimento, cotacao);
+            if (!antes.comparacao().podeSobrescrever(item, fornecedor)) {
                 throw new ErroDeAplicacao(Erro.TROCA_INVALIDA, "item " + item + ", fornecedor " + fornecedor);
             }
             cotacao.escolherFornecedor(item, fornecedor);
             cotacoes.save(estabelecimento, cotacao);
-            return montar(estabelecimento, cotacao);
+            Painel depois = montar(estabelecimento, cotacao);
+            String de = antes.comparacao().escolha(item)
+                    .map(escolha -> nomeDo(antes, escolha.fornecedor()))
+                    .orElse("sem fornecedor");
+            if (!de.equals(nomeDo(antes, fornecedor))) {
+                registro.peloUsuario(estabelecimento, TipoDeAtividade.ESCOLHA_TROCADA, nomeDoItem(antes, item) + ": "
+                        + de + " → " + nomeDo(antes, fornecedor) + " ("
+                        + Detalhe.diferenca(depois.comparacao().diferencaParaSugestao(item)) + " sobre a sugestão)");
+            }
+            return depois;
         });
     }
 
@@ -70,10 +86,29 @@ public final class PainelDeComparacao {
     public Painel desfazerTroca(EstabelecimentoId estabelecimento, CotacaoId id, ItemId item) {
         return transacao.inTransaction(() -> {
             Cotacao cotacao = carregarEmAndamento(estabelecimento, id);
+            boolean tinhaTroca = cotacao.escolhasManuais().containsKey(item);
             cotacao.desfazerEscolha(item);
             cotacoes.save(estabelecimento, cotacao);
-            return montar(estabelecimento, cotacao);
+            Painel depois = montar(estabelecimento, cotacao);
+            if (tinhaTroca) {
+                String para = depois.comparacao().escolha(item)
+                        .map(escolha -> nomeDo(depois, escolha.fornecedor()))
+                        .orElse("sem fornecedor");
+                registro.peloUsuario(estabelecimento, TipoDeAtividade.TROCA_DESFEITA,
+                        nomeDoItem(depois, item) + " voltou para a sugestão: " + para);
+            }
+            return depois;
         });
+    }
+
+    private static String nomeDo(Painel painel, FornecedorId fornecedor) {
+        Fornecedor encontrado = painel.fornecedores().get(fornecedor);
+        return encontrado == null ? "fornecedor" : encontrado.nome();
+    }
+
+    private static String nomeDoItem(Painel painel, ItemId item) {
+        Item encontrado = painel.itens().get(item);
+        return encontrado == null ? "Item" : encontrado.descricao();
     }
 
     private Painel montar(EstabelecimentoId estabelecimento, Cotacao cotacao) {

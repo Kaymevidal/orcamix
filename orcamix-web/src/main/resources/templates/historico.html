@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Histórico', ~{::main}, 'historico')}">
+<head><title>Histórico</title></head>
+<body>
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <div>
+            <h1>Histórico de atividades</h1>
+            <p>Quem fez o quê e quando: as ações do responsável nas telas, e as do funcionário e do fornecedor
+                pelos links. Horários no fuso do estabelecimento.</p>
+        </div>
+        <div class="acoes">
+            <a class="botao secundario"
+               th:href="${categoria == null} ? @{/historico.csv} : @{/historico.csv(categoria=${categoria.name()})}">
+                <svg th:replace="~{icones :: icone('baixar')}"></svg>Baixar planilha (CSV)</a>
+        </div>
+    </div>
+
+    <div class="aviso info">
+        <svg th:replace="~{icones :: icone('historico')}"></svg>
+        <div>O histórico só recebe inclusões: nenhuma linha pode ser alterada ou apagada, nem pelo sistema.
+            Telefones e e-mails não aparecem aqui — só que foram alterados. Baixar a planilha também fica
+            registrado.</div>
+    </div>
+
+    <section class="cartao" aria-labelledby="titulo-trilha">
+        <h2 id="titulo-trilha" class="so-leitor">Atividades</h2>
+        <nav class="filtros" aria-label="Filtrar por área">
+            <a th:href="@{/historico}" th:attr="aria-current=${categoria == null} ? 'true'">Todas</a>
+            <a th:each="opcao : ${categorias}" th:href="@{/historico(categoria=${opcao.name()})}"
+               th:attr="aria-current=${categoria == opcao} ? 'true'" th:text="${opcao.descricao}">Cadastros</a>
+        </nav>
+
+        <p class="vazio" th:if="${trilha.atividades.isEmpty()}"
+           th:text="${trilha.pagina > 1} ? 'Não há mais atividades.' : 'Nenhuma atividade registrada ainda.'">
+            Nenhuma atividade.</p>
+
+        <div class="rolagem" th:unless="${trilha.atividades.isEmpty()}">
+            <table class="trilha empilhar">
+                <thead>
+                <tr>
+                    <th scope="col">Data e hora</th>
+                    <th scope="col">Quem</th>
+                    <th scope="col">Ação</th>
+                    <th scope="col">Detalhe</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="atividade : ${trilha.atividades}">
+                    <td class="quando">
+                        <time th:attr="datetime=${atividade.quando}"
+                              th:text="${@fmt.momento(atividade.quando, restaurante?.fuso)}">14/10/2026 10:43:07</time>
+                    </td>
+                    <td class="quem">
+                        <strong th:text="${atividade.autor.nome}">João</strong>
+                        <span class="selo cinza" th:text="${atividade.autor.tipo.descricao}">Usuário</span>
+                    </td>
+                    <td>
+                        <span th:text="${atividade.tipo.descricao}">Cadastrou item</span>
+                        <div><span class="selo" th:text="${atividade.tipo.categoria.descricao}">Cadastros</span></div>
+                    </td>
+                    <td class="detalhe" th:text="${atividade.detalhe}">Arroz (kg), consumo de 20 por semana</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="paginacao" aria-label="Páginas do histórico"
+             th:if="${trilha.temAnterior or trilha.temProxima}">
+            <a class="botao secundario pequeno" th:if="${trilha.temAnterior}"
+               th:href="${categoria == null} ? @{/historico(pagina=${trilha.pagina - 1})}
+                        : @{/historico(categoria=${categoria.name()}, pagina=${trilha.pagina - 1})}">
+                <svg th:replace="~{icones :: icone('voltar')}"></svg>Mais recentes</a>
+            <span th:unless="${trilha.temAnterior}"></span>
+            <span class="suave pequeno" th:text="'Página ' + ${trilha.pagina}">Página 1</span>
+            <a class="botao secundario pequeno" th:if="${trilha.temProxima}"
+               th:href="${categoria == null} ? @{/historico(pagina=${trilha.pagina + 1})}
+                        : @{/historico(categoria=${categoria.name()}, pagina=${trilha.pagina + 1})}">
+                Mais antigas<svg th:replace="~{icones :: icone('seguir')}"></svg></a>
+            <span th:unless="${trilha.temProxima}"></span>
+        </nav>
+    </section>
+</main>
+</body>
+</html>

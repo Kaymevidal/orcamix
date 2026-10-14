@@ -1,11 +1,14 @@
 package br.com.kvmsystem.orcamix.application.contagem;
 
+import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
 import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagem;
@@ -28,14 +31,17 @@ public final class ContagemDeEstoque {
     private final EstabelecimentoRepository estabelecimentos;
     private final TransactionRunner transacao;
     private final Clock relogio;
+    private final RegistroDeAtividades registro;
 
     public ContagemDeEstoque(ContagemRepository contagens, ItemRepository itens,
-                             EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio) {
+                             EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio,
+                             RegistroDeAtividades registro) {
         this.contagens = contagens;
         this.itens = itens;
         this.estabelecimentos = estabelecimentos;
         this.transacao = transacao;
         this.relogio = relogio;
+        this.registro = registro;
     }
 
     /** Abre a contagem com a data de hoje no fuso do restaurante. */
@@ -48,6 +54,8 @@ public final class ContagemDeEstoque {
                     new ErroDeAplicacao(Erro.ESTABELECIMENTO_NAO_ENCONTRADO, "estabelecimento " + estabelecimento));
             Contagem contagem = Contagem.abrir(restaurante.hoje(relogio.instant()), responsavel);
             contagens.save(estabelecimento, contagem);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.CONTAGEM_ABERTA,
+                    "Contagem de " + Detalhe.data(contagem.data()));
             return contagem.id();
         });
     }
@@ -68,8 +76,17 @@ public final class ContagemDeEstoque {
             if (!item.ativo()) {
                 throw new ErroDeAplicacao(Erro.ITEM_INATIVO, item.descricao());
             }
+            Optional<BigDecimal> antes = contagem.quantidadeContada(itemId);
             contagem.registrar(itemId, quantidade);
             contagens.save(estabelecimento, contagem);
+            String unidade = " " + item.unidade().sigla();
+            if (antes.isEmpty()) {
+                registro.peloUsuario(estabelecimento, TipoDeAtividade.QUANTIDADE_REGISTRADA,
+                        item.descricao() + ": " + Detalhe.quantidade(quantidade) + unidade);
+            } else if (antes.get().compareTo(quantidade) != 0) {
+                registro.peloUsuario(estabelecimento, TipoDeAtividade.QUANTIDADE_REGISTRADA, item.descricao() + ": "
+                        + Detalhe.quantidade(antes.get()) + " → " + Detalhe.quantidade(quantidade) + unidade);
+            }
         });
     }
 
@@ -77,8 +94,15 @@ public final class ContagemDeEstoque {
     public void desfazer(EstabelecimentoId estabelecimento, ContagemId contagemId, ItemId itemId) {
         transacao.runInTransaction(() -> {
             Contagem contagem = carregarAberta(estabelecimento, contagemId);
+            Optional<BigDecimal> antes = contagem.quantidadeContada(itemId);
             contagem.desfazer(itemId);
             contagens.save(estabelecimento, contagem);
+            if (antes.isPresent()) {
+                Optional<Item> item = itens.findById(estabelecimento, itemId);
+                registro.peloUsuario(estabelecimento, TipoDeAtividade.QUANTIDADE_LIMPA,
+                        item.map(Item::descricao).orElse("Item") + " (era " + Detalhe.quantidade(antes.get())
+                                + item.map(i -> " " + i.unidade().sigla()).orElse("") + ")");
+            }
         });
     }
 
@@ -95,6 +119,10 @@ public final class ContagemDeEstoque {
             }
             contagem.fechar();
             contagens.save(estabelecimento, contagem);
+            long ativos = itens.findByAtivoTrue(estabelecimento).size();
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.CONTAGEM_FECHADA,
+                    "Contagem de " + Detalhe.data(contagem.data()) + ": " + contagem.estoqueContado().size()
+                            + " de " + Detalhe.contagem(ativos, "item contado", "itens contados"));
         });
     }
 

@@ -39,7 +39,7 @@ class ErrosDaWeb {
     @ExceptionHandler(ErroDeAplicacao.class)
     ModelAndView erroDeAplicacao(ErroDeAplicacao erro, HttpServletRequest requisicao, HttpServletResponse resposta) {
         LOG.info("erro de aplicação {} em {} {}: {}", erro.codigo(), requisicao.getMethod(),
-                requisicao.getRequestURI(), erro.getMessage());
+                CaminhoParaLog.de(requisicao), erro.getMessage());
         MensagemDeErro mensagem = MensagemDeErro.de(erro);
 
         Optional<String> destino = destinoParaVoltar(requisicao);
@@ -60,7 +60,7 @@ class ErrosDaWeb {
     /** Um endereço ou campo que não tem o formato esperado (um id que não é id, uma unidade que não existe). */
     @ExceptionHandler({TypeMismatchException.class, HttpMessageNotReadableException.class})
     ModelAndView formatoInvalido(Exception excecao, HttpServletRequest requisicao) {
-        LOG.info("pedido com formato inválido em {} {}: {}", requisicao.getMethod(), requisicao.getRequestURI(),
+        LOG.info("pedido com formato inválido em {} {}: {}", requisicao.getMethod(), CaminhoParaLog.de(requisicao),
                 excecao.getMessage());
         return telaDeErro(new MensagemDeErro("WEB-400", "Não foi possível entender este pedido.",
                 "Volte para a tela inicial e tente de novo."), HttpStatus.BAD_REQUEST, paginaPorLink(requisicao));
@@ -78,7 +78,7 @@ class ErrosDaWeb {
                     "Volte para a tela inicial e tente de novo."), status, paginaPorLink(requisicao));
         }
         String id = UUID.randomUUID().toString().substring(0, 8);
-        LOG.error("erro inesperado [{}] em {} {}", id, requisicao.getMethod(), requisicao.getRequestURI(), excecao);
+        LOG.error("erro inesperado [{}] em {} {}", id, requisicao.getMethod(), CaminhoParaLog.de(requisicao), excecao);
         return telaDeErro(new MensagemDeErro("SIS-" + id, "Algo deu errado do nosso lado.",
                 "Tente de novo em alguns instantes. Se continuar, avise o suporte informando este código."),
                 HttpStatus.INTERNAL_SERVER_ERROR, paginaPorLink(requisicao));
@@ -99,8 +99,7 @@ class ErrosDaWeb {
     }
 
     private static boolean paginaPorLink(HttpServletRequest requisicao) {
-        String caminho = requisicao.getRequestURI();
-        return caminho.startsWith("/l/") || caminho.startsWith("/c/");
+        return CaminhoParaLog.paginaPorLink(requisicao);
     }
 
     /**

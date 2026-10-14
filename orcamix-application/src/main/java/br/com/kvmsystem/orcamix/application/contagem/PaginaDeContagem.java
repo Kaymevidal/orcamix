@@ -1,6 +1,8 @@
 package br.com.kvmsystem.orcamix.application.contagem;
 
 import br.com.kvmsystem.orcamix.application.contagem.ListaParaContar.ItemParaContar;
+import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
@@ -9,6 +11,8 @@ import br.com.kvmsystem.orcamix.application.port.FuncionarioRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.NoEstabelecimento;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.domain.auditoria.Autor;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagem;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
@@ -37,15 +41,18 @@ public final class PaginaDeContagem {
     private final EstabelecimentoRepository estabelecimentos;
     private final TransactionRunner transacao;
     private final Clock relogio;
+    private final RegistroDeAtividades registro;
 
     public PaginaDeContagem(ContagemRepository contagens, ItemRepository itens, FuncionarioRepository funcionarios,
-                            EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio) {
+                            EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio,
+                            RegistroDeAtividades registro) {
         this.contagens = contagens;
         this.itens = itens;
         this.funcionarios = funcionarios;
         this.estabelecimentos = estabelecimentos;
         this.transacao = transacao;
         this.relogio = relogio;
+        this.registro = registro;
     }
 
     /**
@@ -97,6 +104,11 @@ public final class PaginaDeContagem {
             }
             ErroDeAplicacao.validando(() -> contagem.receberLista(token, preenchidas, relogio.instant()));
             contagens.save(encontrada.estabelecimento(), contagem);
+            Funcionario funcionario = funcionarios.findById(encontrada.estabelecimento(), lista.funcionario())
+                    .orElseThrow();
+            registro.por(encontrada.estabelecimento(), Autor.funcionario(funcionario.id(), funcionario.nome()),
+                    TipoDeAtividade.LISTA_RECEBIDA, preenchidas.size() + " de "
+                            + Detalhe.contagem(lista.itens().size(), "item contado", "itens contados"));
         });
     }
 

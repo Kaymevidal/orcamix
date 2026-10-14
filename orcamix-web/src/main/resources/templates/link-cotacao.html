@@ -5,24 +5,35 @@
 <body>
 <main class="conteudo">
     <div class="cartao">
-        <p class="suave pequeno" th:text="${cotacao.nomeEstabelecimento}">Restaurante</p>
+        <p class="cabecalho-link"><svg th:replace="~{icones :: icone('cotacao')}"></svg>
+            <span th:text="${cotacao.nomeEstabelecimento}">Restaurante</span></p>
         <h1>Pedido de preços</h1>
         <p>Olá, <strong th:text="${cotacao.nomeFornecedor}">Atacado</strong>!</p>
-        <p th:text="'Responda até ' + ${@fmt.dataEHora(cotacao.prazoLimite, cotacao.fuso)} + '.'">
-            Responda até terça.</p>
+        <p class="aviso info">
+            <svg th:replace="~{icones :: icone('relogio')}"></svg>
+            <span th:text="'Responda até ' + ${@fmt.dataEHora(cotacao.prazoLimite, cotacao.fuso)} + '.'">
+                Responda até terça.</span>
+        </p>
 
         <div class="aviso sucesso" role="status" th:if="${enviado}">
-            <strong>Preços enviados. Obrigado!</strong>
-            <div>Você pode corrigir e enviar de novo até o prazo.</div>
+            <svg th:replace="~{icones :: icone('ok')}"></svg>
+            <div>
+                <strong>Preços enviados. Obrigado!</strong>
+                <div>Você pode corrigir e enviar de novo até o prazo.</div>
+            </div>
         </div>
         <div class="aviso erro" role="alert" th:if="${erro != null}">
-            <strong th:text="${erro.mensagem}">O que aconteceu</strong>
-            <div th:text="${erro.comoResolver}">O que fazer</div>
-            <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
+            <svg th:replace="~{icones :: icone('erro')}"></svg>
+            <div>
+                <strong th:text="${erro.mensagem}">O que aconteceu</strong>
+                <div th:text="${erro.comoResolver}">O que fazer</div>
+                <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
+            </div>
         </div>
         <div class="aviso atencao" role="status" th:unless="${cotacao.podeResponder}">
-            Esta cotação não recebe mais respostas (o prazo terminou ou ela já virou pedido).
-            Fale com o restaurante pelo WhatsApp se precisar mudar algo.
+            <svg th:replace="~{icones :: icone('atencao')}"></svg>
+            <div>Esta cotação não recebe mais respostas (o prazo terminou ou ela já virou pedido).
+                Fale com o restaurante pelo WhatsApp se precisar mudar algo.</div>
         </div>
 
         <form th:action="@{/c/{token}(token=${token})}" method="post">
@@ -32,10 +43,10 @@
                      th:text="'Quantidade: ' + ${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidade.sigla}">
                     Quantidade: 10 kg</div>
 
-                <div class="campo" th:if="${cotacao.podeResponder}">
-                    <label th:for="'preco_' + ${item.item.valor}"
+                <div th:if="${cotacao.podeResponder}">
+                    <label class="pequeno" th:for="'preco_' + ${item.item.valor}"
                            th:text="'Preço por ' + ${item.unidade.descricao} + ' (R$)'">Preço por quilo (R$)</label>
-                    <input type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"
+                    <input type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" maxlength="15"
                            th:id="'preco_' + ${item.item.valor}" th:name="'preco_' + ${item.item.valor}"
                            th:value="${digitado.isEmpty()} ? ${@fmt.campo(item.precoUnitario)}
                                      : ${digitado['preco_' + item.item.valor]}">
@@ -47,6 +58,7 @@
                     </label>
                     <input type="text" maxlength="120" placeholder="Observação (opcional)"
                            th:name="'obs_' + ${item.item.valor}"
+                           th:aria-label="'Observação sobre ' + ${item.descricao}"
                            th:value="${digitado.isEmpty()} ? ${item.observacao} : ${digitado['obs_' + item.item.valor]}">
                 </div>
 
@@ -58,8 +70,13 @@
                     <span class="selo cinza" th:if="${item.situacao.name() == 'SEM_RESPOSTA'}">Sem resposta</span>
                 </div>
             </div>
-            <button class="grande" type="submit" th:if="${cotacao.podeResponder}">Enviar preços</button>
+            <button class="grande largo" type="submit" th:if="${cotacao.podeResponder}">Enviar preços</button>
         </form>
+
+        <p class="nota-segura">
+            <svg th:replace="~{icones :: icone('cadeado')}"></svg>
+            <span>Este link é exclusivo do seu fornecimento para este restaurante. Não encaminhe para outras pessoas.</span>
+        </p>
     </div>
 </main>
 </body>

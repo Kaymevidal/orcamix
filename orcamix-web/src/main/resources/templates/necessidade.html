@@ -5,20 +5,23 @@
 <body>
 <main class="conteudo">
     <div class="cabecalho-pagina">
-        <h1>O que falta comprar</h1>
-        <p class="suave">Consumo da semana menos o que foi contado. A quantidade de cada fornecedor sobe até a
-            embalagem dele quando a cotação é montada.</p>
+        <div>
+            <a class="voltar" th:href="@{/contagem}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Contagem</a>
+            <h1>O que falta comprar</h1>
+            <p>Consumo da semana menos o que foi contado. A quantidade de cada fornecedor sobe até a embalagem
+                dele quando a cotação é montada.</p>
+        </div>
     </div>
 
-    <div class="cartao">
-        <h2>Itens a comprar</h2>
+    <section class="cartao" aria-labelledby="titulo-a-comprar">
+        <h2 id="titulo-a-comprar">Itens a comprar</h2>
         <p class="vazio" th:if="${necessidade.aComprar.isEmpty()}">
             Nada a comprar: o estoque contado cobre o consumo da semana.</p>
         <div class="rolagem" th:unless="${necessidade.aComprar.isEmpty()}">
             <table>
                 <thead>
-                <tr><th>Item</th><th class="numero">Consumo/semana</th><th class="numero">No estoque</th>
-                    <th class="numero">Falta</th></tr>
+                <tr><th scope="col">Item</th><th scope="col" class="numero">Consumo/semana</th>
+                    <th scope="col" class="numero">No estoque</th><th scope="col" class="numero">Falta</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="linha : ${necessidade.aComprar}">
@@ -30,30 +33,33 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
     <div class="aviso atencao" th:unless="${necessidade.semContagem.isEmpty()}">
-        <strong th:text="${necessidade.quantidadeSemContagem()} + ' item(ns) sem contagem ficam fora da cotação:'">
-            3 itens</strong>
-        <ul>
-            <li th:each="item : ${necessidade.semContagem}" th:text="${item.descricao}">Sal</li>
-        </ul>
-        <p class="pequeno">Comprar o consumo inteiro de um item que ninguém contou seria pior do que não
-            comprar. Volte à contagem se precisar incluí-los.</p>
+        <svg th:replace="~{icones :: icone('atencao')}"></svg>
+        <div>
+            <strong th:text="${necessidade.quantidadeSemContagem()} + ' item(ns) sem contagem ficam fora da cotação:'">
+                3 itens</strong>
+            <ul>
+                <li th:each="item : ${necessidade.semContagem}" th:text="${item.descricao}">Sal</li>
+            </ul>
+            <p class="pequeno">Comprar o consumo inteiro de um item que ninguém contou seria pior do que não
+                comprar. Volte à contagem se precisar incluí-los.</p>
+        </div>
     </div>
 
-    <div class="cartao cartao-destaque" th:if="${podeGerarCotacao}">
-        <h2>Gerar a cotação</h2>
+    <section class="cartao cartao-destaque" th:if="${podeGerarCotacao}" aria-labelledby="titulo-gerar">
+        <h2 id="titulo-gerar">Gerar a cotação</h2>
         <p>Cada fornecedor recebe um link com os itens que ele vende e responde até o prazo.</p>
         <form th:action="@{/cotacao/preparar}" method="post">
             <input type="hidden" name="contagem" th:value="${contagemId}">
-            <div class="campo">
+            <div class="campo campo-curto-largo">
                 <label for="prazo">Prazo para os fornecedores responderem</label>
                 <input id="prazo" name="prazo" type="datetime-local" required th:value="${prazoPadrao}">
             </div>
             <button class="grande" type="submit">Gerar a cotação</button>
         </form>
-    </div>
+    </section>
     <div class="cartao" th:unless="${podeGerarCotacao}">
         <p class="suave">Quando a contagem estiver fechada, aqui aparece o botão para gerar a cotação.</p>
         <a class="botao secundario" th:href="@{/contagem}">Voltar para a contagem</a>

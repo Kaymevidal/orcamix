@@ -1,5 +1,11 @@
 # O que falta (em ordem)
 
+## 0. Commitar a trilha de auditoria e o redesenho
+
+Build verde (`mvnw clean verify`) e revisão de segurança feitas em 2026-10-14;
+falta só o commit. Antes de produção: a V2 cria a tabela `atividade` — snapshot
+do banco antes, como toda migration.
+
 Já resolvido: tudo commitado, `Untitled.pdf` no `.gitignore`, e o limite de links
 tem teste (`FiltroDeLimiteDeLinksTest`, sem servlet path, para não mascarar o bug).
 Nota: `FiltroDeLoginTest` ainda chama `setServletPath` — o `LoginEHeadersWebTest`

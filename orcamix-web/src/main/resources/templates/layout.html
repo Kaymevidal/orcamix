@@ -3,52 +3,147 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="light">
     <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
     <meta name="csrf-token" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <title th:text="${titulo} + ' · OrçaMix'">OrçaMix</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/marca.svg}">
     <link rel="stylesheet" th:href="@{/css/orcamix.css}">
+    <script th:src="@{/js/tema.js}"></script>
     <script th:src="@{/js/htmx.min.js}" defer></script>
     <script th:src="@{/js/csrf.js}" defer></script>
+    <script th:src="@{/js/interface.js}" defer></script>
 </head>
-<body th:classappend="${usuario == null} ? 'publica'">
+<!--/* Página por link, login e erro passam menu '': nunca levam o menu do restaurante, mesmo com alguém logado */-->
+<body th:with="app=${usuario != null and menu != ''},
+               secao=${menu == 'itens' or menu == 'fornecedores' or menu == 'funcionarios'} ? 'Cadastros'
+                     : (${menu == 'historico'} ? 'Controle' : 'Operação')"
+      th:class="${app} ? 'app' : 'publica'">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
-<header class="topo" th:if="${usuario != null}">
-    <div class="topo-conteudo">
-        <a class="marca" th:href="@{/semana}">OrçaMix</a>
-        <span class="restaurante" th:if="${restaurante != null}" th:text="${restaurante.nome}">Restaurante</span>
-        <nav class="menu" aria-label="Principal">
-            <a th:href="@{/semana}" th:attr="aria-current=${menu == 'semana'} ? 'page'">Semana</a>
-            <a th:href="@{/contagem}" th:attr="aria-current=${menu == 'contagem'} ? 'page'">Contagem</a>
-            <a th:href="@{/cotacao}" th:attr="aria-current=${menu == 'cotacao'} ? 'page'">Cotação</a>
-            <a th:href="@{/pedidos}" th:attr="aria-current=${menu == 'pedidos'} ? 'page'">Pedidos</a>
-            <a th:href="@{/itens}" th:attr="aria-current=${menu == 'itens'} ? 'page'">Itens</a>
-            <a th:href="@{/fornecedores}" th:attr="aria-current=${menu == 'fornecedores'} ? 'page'">Fornecedores</a>
-            <a th:href="@{/funcionarios}" th:attr="aria-current=${menu == 'funcionarios'} ? 'page'">Funcionários</a>
+<th:block th:if="${app}">
+    <aside class="lateral" id="menu-lateral" aria-label="Menu do sistema">
+        <div class="lateral-topo">
+            <a class="marca" th:href="@{/semana}">
+                <img th:src="@{/img/marca.svg}" alt="" width="32" height="32"><span>OrçaMix</span>
+            </a>
+            <button class="botao-icone so-celular" type="button" data-fechar-menu aria-label="Fechar o menu">
+                <svg th:replace="~{icones :: icone('fechar')}"></svg>
+            </button>
+        </div>
+
+        <div class="lateral-conta" th:if="${restaurante != null}">
+            <span class="rotulo">Estabelecimento</span>
+            <strong th:text="${restaurante.nome}">Restaurante</strong>
+        </div>
+
+        <nav class="navegacao" aria-label="Principal">
+            <p class="grupo-nav" id="nav-operacao">Operação</p>
+            <ul aria-labelledby="nav-operacao">
+                <li><a th:href="@{/semana}" th:attr="aria-current=${menu == 'semana'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('semana')}"></svg><span>Semana</span></a></li>
+                <li><a th:href="@{/contagem}" th:attr="aria-current=${menu == 'contagem'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('contagem')}"></svg><span>Contagem</span></a></li>
+                <li><a th:href="@{/cotacao}" th:attr="aria-current=${menu == 'cotacao'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('cotacao')}"></svg><span>Cotação</span></a></li>
+                <li><a th:href="@{/pedidos}" th:attr="aria-current=${menu == 'pedidos'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('pedidos')}"></svg><span>Pedidos</span></a></li>
+            </ul>
+            <p class="grupo-nav" id="nav-cadastros">Cadastros</p>
+            <ul aria-labelledby="nav-cadastros">
+                <li><a th:href="@{/itens}" th:attr="aria-current=${menu == 'itens'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('itens')}"></svg><span>Itens</span></a></li>
+                <li><a th:href="@{/fornecedores}" th:attr="aria-current=${menu == 'fornecedores'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('fornecedores')}"></svg><span>Fornecedores</span></a></li>
+                <li><a th:href="@{/funcionarios}" th:attr="aria-current=${menu == 'funcionarios'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('funcionarios')}"></svg><span>Funcionários</span></a></li>
+            </ul>
+            <p class="grupo-nav" id="nav-controle">Controle</p>
+            <ul aria-labelledby="nav-controle">
+                <li><a th:href="@{/historico}" th:attr="aria-current=${menu == 'historico'} ? 'page'">
+                    <svg th:replace="~{icones :: icone('historico')}"></svg><span>Histórico</span></a></li>
+            </ul>
         </nav>
-        <form class="sair" th:action="@{/sair}" method="post">
-            <button class="secundario pequeno" type="submit">Sair</button>
-        </form>
-    </div>
-</header>
-<header class="topo" th:if="${usuario == null}">
-    <div class="topo-conteudo"><span class="marca">OrçaMix</span></div>
-</header>
 
-<div class="conteudo" th:if="${sucesso != null or erro != null or (avisos != null and !avisos.isEmpty())}">
-    <div class="aviso sucesso" role="status" th:if="${sucesso != null}" th:text="${sucesso}">Pronto.</div>
-    <div class="aviso atencao" role="status" th:if="${avisos != null and !avisos.isEmpty()}">
-        <ul>
-            <li th:each="aviso : ${avisos}" th:text="${aviso}">Aviso</li>
-        </ul>
+        <div class="lateral-rodape">
+            <div class="perfil">
+                <span class="avatar" aria-hidden="true"
+                      th:text="${#strings.toUpperCase(#strings.substring(usuario.nome, 0, 1))}">J</span>
+                <span class="perfil-nome">
+                    <strong th:text="${usuario.nome}">João</strong>
+                    <span class="rotulo">Responsável</span>
+                </span>
+            </div>
+            <button class="botao-tema" type="button" data-alternar-tema>
+                <svg th:replace="~{icones :: icone('tema')}"></svg>
+                <span class="so-claro">Tema escuro</span><span class="so-escuro">Tema claro</span>
+            </button>
+            <form th:action="@{/sair}" method="post">
+                <button class="botao-sair" type="submit">
+                    <svg th:replace="~{icones :: icone('sair')}"></svg><span>Sair</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+    <div class="veu" data-fechar-menu></div>
+</th:block>
+
+<div th:class="${app} ? 'area' : 'area-publica'">
+    <header class="barra-topo" th:if="${app}">
+        <button class="botao-icone so-celular" id="abrir-menu" type="button" aria-controls="menu-lateral"
+                aria-expanded="false" aria-label="Abrir o menu">
+            <svg th:replace="~{icones :: icone('menu')}"></svg>
+        </button>
+        <nav class="migalhas" aria-label="Você está em">
+            <span class="suave" th:text="${secao}">Operação</span>
+            <span class="separador" aria-hidden="true">/</span>
+            <span aria-current="page" th:text="${titulo}">Semana</span>
+        </nav>
+        <span class="barra-restaurante" th:if="${restaurante != null}" th:text="${restaurante.nome}">Restaurante</span>
+    </header>
+
+    <header class="topo-publico" th:unless="${app}">
+        <span class="marca">
+            <img th:src="@{/img/marca.svg}" alt="" width="28" height="28"><span>OrçaMix</span>
+        </span>
+    </header>
+
+    <div id="conteudo" class="area-conteudo" tabindex="-1">
+        <div class="conteudo avisos" th:if="${sucesso != null or erro != null or (avisos != null and !avisos.isEmpty())}">
+            <div class="aviso sucesso" role="status" th:if="${sucesso != null}">
+                <svg th:replace="~{icones :: icone('ok')}"></svg>
+                <div th:text="${sucesso}">Pronto.</div>
+            </div>
+            <div class="aviso atencao" role="status" th:if="${avisos != null and !avisos.isEmpty()}">
+                <svg th:replace="~{icones :: icone('atencao')}"></svg>
+                <ul>
+                    <li th:each="aviso : ${avisos}" th:text="${aviso}">Aviso</li>
+                </ul>
+            </div>
+            <div class="aviso erro" role="alert" th:if="${erro != null and menu != ''}">
+                <svg th:replace="~{icones :: icone('erro')}"></svg>
+                <div>
+                    <strong th:text="${erro.mensagem}">O que aconteceu</strong>
+                    <div th:text="${erro.comoResolver}">O que fazer</div>
+                    <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
+                </div>
+            </div>
+        </div>
+
+        <th:block th:replace="${conteudo}">conteúdo</th:block>
     </div>
-    <div class="aviso erro" role="alert" th:if="${erro != null and menu != ''}">
-        <strong th:text="${erro.mensagem}">O que aconteceu</strong>
-        <div th:text="${erro.comoResolver}">O que fazer</div>
-        <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
-    </div>
+
+    <footer class="rodape" th:if="${app}">
+        <span>OrçaMix</span>
+        <span aria-hidden="true">·</span>
+        <span>Os dados deste estabelecimento são isolados e cada alteração fica registrada no
+            <a th:href="@{/historico}">histórico</a>.</span>
+    </footer>
+    <footer class="rodape" th:unless="${app}">
+        <svg th:replace="~{icones :: icone('cadeado')}"></svg>
+        <span>Conexão protegida · OrçaMix</span>
+    </footer>
 </div>
-
-<th:block th:replace="${conteudo}">conteúdo</th:block>
-
 </body>
 </html>

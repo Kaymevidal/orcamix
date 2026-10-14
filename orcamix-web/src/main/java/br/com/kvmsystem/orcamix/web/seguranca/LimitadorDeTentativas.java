@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -77,22 +79,27 @@ public final class LimitadorDeTentativas {
     }
 
     private void limparExcesso(Instant agora) {
-        ocorrencias.entrySet().removeIf(entrada -> {
-            synchronized (entrada.getValue()) {
-                descartarAntigas(entrada.getValue(), agora);
-                return entrada.getValue().isEmpty();
-            }
-        });
+        // a fila só é mexida dentro do compute do mapa, que trava a chave: duas threads nunca a alteram juntas
+        for (String chave : ocorrencias.keySet()) {
+            ocorrencias.computeIfPresent(chave, (k, fila) -> {
+                descartarAntigas(fila, agora);
+                return fila.isEmpty() ? null : fila;
+            });
+        }
         int excesso = ocorrencias.size() - maximoDeChaves;
         if (excesso > 0) {
-            ocorrencias.entrySet().stream()
-                    .sorted(Comparator.comparing(entrada -> {
-                        Instant ultima = entrada.getValue().peekLast();
-                        return ultima == null ? Instant.MIN : ultima;
-                    }))
+            Map<String, Instant> ultimaAtividade = new HashMap<>();
+            for (String chave : ocorrencias.keySet()) {
+                ocorrencias.computeIfPresent(chave, (k, fila) -> {
+                    Instant ultima = fila.peekLast();
+                    ultimaAtividade.put(k, ultima == null ? Instant.MIN : ultima);
+                    return fila;
+                });
+            }
+            ultimaAtividade.entrySet().stream()
+                    .sorted(Map.Entry.comparingByValue(Comparator.naturalOrder()))
                     .limit(excesso)
-                    .map(java.util.Map.Entry::getKey)
-                    .toList()
+                    .map(Map.Entry::getKey)
                     .forEach(ocorrencias::remove);
         }
     }

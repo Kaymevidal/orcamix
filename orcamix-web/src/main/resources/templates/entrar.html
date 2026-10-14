@@ -4,28 +4,40 @@
 <head><title>Entrar</title></head>
 <body>
 <main class="conteudo estreito">
-    <div class="cartao">
+    <div class="cartao cartao-login">
         <h1>Entrar</h1>
         <p class="suave">Compras e cotação do seu restaurante.</p>
 
-        <div class="aviso erro" role="alert" th:if="${mensagemDeErro != null}" th:text="${mensagemDeErro}">Erro</div>
-        <div class="aviso sucesso" role="status" th:if="${saiu}">Você saiu do sistema.</div>
+        <div class="aviso erro" role="alert" th:if="${mensagemDeErro != null}">
+            <svg th:replace="~{icones :: icone('erro')}"></svg>
+            <div th:text="${mensagemDeErro}">Erro</div>
+        </div>
+        <div class="aviso sucesso" role="status" th:if="${saiu}">
+            <svg th:replace="~{icones :: icone('ok')}"></svg>
+            <div>Você saiu do sistema.</div>
+        </div>
 
         <form th:action="@{/entrar}" method="post">
             <div class="campo">
                 <label for="email">E-mail</label>
-                <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+                <input id="email" name="email" type="email" autocomplete="username" required autofocus
+                       maxlength="254" spellcheck="false" autocapitalize="none">
             </div>
             <div class="campo">
                 <label for="senha">Senha</label>
-                <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+                <input id="senha" name="senha" type="password" autocomplete="current-password" required
+                       maxlength="200">
             </div>
             <div class="campo" th:if="${captchaAtivo}">
                 <div class="cf-turnstile" th:attr="data-sitekey=${chaveDoCaptcha}"></div>
             </div>
-            <button class="grande" type="submit">Entrar</button>
+            <button class="grande largo" type="submit">Entrar</button>
         </form>
         <p class="ajuda">Esqueceu a senha? Fale com o suporte do OrçaMix.</p>
+        <p class="nota-segura">
+            <svg th:replace="~{icones :: icone('cadeado')}"></svg>
+            <span>Por segurança, depois de várias tentativas erradas o acesso fica bloqueado por alguns minutos.</span>
+        </p>
     </div>
     <script th:if="${captchaAtivo}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </main>

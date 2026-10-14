@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.application.teste;
 
+import br.com.kvmsystem.orcamix.application.port.AtividadeRepository;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
 import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
@@ -29,12 +30,14 @@ public final class Banco {
     public final CotacaoRepository cotacoes;
     public final PedidoRepository pedidos;
     public final HistoricoParaConferir historico;
+    public final AtividadeRepository atividades;
     public final TransactionRunner transacao;
 
     public Banco(EstabelecimentoRepository estabelecimentos, UsuarioRepository usuarios, ItemRepository itens,
                  FornecedorRepository fornecedores, FuncionarioRepository funcionarios,
                  FornecedorItemRepository catalogo, ContagemRepository contagens, CotacaoRepository cotacoes,
-                 PedidoRepository pedidos, HistoricoParaConferir historico, TransactionRunner transacao) {
+                 PedidoRepository pedidos, HistoricoParaConferir historico, AtividadeRepository atividades,
+                 TransactionRunner transacao) {
         this.estabelecimentos = estabelecimentos;
         this.usuarios = usuarios;
         this.itens = itens;
@@ -45,6 +48,7 @@ public final class Banco {
         this.cotacoes = cotacoes;
         this.pedidos = pedidos;
         this.historico = historico;
+        this.atividades = atividades;
         this.transacao = transacao;
     }
 }

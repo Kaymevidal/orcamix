@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.persistence;
 
+import br.com.kvmsystem.orcamix.application.port.AtividadeRepository;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
 import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
@@ -39,6 +40,7 @@ public final class PersistenciaJdbc {
     private final CotacaoRepository cotacoes;
     private final PedidoRepository pedidos;
     private final HistoricoPrecoRepository historico;
+    private final AtividadeRepository atividades;
     private final TransactionRunner transacao;
 
     public PersistenciaJdbc(JdbcClient jdbc, PlatformTransactionManager gerenteDeTransacao) {
@@ -53,6 +55,7 @@ public final class PersistenciaJdbc {
         this.cotacoes = new CotacaoRepositoryJdbc(jdbc, template);
         this.pedidos = new PedidoRepositoryJdbc(jdbc, template);
         this.historico = new HistoricoPrecoRepositoryJdbc(jdbc);
+        this.atividades = new AtividadeRepositoryJdbc(jdbc);
         this.transacao = new TransactionRunnerSpring(template);
     }
 
@@ -99,6 +102,10 @@ public final class PersistenciaJdbc {
 
     public HistoricoPrecoRepository historico() {
         return historico;
+    }
+
+    public AtividadeRepository atividades() {
+        return atividades;
     }
 
     public TransactionRunner transacao() {

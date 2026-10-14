@@ -27,7 +27,7 @@ class LoginEHeadersWebTest extends IntegracaoWeb {
     @Test
     void telasDoRestauranteExigemLogin() throws Exception {
         for (String tela : new String[]{"/semana", "/itens", "/fornecedores", "/funcionarios", "/contagem",
-                "/cotacao", "/pedidos"}) {
+                "/cotacao", "/pedidos", "/historico", "/historico.csv"}) {
             web.perform(get(tela)).andExpect(status().is3xxRedirection())
                     .andExpect(redirectedUrl("/entrar"));
         }
@@ -44,7 +44,9 @@ class LoginEHeadersWebTest extends IntegracaoWeb {
         assertThat(sessao).isNotNull();
         String semana = web.perform(get("/semana").session(sessao)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(semana).contains("Sua semana", "Restaurante do Login");
+        assertThat(semana).contains("Olá, João", "Restaurante do Login");
+        // a entrada já aparece na atividade recente, em nome de quem entrou
+        assertThat(semana).contains("Entrou no sistema", "Entrou com e-mail e senha");
     }
 
     @Test
@@ -99,8 +101,12 @@ class LoginEHeadersWebTest extends IntegracaoWeb {
                         org.hamcrest.Matchers.allOf(
                                 org.hamcrest.Matchers.containsString("default-src 'self'"),
                                 org.hamcrest.Matchers.containsString("frame-ancestors 'none'"),
+                                org.hamcrest.Matchers.containsString("object-src 'none'"),
                                 org.hamcrest.Matchers.containsString("challenges.cloudflare.com"))))
                 .andExpect(header().string("Referrer-Policy", "same-origin"))
+                .andExpect(header().string("Permissions-Policy", org.hamcrest.Matchers.containsString("camera=()")))
+                .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
+                .andExpect(header().string("X-Robots-Tag", "noindex, nofollow"))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));

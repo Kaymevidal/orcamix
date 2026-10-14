@@ -5,13 +5,15 @@
 <body>
 <main class="conteudo">
     <div class="cabecalho-pagina">
-        <h1>Itens</h1>
-        <p class="suave">O que o restaurante compra. O consumo semanal é a base do cálculo: o sistema compra
-            o consumo da semana menos o que você contou no estoque.</p>
+        <div>
+            <h1>Itens</h1>
+            <p>O que o restaurante compra. O consumo semanal é a base do cálculo: o sistema compra o consumo da
+                semana menos o que você contou no estoque.</p>
+        </div>
     </div>
 
-    <div class="cartao">
-        <h2>Novo item</h2>
+    <section class="cartao" aria-labelledby="titulo-novo">
+        <h2 id="titulo-novo">Novo item</h2>
         <form th:action="@{/itens}" method="post">
             <div class="campos-em-linha quatro">
                 <div class="campo">
@@ -34,29 +36,34 @@
                 <div class="campo">
                     <label for="consumoSemanal">Consumo por semana</label>
                     <input id="consumoSemanal" name="consumoSemanal" type="text" inputmode="decimal"
-                           placeholder="Ex.: 20">
+                           maxlength="15" placeholder="Ex.: 20">
                 </div>
             </div>
-            <div class="campo">
-                <label for="categoria">Categoria (opcional)</label>
-                <input id="categoria" name="categoria" type="text" maxlength="60" placeholder="Ex.: Grãos">
+            <div class="campos-em-linha">
+                <div class="campo">
+                    <label for="categoria">Categoria (opcional)</label>
+                    <input id="categoria" name="categoria" type="text" maxlength="60" placeholder="Ex.: Grãos">
+                </div>
             </div>
-            <button type="submit">Cadastrar item</button>
+            <button type="submit"><svg th:replace="~{icones :: icone('mais')}"></svg>Cadastrar item</button>
         </form>
-    </div>
+    </section>
 
-    <div class="cartao">
-        <h2>Itens cadastrados</h2>
+    <section class="cartao" aria-labelledby="titulo-cadastrados">
+        <div class="cartao-titulo">
+            <h2 id="titulo-cadastrados">Itens cadastrados</h2>
+            <span class="selo cinza" th:text="${ativos.size()} + ' ativo(s)'">0 ativos</span>
+        </div>
         <p class="vazio" th:if="${ativos.isEmpty()}">Nenhum item ainda. Cadastre o primeiro acima.</p>
         <div class="rolagem" th:unless="${ativos.isEmpty()}">
             <table>
                 <thead>
                 <tr>
-                    <th>Item</th>
-                    <th>Unidade</th>
-                    <th>Onde fica</th>
-                    <th class="numero">Consumo/semana</th>
-                    <th></th>
+                    <th scope="col">Item</th>
+                    <th scope="col">Unidade</th>
+                    <th scope="col">Onde fica</th>
+                    <th scope="col" class="numero">Consumo/semana</th>
+                    <th scope="col"><span class="so-leitor">Ações</span></th>
                 </tr>
                 </thead>
                 <tbody>
@@ -70,9 +77,12 @@
                     <td class="numero" th:text="${@fmt.quantidade(item.consumoSemanal)}">20</td>
                     <td class="direita">
                         <div class="acoes">
-                            <a class="botao secundario pequeno" th:href="@{/itens/{id}(id=${item.id.valor})}">Editar</a>
-                            <form class="em-linha" th:action="@{/itens/{id}/desativar(id=${item.id.valor})}" method="post">
-                                <button class="perigo pequeno" type="submit">Desativar</button>
+                            <a class="botao secundario pequeno" th:href="@{/itens/{id}(id=${item.id.valor})}"
+                               th:aria-label="'Editar ' + ${item.descricao}">Editar</a>
+                            <form class="em-linha" th:action="@{/itens/{id}/desativar(id=${item.id.valor})}" method="post"
+                                  th:data-confirmar="'Desativar ' + ${item.descricao} + '? Ele sai das próximas contagens, mas o histórico fica guardado.'">
+                                <button class="perigo pequeno" type="submit"
+                                        th:aria-label="'Desativar ' + ${item.descricao}">Desativar</button>
                             </form>
                         </div>
                     </td>
@@ -80,20 +90,24 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <div class="cartao" th:unless="${desativados.isEmpty()}">
-        <h2>Desativados</h2>
+    <section class="cartao" th:unless="${desativados.isEmpty()}" aria-labelledby="titulo-desativados">
+        <h2 id="titulo-desativados">Desativados</h2>
         <p class="suave pequeno">Itens desativados não entram nas contagens, mas o histórico deles continua guardado.</p>
-        <ul>
-            <li th:each="item : ${desativados}">
-                <span th:text="${item.descricao}">Sal</span>
-                <form class="em-linha" th:action="@{/itens/{id}/reativar(id=${item.id.valor})}" method="post">
-                    <button class="secundario pequeno" type="submit">Reativar</button>
-                </form>
-            </li>
-        </ul>
-    </div>
+        <table>
+            <tbody>
+            <tr th:each="item : ${desativados}">
+                <td th:text="${item.descricao}">Sal</td>
+                <td class="direita">
+                    <form class="em-linha" th:action="@{/itens/{id}/reativar(id=${item.id.valor})}" method="post">
+                        <button class="secundario pequeno" type="submit">Reativar</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
 </main>
 </body>
 </html>

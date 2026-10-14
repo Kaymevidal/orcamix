@@ -1,5 +1,7 @@
 package br.com.kvmsystem.orcamix.application.teste;
 
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
+import br.com.kvmsystem.orcamix.application.auditoria.TrilhaDeAuditoria;
 import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeFornecedores;
 import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeFuncionarios;
 import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeItens;
@@ -16,8 +18,11 @@ import br.com.kvmsystem.orcamix.application.pedido.FechamentoDePedidos;
 import br.com.kvmsystem.orcamix.application.port.CodificadorDeSenha;
 import br.com.kvmsystem.orcamix.application.port.EnderecosPublicos;
 import br.com.kvmsystem.orcamix.application.port.GeradorDeToken;
+import br.com.kvmsystem.orcamix.application.port.SessaoAtual;
 import br.com.kvmsystem.orcamix.application.semana.AndamentoDaSemana;
 import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
+import br.com.kvmsystem.orcamix.domain.auditoria.Atividade;
+import br.com.kvmsystem.orcamix.domain.auditoria.Autor;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
@@ -25,6 +30,7 @@ import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.funcionario.FuncionarioId;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import br.com.kvmsystem.orcamix.domain.item.Unidade;
+import br.com.kvmsystem.orcamix.domain.usuario.Usuario;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -33,8 +39,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Monta todos os casos de uso sobre o banco do teste ({@link FabricaDeBanco}:
@@ -86,33 +96,39 @@ public final class Cenario {
         }
     };
 
+    /** Quem está logado em cada restaurante: o dono da conta, assim que ela é criada. */
+    public final SessaoDeTeste sessao = new SessaoDeTeste();
+    public final RegistroDeAtividades registro = new RegistroDeAtividades(banco.atividades, sessao, relogio);
+    public final TrilhaDeAuditoria trilha = new TrilhaDeAuditoria(banco.atividades, registro);
+
     public final AdministracaoDeContas contas = new AdministracaoDeContas(banco.estabelecimentos, banco.usuarios,
             codificador, banco.transacao);
-    public final Autenticacao autenticacao = new Autenticacao(banco.usuarios, codificador);
-    public final CadastroDeItens cadastroDeItens = new CadastroDeItens(banco.itens, banco.transacao);
+    public final Autenticacao autenticacao = new Autenticacao(banco.usuarios, codificador, registro);
+    public final CadastroDeItens cadastroDeItens = new CadastroDeItens(banco.itens, banco.transacao, registro);
     public final CadastroDeFornecedores cadastroDeFornecedores =
-            new CadastroDeFornecedores(banco.fornecedores, banco.itens, banco.catalogo, banco.transacao);
+            new CadastroDeFornecedores(banco.fornecedores, banco.itens, banco.catalogo, banco.transacao, registro);
     public final CadastroDeFuncionarios cadastroDeFuncionarios =
-            new CadastroDeFuncionarios(banco.funcionarios, banco.transacao);
-    public final ContagemDeEstoque contagem =
-            new ContagemDeEstoque(banco.contagens, banco.itens, banco.estabelecimentos, banco.transacao, relogio);
+            new CadastroDeFuncionarios(banco.funcionarios, banco.transacao, registro);
+    public final ContagemDeEstoque contagem = new ContagemDeEstoque(banco.contagens, banco.itens,
+            banco.estabelecimentos, banco.transacao, relogio, registro);
     public final ListasDeContagem listas = new ListasDeContagem(banco.contagens, banco.itens, banco.funcionarios,
-            tokens, enderecos, banco.transacao, mensagens);
+            tokens, enderecos, banco.transacao, mensagens, registro);
     public final PaginaDeContagem paginaDeContagem = new PaginaDeContagem(banco.contagens, banco.itens,
-            banco.funcionarios, banco.estabelecimentos, banco.transacao, relogio);
+            banco.funcionarios, banco.estabelecimentos, banco.transacao, relogio, registro);
     public final RodadaDeCotacao rodada = new RodadaDeCotacao(banco.contagens, banco.itens, banco.fornecedores,
             banco.catalogo, banco.cotacoes, banco.estabelecimentos, tokens, enderecos, banco.transacao, relogio,
-            mensagens);
+            mensagens, registro);
     public final PaginaDeCotacao paginaDeCotacao = new PaginaDeCotacao(banco.cotacoes, banco.itens,
-            banco.fornecedores, banco.estabelecimentos, banco.transacao, relogio);
+            banco.fornecedores, banco.estabelecimentos, banco.transacao, relogio, registro);
     public final PainelDeComparacao painel = new PainelDeComparacao(banco.cotacoes, banco.itens, banco.fornecedores,
-            banco.historico, banco.transacao);
+            banco.historico, banco.transacao, registro);
     public final AndamentoDaSemana andamento = new AndamentoDaSemana(banco.contagens, banco.cotacoes);
     public final FechamentoDePedidos fechamento = new FechamentoDePedidos(banco.cotacoes, banco.pedidos, banco.itens,
-            banco.fornecedores, banco.historico, banco.estabelecimentos, painel, banco.transacao, relogio, mensagens);
+            banco.fornecedores, banco.historico, banco.estabelecimentos, painel, banco.transacao, relogio, mensagens,
+            registro);
 
-    /** A conta do restaurante do João. */
-    public final EstabelecimentoId restaurante = contas.criarConta("Restaurante do João", FUSO, "João",
+    /** A conta do restaurante do João, com ele logado. */
+    public final EstabelecimentoId restaurante = contaLogada("Restaurante do João", "João",
             "joao@restaurante.com.br", "senha-do-joao");
 
     public ItemId arroz;
@@ -148,9 +164,41 @@ public final class Cenario {
         return this;
     }
 
-    /** Uma segunda conta, de outro restaurante, para testar que um não vê o outro. */
+    /** Uma segunda conta, de outro restaurante, com a Ana logada nela — para testar que um não vê o outro. */
     public EstabelecimentoId outroRestaurante() {
-        return contas.criarConta("Bistrô da Ana", FUSO, "Ana", "ana@bistro.com.br", "senha-da-ana");
+        return contaLogada("Bistrô da Ana", "Ana", "ana@bistro.com.br", "senha-da-ana");
+    }
+
+    private EstabelecimentoId contaLogada(String nomeDoRestaurante, String nome, String email, String senha) {
+        EstabelecimentoId id = contas.criarConta(nomeDoRestaurante, FUSO, nome, email, senha);
+        Usuario usuario = banco.usuarios.findByEmail(email).orElseThrow();
+        sessao.entrar(id, Autor.usuario(usuario.id(), usuario.nome()));
+        return id;
+    }
+
+    /** A sessão do teste: um usuário logado por restaurante, sem servidor web. */
+    public static final class SessaoDeTeste implements SessaoAtual {
+        private final Map<EstabelecimentoId, Autor> logados = new HashMap<>();
+
+        public void entrar(EstabelecimentoId estabelecimento, Autor autor) {
+            logados.put(estabelecimento, autor);
+        }
+
+        @Override
+        public Autor autorNo(EstabelecimentoId estabelecimento) {
+            Autor autor = logados.get(estabelecimento);
+            if (autor == null) {
+                throw new IllegalStateException("ninguém logado no restaurante " + estabelecimento);
+            }
+            return autor;
+        }
+    }
+
+    /** As atividades do restaurante, da mais antiga para a mais recente — a ordem em que aconteceram. */
+    public List<Atividade> atividadesEmOrdem(EstabelecimentoId estabelecimento) {
+        List<Atividade> recentes = new ArrayList<>(banco.atividades.findRecentes(estabelecimento, Set.of(), 10_000, 0));
+        Collections.reverse(recentes);
+        return recentes;
     }
 
     /** O responsável abre, lança as quantidades direto e fecha. Item fora do mapa fica sem contagem. */

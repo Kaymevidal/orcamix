@@ -19,9 +19,11 @@ import java.util.Locale;
 public class Formatos {
 
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
+    private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR);
     private static final DateTimeFormatter DATA_E_HORA =
             DateTimeFormatter.ofPattern("EEE, dd/MM 'às' HH:mm", PT_BR);
+    private static final DateTimeFormatter MOMENTO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss", PT_BR);
     private static final DateTimeFormatter PARA_CAMPO_DE_DATA_E_HORA =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
@@ -84,6 +86,11 @@ public class Formatos {
     /** "ter, 13/10 às 18:00", na hora do restaurante. */
     public String dataEHora(Instant instante, ZoneId fuso) {
         return instante == null ? "" : DATA_E_HORA.format(instante.atZone(fuso));
+    }
+
+    /** "14/10/2026 10:43:07", na hora do restaurante: o horário exato, para a trilha de auditoria. */
+    public String momento(Instant instante, ZoneId fuso) {
+        return instante == null ? "" : MOMENTO.format(instante.atZone(fuso == null ? BRASILIA : fuso));
     }
 
     /** O valor de um {@code <input type="datetime-local">}, na hora do restaurante. */

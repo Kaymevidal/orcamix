@@ -1,5 +1,7 @@
 package br.com.kvmsystem.orcamix.web.config;
 
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
+import br.com.kvmsystem.orcamix.application.auditoria.TrilhaDeAuditoria;
 import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeFornecedores;
 import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeFuncionarios;
 import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeItens;
@@ -21,6 +23,7 @@ import br.com.kvmsystem.orcamix.application.semana.AndamentoDaSemana;
 import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
 import br.com.kvmsystem.orcamix.persistence.PersistenciaJdbc;
 import br.com.kvmsystem.orcamix.web.seguranca.CodificadorBcrypt;
+import br.com.kvmsystem.orcamix.web.seguranca.SessaoDoSpring;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -77,72 +80,92 @@ class CasosDeUsoConfig {
     }
 
     @Bean
+    RegistroDeAtividades registroDeAtividades(PersistenciaJdbc p, Clock relogio) {
+        return new RegistroDeAtividades(p.atividades(), new SessaoDoSpring(), relogio);
+    }
+
+    @Bean
+    TrilhaDeAuditoria trilhaDeAuditoria(PersistenciaJdbc p, RegistroDeAtividades registro) {
+        return new TrilhaDeAuditoria(p.atividades(), registro);
+    }
+
+    @Bean
     AdministracaoDeContas administracaoDeContas(PersistenciaJdbc p, CodificadorDeSenha codificador,
                                                 TransactionRunner transacao) {
         return new AdministracaoDeContas(p.estabelecimentos(), p.usuarios(), codificador, transacao);
     }
 
     @Bean
-    Autenticacao autenticacao(PersistenciaJdbc p, CodificadorDeSenha codificador) {
-        return new Autenticacao(p.usuarios(), codificador);
+    Autenticacao autenticacao(PersistenciaJdbc p, CodificadorDeSenha codificador, RegistroDeAtividades registro) {
+        return new Autenticacao(p.usuarios(), codificador, registro);
     }
 
     @Bean
-    CadastroDeItens cadastroDeItens(PersistenciaJdbc p, TransactionRunner transacao) {
-        return new CadastroDeItens(p.itens(), transacao);
+    CadastroDeItens cadastroDeItens(PersistenciaJdbc p, TransactionRunner transacao, RegistroDeAtividades registro) {
+        return new CadastroDeItens(p.itens(), transacao, registro);
     }
 
     @Bean
-    CadastroDeFornecedores cadastroDeFornecedores(PersistenciaJdbc p, TransactionRunner transacao) {
-        return new CadastroDeFornecedores(p.fornecedores(), p.itens(), p.catalogo(), transacao);
+    CadastroDeFornecedores cadastroDeFornecedores(PersistenciaJdbc p, TransactionRunner transacao,
+                                                  RegistroDeAtividades registro) {
+        return new CadastroDeFornecedores(p.fornecedores(), p.itens(), p.catalogo(), transacao, registro);
     }
 
     @Bean
-    CadastroDeFuncionarios cadastroDeFuncionarios(PersistenciaJdbc p, TransactionRunner transacao) {
-        return new CadastroDeFuncionarios(p.funcionarios(), transacao);
+    CadastroDeFuncionarios cadastroDeFuncionarios(PersistenciaJdbc p, TransactionRunner transacao,
+                                                  RegistroDeAtividades registro) {
+        return new CadastroDeFuncionarios(p.funcionarios(), transacao, registro);
     }
 
     @Bean
-    ContagemDeEstoque contagemDeEstoque(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio) {
-        return new ContagemDeEstoque(p.contagens(), p.itens(), p.estabelecimentos(), transacao, relogio);
+    ContagemDeEstoque contagemDeEstoque(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio,
+                                        RegistroDeAtividades registro) {
+        return new ContagemDeEstoque(p.contagens(), p.itens(), p.estabelecimentos(), transacao, relogio, registro);
     }
 
     @Bean
     ListasDeContagem listasDeContagem(PersistenciaJdbc p, GeradorDeToken tokens, EnderecosPublicos enderecos,
-                                      TransactionRunner transacao, MensagemWhatsapp mensagens) {
+                                      TransactionRunner transacao, MensagemWhatsapp mensagens,
+                                      RegistroDeAtividades registro) {
         return new ListasDeContagem(p.contagens(), p.itens(), p.funcionarios(), tokens, enderecos, transacao,
-                mensagens);
+                mensagens, registro);
     }
 
     @Bean
-    PaginaDeContagem paginaDeContagem(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio) {
+    PaginaDeContagem paginaDeContagem(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio,
+                                      RegistroDeAtividades registro) {
         return new PaginaDeContagem(p.contagens(), p.itens(), p.funcionarios(), p.estabelecimentos(), transacao,
-                relogio);
+                relogio, registro);
     }
 
     @Bean
     RodadaDeCotacao rodadaDeCotacao(PersistenciaJdbc p, GeradorDeToken tokens, EnderecosPublicos enderecos,
-                                    TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens) {
+                                    TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens,
+                                    RegistroDeAtividades registro) {
         return new RodadaDeCotacao(p.contagens(), p.itens(), p.fornecedores(), p.catalogo(), p.cotacoes(),
-                p.estabelecimentos(), tokens, enderecos, transacao, relogio, mensagens);
+                p.estabelecimentos(), tokens, enderecos, transacao, relogio, mensagens, registro);
     }
 
     @Bean
-    PaginaDeCotacao paginaDeCotacao(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio) {
+    PaginaDeCotacao paginaDeCotacao(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio,
+                                    RegistroDeAtividades registro) {
         return new PaginaDeCotacao(p.cotacoes(), p.itens(), p.fornecedores(), p.estabelecimentos(), transacao,
-                relogio);
+                relogio, registro);
     }
 
     @Bean
-    PainelDeComparacao painelDeComparacao(PersistenciaJdbc p, TransactionRunner transacao) {
-        return new PainelDeComparacao(p.cotacoes(), p.itens(), p.fornecedores(), p.historico(), transacao);
+    PainelDeComparacao painelDeComparacao(PersistenciaJdbc p, TransactionRunner transacao,
+                                          RegistroDeAtividades registro) {
+        return new PainelDeComparacao(p.cotacoes(), p.itens(), p.fornecedores(), p.historico(), transacao,
+                registro);
     }
 
     @Bean
     FechamentoDePedidos fechamentoDePedidos(PersistenciaJdbc p, PainelDeComparacao painel,
-                                            TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens) {
+                                            TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens,
+                                            RegistroDeAtividades registro) {
         return new FechamentoDePedidos(p.cotacoes(), p.pedidos(), p.itens(), p.fornecedores(), p.historico(),
-                p.estabelecimentos(), painel, transacao, relogio, mensagens);
+                p.estabelecimentos(), painel, transacao, relogio, mensagens, registro);
     }
 
     @Bean

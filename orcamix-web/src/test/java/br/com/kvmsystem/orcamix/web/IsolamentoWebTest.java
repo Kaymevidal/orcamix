@@ -53,11 +53,13 @@ class IsolamentoWebTest extends IntegracaoWeb {
     void cadastrosDoJoao() {
         joao = novaConta("Restaurante do João", "João");
         ana = novaConta("Bistrô da Ana", "Ana");
-        itemDoJoao = itens.cadastrar(joao.restaurante(), "Farinha secreta do João", Unidade.KG, null, null,
-                new BigDecimal("5"));
-        fornecedorDoJoao = fornecedores.cadastrar(joao.restaurante(), "Moinho do João", "(15) 3222-1100", null, null);
-        funcionarioDoJoao = funcionarios.cadastrar(joao.restaurante(), "Funcionário do João", "(15) 98888-7777");
-        contagemDoJoao = contagem.abrir(joao.restaurante(), "João");
+        itemDoJoao = emNomeDe(joao, () -> itens.cadastrar(joao.restaurante(), "Farinha secreta do João", Unidade.KG,
+                null, null, new BigDecimal("5")));
+        fornecedorDoJoao = emNomeDe(joao, () -> fornecedores.cadastrar(joao.restaurante(), "Moinho do João",
+                "(15) 3222-1100", null, null));
+        funcionarioDoJoao = emNomeDe(joao, () -> funcionarios.cadastrar(joao.restaurante(), "Funcionário do João",
+                "(15) 98888-7777"));
+        contagemDoJoao = emNomeDe(joao, () -> contagem.abrir(joao.restaurante(), "João"));
     }
 
     private String corpo(MvcResult resultado) throws Exception {
@@ -128,6 +130,23 @@ class IsolamentoWebTest extends IntegracaoWeb {
     }
 
     @Test
+    void paginaPorLinkNaoLevaOMenuDeQuemEstiverLogadoNoNavegador() throws Exception {
+        listaParaAFuncionario();
+        String token = persistencia.contagens().findAberta(joao.restaurante()).orElseThrow()
+                .listas().getFirst().token();
+
+        String comAnaLogada = corpo(web.perform(get("/l/{t}", token).with(como(ana)))
+                .andExpect(status().isOk()).andReturn());
+        String comJoaoLogado = corpo(web.perform(get("/l/{t}", token).with(como(joao)))
+                .andExpect(status().isOk()).andReturn());
+
+        for (String pagina : List.of(comAnaLogada, comJoaoLogado)) {
+            assertThat(pagina).contains("Restaurante do João", "Farinha secreta do João")
+                    .doesNotContain("Menu do sistema", "href=\"/historico\"", "href=\"/semana\"", "Bistrô da Ana");
+        }
+    }
+
+    @Test
     void linkInventadoEInvalidoSemDizerNada() throws Exception {
         String contagemInvalida = corpo(web.perform(get("/l/{t}", "token-que-nao-existe"))
                 .andExpect(status().isNotFound()).andReturn());
@@ -144,6 +163,7 @@ class IsolamentoWebTest extends IntegracaoWeb {
 
     /** Cria a lista pelo caso de uso: o foco deste teste é a página aberta por link. */
     private void listaParaAFuncionario() {
-        listas.enviarLista(joao.restaurante(), contagemDoJoao, funcionarioDoJoao, List.of(itemDoJoao));
+        emNomeDe(joao, () -> listas.enviarLista(joao.restaurante(), contagemDoJoao, funcionarioDoJoao,
+                List.of(itemDoJoao)));
     }
 }

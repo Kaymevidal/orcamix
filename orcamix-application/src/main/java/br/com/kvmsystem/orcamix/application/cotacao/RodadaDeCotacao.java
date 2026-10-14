@@ -1,5 +1,7 @@
 package br.com.kvmsystem.orcamix.application.cotacao;
 
+import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
@@ -12,6 +14,7 @@ import br.com.kvmsystem.orcamix.application.port.GeradorDeToken;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
 import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
@@ -57,12 +60,13 @@ public final class RodadaDeCotacao {
     private final TransactionRunner transacao;
     private final Clock relogio;
     private final MensagemWhatsapp mensagens;
+    private final RegistroDeAtividades registro;
 
     public RodadaDeCotacao(ContagemRepository contagens, ItemRepository itens, FornecedorRepository fornecedores,
                            FornecedorItemRepository catalogo, CotacaoRepository cotacoes,
                            EstabelecimentoRepository estabelecimentos, GeradorDeToken tokens,
                            EnderecosPublicos enderecos, TransactionRunner transacao, Clock relogio,
-                           MensagemWhatsapp mensagens) {
+                           MensagemWhatsapp mensagens, RegistroDeAtividades registro) {
         this.contagens = contagens;
         this.itens = itens;
         this.fornecedores = fornecedores;
@@ -74,6 +78,7 @@ public final class RodadaDeCotacao {
         this.transacao = transacao;
         this.relogio = relogio;
         this.mensagens = mensagens;
+        this.registro = registro;
     }
 
     /** Monta a rodada a partir de uma contagem fechada. Fica em rascunho até {@link #enviar}. */
@@ -101,6 +106,10 @@ public final class RodadaDeCotacao {
             Cotacao cotacao = montagem.cotacao().orElseThrow(() -> new ErroDeAplicacao(Erro.ITENS_SEM_FORNECEDOR,
                     montagem.itensSemFornecedor().stream().map(Item::descricao).collect(Collectors.joining(", "))));
             cotacoes.save(estabelecimento, cotacao);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.COTACAO_PREPARADA,
+                    Detalhe.contagem(cotacao.itens().size(), "item", "itens") + " para "
+                            + Detalhe.contagem(cotacao.fornecedores().size(), "fornecedor", "fornecedores")
+                            + ", prazo " + Detalhe.dataEHora(prazoLimite, carregarRestaurante(estabelecimento).fuso()));
 
             return new RodadaPreparada(cotacao.id(), cotacao.fornecedores().size(), cotacao.itens().size(),
                     necessidade.semContagem(), montagem.itensSemFornecedor());
@@ -140,6 +149,8 @@ public final class RodadaDeCotacao {
                     .collect(Collectors.toMap(CotacaoFornecedor::fornecedor, parte -> tokens.novo()));
             cotacao.registrarEnvio(tokensPorFornecedor);
             cotacoes.save(estabelecimento, cotacao);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.COTACAO_ENVIADA, "Links gerados para "
+                    + Detalhe.contagem(tokensPorFornecedor.size(), "fornecedor", "fornecedores"));
             return convites(estabelecimento, cotacao);
         });
     }
@@ -153,9 +164,13 @@ public final class RodadaDeCotacao {
         return convites(estabelecimento, cotacao);
     }
 
-    private List<ConviteDeCotacao> convites(EstabelecimentoId estabelecimento, Cotacao cotacao) {
-        Estabelecimento restaurante = estabelecimentos.findById(estabelecimento).orElseThrow(() ->
+    private Estabelecimento carregarRestaurante(EstabelecimentoId estabelecimento) {
+        return estabelecimentos.findById(estabelecimento).orElseThrow(() ->
                 new ErroDeAplicacao(Erro.ESTABELECIMENTO_NAO_ENCONTRADO, "estabelecimento " + estabelecimento));
+    }
+
+    private List<ConviteDeCotacao> convites(EstabelecimentoId estabelecimento, Cotacao cotacao) {
+        Estabelecimento restaurante = carregarRestaurante(estabelecimento);
         Map<FornecedorId, Fornecedor> fornecedoresPorId = fornecedores.findAll(estabelecimento).stream()
                 .collect(Collectors.toMap(Fornecedor::id, Function.identity()));
         return cotacao.fornecedores().stream()

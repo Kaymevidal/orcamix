@@ -1,5 +1,7 @@
 package br.com.kvmsystem.orcamix.application.contagem;
 
+import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
@@ -9,6 +11,7 @@ import br.com.kvmsystem.orcamix.application.port.GeradorDeToken;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
 import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagem;
@@ -42,10 +45,11 @@ public final class ListasDeContagem {
     private final EnderecosPublicos enderecos;
     private final TransactionRunner transacao;
     private final MensagemWhatsapp mensagens;
+    private final RegistroDeAtividades registro;
 
     public ListasDeContagem(ContagemRepository contagens, ItemRepository itens, FuncionarioRepository funcionarios,
                             GeradorDeToken tokens, EnderecosPublicos enderecos, TransactionRunner transacao,
-                            MensagemWhatsapp mensagens) {
+                            MensagemWhatsapp mensagens, RegistroDeAtividades registro) {
         this.contagens = contagens;
         this.itens = itens;
         this.funcionarios = funcionarios;
@@ -53,6 +57,7 @@ public final class ListasDeContagem {
         this.enderecos = enderecos;
         this.transacao = transacao;
         this.mensagens = mensagens;
+        this.registro = registro;
     }
 
     /**
@@ -90,6 +95,8 @@ public final class ListasDeContagem {
             }
             ListaDeContagem lista = contagem.enviarLista(funcionarioId, selecionados, tokens.novo());
             contagens.save(estabelecimento, contagem);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.LISTA_CRIADA, "Lista de " + funcionario.nome()
+                    + " com " + Detalhe.contagem(selecionados.size(), "item", "itens"));
             return paraRevisar(lista, funcionario, itensPorId);
         });
     }
@@ -110,8 +117,13 @@ public final class ListasDeContagem {
         transacao.runInTransaction(() -> {
             Contagem contagem = carregarAberta(estabelecimento, contagemId);
             exigirRecebida(contagem, listaId);
+            ListaDeContagem lista = contagem.lista(listaId).orElseThrow();
             contagem.aceitarLista(listaId);
             contagens.save(estabelecimento, contagem);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.LISTA_ACEITA, "Lista de "
+                    + nomeDo(estabelecimento, lista.funcionario()) + ": "
+                    + Detalhe.contagem(lista.quantidadesInformadas().size(), "quantidade entrou",
+                    "quantidades entraram") + " na contagem");
         });
     }
 
@@ -127,6 +139,8 @@ public final class ListasDeContagem {
             ListaDeContagem lista = contagem.pedirRecontagem(listaId, tokens.novo());
             contagens.save(estabelecimento, contagem);
             Funcionario funcionario = funcionarios.findById(estabelecimento, lista.funcionario()).orElseThrow();
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.RECONTAGEM_PEDIDA, "Lista de " + funcionario.nome()
+                    + ": o link anterior foi encerrado e um novo foi gerado");
             return paraRevisar(lista, funcionario, itensPorId(estabelecimento));
         });
     }
@@ -151,6 +165,10 @@ public final class ListasDeContagem {
         String texto = mensagens.conviteContagem(funcionario, link, lista.itens().size());
         return new ListaParaRevisar(lista.id(), funcionario.nome(), lista.status(), lista.recebidaEm(), linhas,
                 MensagemWhatsapp.link(funcionario.telefoneWhatsapp(), texto));
+    }
+
+    private String nomeDo(EstabelecimentoId estabelecimento, FuncionarioId funcionario) {
+        return funcionarios.findById(estabelecimento, funcionario).map(Funcionario::nome).orElse("funcionário");
     }
 
     private Map<ItemId, Item> itensPorId(EstabelecimentoId estabelecimento) {

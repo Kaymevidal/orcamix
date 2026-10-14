@@ -5,8 +5,11 @@
 <body>
 <main class="conteudo estreito">
     <div class="cabecalho-pagina">
-        <h1>Editar item</h1>
-        <p><a th:href="@{/itens}">← Voltar para os itens</a></p>
+        <div>
+            <a class="voltar" th:href="@{/itens}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Itens</a>
+            <h1 th:text="${item.descricao}">Editar item</h1>
+            <p>As alterações ficam registradas no histórico.</p>
+        </div>
     </div>
     <div class="cartao">
         <form th:action="@{/itens/{id}(id=${item.id.valor})}" method="post">
@@ -16,26 +19,31 @@
                        th:value="${item.descricao}">
             </div>
             <div class="campo">
-                <label>Unidade</label>
+                <span class="rotulo-campo">Unidade</span>
                 <div th:text="${item.unidade.descricao} + ' (' + ${item.unidade.sigla} + ')'">quilo (kg)</div>
                 <div class="ajuda">A unidade não muda depois do cadastro: trocar bagunçaria os preços antigos.
                     Se precisar de outra unidade, desative este item e cadastre um novo.</div>
             </div>
-            <div class="campo">
-                <label for="localEstoque">Onde fica</label>
-                <input id="localEstoque" name="localEstoque" type="text" maxlength="60"
-                       th:value="${item.localEstoque}">
-            </div>
-            <div class="campo">
-                <label for="categoria">Categoria</label>
-                <input id="categoria" name="categoria" type="text" maxlength="60" th:value="${item.categoria}">
+            <div class="campos-em-linha">
+                <div class="campo">
+                    <label for="localEstoque">Onde fica</label>
+                    <input id="localEstoque" name="localEstoque" type="text" maxlength="60"
+                           th:value="${item.localEstoque}">
+                </div>
+                <div class="campo">
+                    <label for="categoria">Categoria</label>
+                    <input id="categoria" name="categoria" type="text" maxlength="60" th:value="${item.categoria}">
+                </div>
             </div>
             <div class="campo">
                 <label for="consumoSemanal">Consumo por semana</label>
-                <input id="consumoSemanal" name="consumoSemanal" type="text" inputmode="decimal"
-                       th:value="${@fmt.campo(item.consumoSemanal)}">
+                <input id="consumoSemanal" name="consumoSemanal" type="text" inputmode="decimal" maxlength="15"
+                       class="campo-curto" th:value="${@fmt.campo(item.consumoSemanal)}">
             </div>
-            <button type="submit">Salvar</button>
+            <div class="rodape-formulario">
+                <button type="submit">Salvar</button>
+                <a class="botao secundario" th:href="@{/itens}">Cancelar</a>
+            </div>
         </form>
     </div>
 </main>

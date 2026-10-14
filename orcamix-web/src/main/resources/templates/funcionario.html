@@ -5,8 +5,11 @@
 <body>
 <main class="conteudo estreito">
     <div class="cabecalho-pagina">
-        <h1>Editar funcionário</h1>
-        <p><a th:href="@{/funcionarios}">← Voltar para os funcionários</a></p>
+        <div>
+            <a class="voltar" th:href="@{/funcionarios}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Funcionários</a>
+            <h1 th:text="${funcionario.nome}">Editar funcionário</h1>
+            <p>As alterações ficam registradas no histórico (o telefone, só como "alterado").</p>
+        </div>
     </div>
     <div class="cartao">
         <form th:action="@{/funcionarios/{id}(id=${funcionario.id.valor})}" method="post">
@@ -16,10 +19,13 @@
             </div>
             <div class="campo">
                 <label for="telefone">WhatsApp</label>
-                <input id="telefone" name="telefone" type="text" inputmode="tel" required
-                       th:value="${@fmt.telefone(funcionario.telefoneWhatsapp)}">
+                <input id="telefone" name="telefone" type="text" inputmode="tel" autocomplete="off" required
+                       maxlength="25" th:value="${@fmt.telefone(funcionario.telefoneWhatsapp)}">
             </div>
-            <button type="submit">Salvar</button>
+            <div class="rodape-formulario">
+                <button type="submit">Salvar</button>
+                <a class="botao secundario" th:href="@{/funcionarios}">Cancelar</a>
+            </div>
         </form>
     </div>
 </main>

@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -38,6 +39,8 @@ class SegurancaConfig {
             "connect-src 'self' https://challenges.cloudflare.com",
             "style-src 'self'",
             "img-src 'self' data:",
+            "font-src 'self'",
+            "object-src 'none'",
             "form-action 'self'",
             "base-uri 'self'",
             "frame-ancestors 'none'");
@@ -104,7 +107,14 @@ class SegurancaConfig {
                         // o token vai na URL do link: nunca sai do site pelo Referer
                         .referrerPolicy(referrer -> referrer
                                 .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN))
-                        .frameOptions(frame -> frame.deny()))
+                        .frameOptions(frame -> frame.deny())
+                        // nenhuma tela usa câmera, microfone, localização ou pagamento pelo navegador
+                        .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy",
+                                "camera=(), microphone=(), geolocation=(), payment=(), usb=()"))
+                        // a janela do wa.me aberta por um link não alcança esta página
+                        .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin"))
+                        // nem as telas do restaurante nem as páginas com token aparecem em buscador
+                        .addHeaderWriter(new StaticHeadersWriter("X-Robots-Tag", "noindex, nofollow")))
                 .addFilterBefore(filtroDeLinks, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(filtroDeLogin, UsernamePasswordAuthenticationFilter.class);
         return http.build();

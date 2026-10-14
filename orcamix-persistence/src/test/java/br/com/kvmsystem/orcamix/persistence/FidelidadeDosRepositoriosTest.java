@@ -1,6 +1,10 @@
 package br.com.kvmsystem.orcamix.persistence;
 
 import br.com.kvmsystem.orcamix.application.teste.Cenario;
+import br.com.kvmsystem.orcamix.domain.auditoria.Atividade;
+import br.com.kvmsystem.orcamix.domain.auditoria.AtividadeId;
+import br.com.kvmsystem.orcamix.domain.auditoria.Autor;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.comparacao.OrigemPreco;
 import br.com.kvmsystem.orcamix.domain.comparacao.SituacaoOferta;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
@@ -16,6 +20,7 @@ import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoItem;
 import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
+import br.com.kvmsystem.orcamix.domain.item.Unidade;
 import br.com.kvmsystem.orcamix.domain.historico.HistoricoPreco;
 import br.com.kvmsystem.orcamix.domain.pedido.Pedido;
 import br.com.kvmsystem.orcamix.domain.pedido.PedidoId;
@@ -23,14 +28,17 @@ import br.com.kvmsystem.orcamix.domain.pedido.PedidoItem;
 import br.com.kvmsystem.orcamix.domain.pedido.StatusPedido;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static br.com.kvmsystem.orcamix.application.teste.Cenario.dec;
 import static br.com.kvmsystem.orcamix.application.teste.Cenario.naoTem;
 import static br.com.kvmsystem.orcamix.application.teste.Cenario.preco;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
 /**
@@ -190,5 +198,51 @@ class FidelidadeDosRepositoriosTest {
         assertThat(c.banco.historico.findUltimoPreco(r, c.tomate, c.hortifruti)).contains(dec("52.00"));
         assertThat(c.banco.historico.findUltimoPreco(r, c.tomate, c.atacado)).isEmpty();
         assertThat(c.banco.historico.findUltimoPreco(c.outroRestaurante(), c.tomate, c.hortifruti)).isEmpty();
+    }
+
+    @Test
+    void atividadeVoltaCampoACampoComAcentoEInstanteExato() {
+        Instant quando = Instant.parse("2026-10-12T11:30:15.123456Z");
+        Atividade gravada = new Atividade(AtividadeId.novo(), quando, Autor.fornecedor(c.atacado, "Atacado Bom Preço"),
+                TipoDeAtividade.COTACAO_RESPONDIDA, "Feijão: 7,35 → 7,50 — “ok” 😀");
+        c.banco.atividades.add(r, gravada);
+
+        assertThat(c.banco.atividades.findRecentes(r, Set.of(TipoDeAtividade.COTACAO_RESPONDIDA), 10, 0))
+                .containsExactly(gravada);
+        assertThat(c.banco.atividades.findRecentes(r, Set.of(TipoDeAtividade.ENTRADA), 10, 0)).isEmpty();
+        assertThat(c.banco.atividades.findRecentes(c.outroRestaurante(), Set.of(), 10, 0)).isEmpty();
+    }
+
+    @Test
+    void atividadeEMudancaSaoGravadasJuntasOuNenhuma() {
+        int antes = c.atividadesEmOrdem(r).size();
+        assertThatThrownBy(() -> c.banco.transacao.runInTransaction(() -> {
+            c.registro.peloUsuario(r, TipoDeAtividade.ITEM_DESATIVADO, "Sal");
+            throw new IllegalStateException("falha depois de registrar");
+        })).hasMessage("falha depois de registrar");
+        assertThat(c.atividadesEmOrdem(r)).hasSize(antes);
+
+        // sem ninguém logado no restaurante não há autor: o cadastro inteiro é desfeito
+        EstabelecimentoId semSessao = c.contas.criarConta("Sem sessão", Cenario.FUSO, "Zé", "ze@teste.com.br",
+                "senha-do-ze");
+        assertThatThrownBy(() -> c.cadastroDeItens.cadastrar(semSessao, "Café", Unidade.KG, null, null, dec("1")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(c.banco.itens.findAll(semSessao)).isEmpty();
+        assertThat(c.atividadesEmOrdem(semSessao)).isEmpty();
+    }
+
+    @Test
+    void trilhaOrdenaPeloInstanteMesmoGravadaForaDeOrdem() {
+        Instant segunda = Instant.parse("2026-10-12T12:00:00Z");
+        Autor joao = c.sessao.autorNo(r);
+        c.banco.atividades.add(r, new Atividade(AtividadeId.novo(), segunda, joao, TipoDeAtividade.ENTRADA, "b"));
+        c.banco.atividades.add(r, new Atividade(AtividadeId.novo(), segunda.minusSeconds(60), joao,
+                TipoDeAtividade.ENTRADA, "a"));
+        c.banco.atividades.add(r, new Atividade(AtividadeId.novo(), segunda, joao, TipoDeAtividade.ENTRADA, "c"));
+
+        assertThat(c.banco.atividades.findRecentes(r, Set.of(TipoDeAtividade.ENTRADA), 10, 0))
+                .extracting(Atividade::detalhe).containsExactly("c", "b", "a");
+        assertThat(c.banco.atividades.findRecentes(r, Set.of(TipoDeAtividade.ENTRADA), 1, 1))
+                .extracting(Atividade::detalhe).containsExactly("b");
     }
 }

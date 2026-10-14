@@ -9,6 +9,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -19,6 +21,7 @@ import java.text.Normalizer;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * A aplicação inteira de pé — Spring, segurança, telas, casos de uso e
@@ -57,7 +60,25 @@ abstract class IntegracaoWeb {
         String email = semAcentos.toLowerCase().replace(' ', '.') + "." + UUID.randomUUID() + "@teste.com.br";
         EstabelecimentoId id = contas.criarConta(restaurante, ZoneId.of("America/Sao_Paulo"), nome, email,
                 "senha-de-teste-123");
-        return new UsuarioDaSessao(UUID.randomUUID(), id.valor(), nome);
+        UUID usuario = persistencia.usuarios().findByEmail(email).orElseThrow().id().valor();
+        return new UsuarioDaSessao(usuario, id.valor(), nome);
+    }
+
+    /**
+     * Chama um caso de uso direto, fora de uma requisição, com este usuário logado — como a
+     * tela faria. Sem isso a ação falha: toda mudança do restaurante tem autor na trilha.
+     */
+    protected static <T> T emNomeDe(UsuarioDaSessao usuario, Supplier<T> acao) {
+        SecurityContext anterior = SecurityContextHolder.getContext();
+        SecurityContext contexto = SecurityContextHolder.createEmptyContext();
+        contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(usuario, null,
+                List.of(new SimpleGrantedAuthority("ROLE_RESTAURANTE"))));
+        SecurityContextHolder.setContext(contexto);
+        try {
+            return acao.get();
+        } finally {
+            SecurityContextHolder.setContext(anterior);
+        }
     }
 
     /** A requisição sai como se este usuário já tivesse entrado. */

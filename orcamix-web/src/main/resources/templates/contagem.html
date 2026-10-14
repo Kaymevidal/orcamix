@@ -5,10 +5,14 @@
 <body>
 <main class="conteudo">
     <div class="cabecalho-pagina">
-        <h1>Contagem do estoque</h1>
+        <div>
+            <h1>Contagem do estoque</h1>
+            <p>Lance o que há no estoque, direto aqui ou pelas listas dos funcionários. Item sem contagem fica
+                fora da cotação.</p>
+        </div>
     </div>
 
-    <div class="cartao" th:if="${contagem == null}">
+    <div class="cartao cartao-destaque" th:if="${contagem == null}">
         <h2>Nenhuma contagem aberta</h2>
         <p>Abra a contagem para lançar o que há no estoque, direto ou pelas listas dos funcionários.</p>
         <form th:action="@{/contagem/abrir}" method="post">
@@ -17,28 +21,49 @@
     </div>
 
     <th:block th:if="${contagem != null}">
-        <div class="cartao cartao-destaque">
-            <p class="suave pequeno" th:text="'Aberta em ' + ${@fmt.data(contagem.data)}">Aberta em hoje</p>
-            <p>
-                <strong th:text="${itensContados} + ' de ' + ${totalDeItens} + ' itens contados'">3 de 10</strong>
-                <span class="suave"> — item sem contagem fica fora da cotação.</span>
-            </p>
-            <div class="acoes">
-                <a class="botao secundario" th:href="@{/contagem/{id}/necessidade(id=${contagem.id.valor})}">
-                    Ver o que falta comprar</a>
-                <form th:action="@{/contagem/{id}/fechar(id=${contagem.id.valor})}" method="post">
-                    <button type="submit" th:disabled="${listasAguardando > 0}">Fechar contagem</button>
-                </form>
+        <div class="indicadores">
+            <div class="indicador">
+                <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('semana')}"></svg>Aberta em</span>
+                <span class="valor texto" th:text="${@fmt.data(contagem.data)}">14/10/2026</span>
             </div>
-            <p class="ajuda" th:if="${listasAguardando > 0}">
-                Há lista(s) esperando sua revisão. Aceite ou peça recontagem antes de fechar.</p>
+            <div class="indicador">
+                <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('contagem')}"></svg>Itens contados</span>
+                <span class="valor" th:text="${itensContados} + ' de ' + ${totalDeItens}">3 de 10</span>
+            </div>
+            <div class="indicador">
+                <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('funcionarios')}"></svg>Listas</span>
+                <span class="valor" th:text="${listas.size()}">0</span>
+            </div>
+            <div class="indicador">
+                <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('atencao')}"></svg>Esperando revisão</span>
+                <span class="valor" th:text="${listasAguardando}">0</span>
+            </div>
         </div>
 
-        <div class="cartao" th:unless="${listas.isEmpty()}">
-            <h2>Listas dos funcionários</h2>
+        <div class="cartao cartao-destaque">
+            <div class="cartao-titulo">
+                <h2>Fechar a contagem</h2>
+                <div class="acoes">
+                    <a class="botao secundario" th:href="@{/contagem/{id}/necessidade(id=${contagem.id.valor})}">
+                        Ver o que falta comprar</a>
+                    <form th:action="@{/contagem/{id}/fechar(id=${contagem.id.valor})}" method="post"
+                          data-confirmar="Fechar a contagem? Depois de fechada, as quantidades não mudam mais e os itens sem contagem ficam fora da cotação.">
+                        <button type="submit" th:disabled="${listasAguardando > 0}">Fechar contagem</button>
+                    </form>
+                </div>
+            </div>
+            <p class="suave" th:text="${itensContados} + ' de ' + ${totalDeItens} + ' itens contados. Ao fechar, o sistema calcula o que falta comprar.'">
+                3 de 10 itens contados.</p>
+            <p class="aviso atencao" th:if="${listasAguardando > 0}">
+                <svg th:replace="~{icones :: icone('atencao')}"></svg>
+                <span>Há lista(s) esperando sua revisão. Aceite ou peça recontagem antes de fechar.</span></p>
+        </div>
+
+        <section class="cartao" th:unless="${listas.isEmpty()}" aria-labelledby="titulo-listas">
+            <h2 id="titulo-listas">Listas dos funcionários</h2>
             <div class="grade duas">
                 <div class="cartao" th:each="lista : ${listas}">
-                    <div class="acoes">
+                    <div class="cartao-titulo">
                         <h3 th:text="${lista.nomeFuncionario}">Maria</h3>
                         <span class="selo cinza" th:if="${lista.status.name() == 'ENVIADA'}">Aguardando contagem</span>
                         <span class="selo atencao" th:if="${lista.status.name() == 'RECEBIDA'}">Recebida: revise</span>
@@ -58,7 +83,8 @@
                     </table>
                     <div class="acoes" th:if="${lista.status.name() == 'ENVIADA'}">
                         <a class="botao whatsapp pequeno" th:href="${lista.linkWhatsapp}" target="_blank"
-                           rel="noopener noreferrer">Enviar no WhatsApp</a>
+                           rel="noopener noreferrer">
+                            <svg th:replace="~{icones :: icone('whatsapp')}"></svg>Enviar no WhatsApp</a>
                     </div>
                     <div class="acoes" th:if="${lista.status.name() == 'RECEBIDA'}">
                         <form th:action="@{/contagem/{c}/listas/{l}/aceitar(c=${contagem.id.valor}, l=${lista.lista.valor})}"
@@ -66,59 +92,63 @@
                             <button class="pequeno" type="submit">Aceitar</button>
                         </form>
                         <form th:action="@{/contagem/{c}/listas/{l}/recontagem(c=${contagem.id.valor}, l=${lista.lista.valor})}"
-                              method="post">
+                              method="post"
+                              data-confirmar="Pedir recontagem? O que foi enviado é descartado e o funcionário recebe um link novo (o antigo deixa de valer).">
                             <button class="secundario pequeno" type="submit">Pedir recontagem</button>
                         </form>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <div class="cartao" th:unless="${funcionarios.isEmpty() or itensLivres.isEmpty()}">
-            <h2>Mandar uma lista para um funcionário</h2>
+        <section class="cartao" th:unless="${funcionarios.isEmpty() or itensLivres.isEmpty()}"
+                 aria-labelledby="titulo-nova-lista">
+            <h2 id="titulo-nova-lista">Mandar uma lista para um funcionário</h2>
             <p class="suave">Escolha quem vai contar e quais itens. Cada item vai para uma pessoa só.
                 Depois toque em "Enviar no WhatsApp" — o funcionário abre o link no celular, conta e envia uma vez.</p>
             <form th:action="@{/contagem/{id}/listas(id=${contagem.id.valor})}" method="post">
-                <div class="campo">
+                <div class="campo campo-curto-largo">
                     <label for="funcionario">Funcionário</label>
                     <select id="funcionario" name="funcionario" required>
                         <option th:each="funcionario : ${funcionarios}" th:value="${funcionario.id.valor}"
                                 th:text="${funcionario.nome}">Maria</option>
                     </select>
                 </div>
-                <fieldset class="campo">
+                <fieldset>
                     <legend><strong>Itens da lista</strong></legend>
-                    <label class="marcar" th:each="item : ${itensLivres}">
-                        <input type="checkbox" name="itens" th:value="${item.id.valor}">
-                        <span th:text="${item.descricao} + ' (' + ${item.unidade.sigla} + ')'
-                                       + (${item.localEstoque != null} ? ' — ' + ${item.localEstoque} : '')">Arroz</span>
-                    </label>
+                    <div class="lista-de-marcar">
+                        <label class="marcar" th:each="item : ${itensLivres}">
+                            <input type="checkbox" name="itens" th:value="${item.id.valor}">
+                            <span th:text="${item.descricao} + ' (' + ${item.unidade.sigla} + ')'
+                                           + (${item.localEstoque != null} ? ' — ' + ${item.localEstoque} : '')">Arroz</span>
+                        </label>
+                    </div>
                 </fieldset>
                 <button type="submit">Criar a lista</button>
             </form>
-        </div>
-        <div class="cartao" th:if="${funcionarios.isEmpty()}">
-            <p class="suave">Para mandar listas pelo WhatsApp, cadastre os
-                <a th:href="@{/funcionarios}">funcionários</a>.</p>
+        </section>
+        <div class="aviso info" th:if="${funcionarios.isEmpty()}">
+            <svg th:replace="~{icones :: icone('funcionarios')}"></svg>
+            <div>Para mandar listas pelo WhatsApp, cadastre os <a th:href="@{/funcionarios}">funcionários</a>.</div>
         </div>
 
-        <div class="cartao">
-            <h2>Itens</h2>
-            <p class="vazio" th:if="${grupos.isEmpty()}">Nenhum item cadastrado. Cadastre na aba Itens.</p>
+        <section class="cartao" aria-labelledby="titulo-itens">
+            <h2 id="titulo-itens">Itens</h2>
+            <p class="vazio" th:if="${grupos.isEmpty()}">Nenhum item cadastrado. Cadastre em Itens.</p>
             <div class="rolagem" th:unless="${grupos.isEmpty()}">
                 <table>
                     <thead>
-                    <tr><th>Item</th><th>Un.</th><th>Quantidade contada</th></tr>
+                    <tr><th scope="col">Item</th><th scope="col">Un.</th><th scope="col">Quantidade contada</th></tr>
                     </thead>
                     <tbody th:each="grupo : ${grupos}">
-                    <tr class="grupo"><th colspan="3" th:text="${grupo.local}">Despensa</th></tr>
+                    <tr class="grupo"><th colspan="3" scope="colgroup" th:text="${grupo.local}">Despensa</th></tr>
                     <th:block th:each="linha : ${grupo.linhas}">
                         <th:block th:replace="~{contagem-linha :: linha}"/>
                     </th:block>
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
     </th:block>
 </main>
 </body>

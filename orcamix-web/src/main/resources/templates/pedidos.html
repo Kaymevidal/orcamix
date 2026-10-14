@@ -5,45 +5,58 @@
 <body>
 <main class="conteudo">
     <div class="cabecalho-pagina">
-        <h1>Pedidos da semana</h1>
-        <p class="suave">Um pedido por fornecedor. Confira a mensagem, abra no WhatsApp e, depois de enviar,
-            marque como enviado — assim os preços entram no histórico para as próximas semanas.</p>
+        <div>
+            <h1>Pedidos da semana</h1>
+            <p>Um pedido por fornecedor. Confira a mensagem, abra no WhatsApp e, depois de enviar, marque como
+                enviado — assim os preços entram no histórico para as próximas semanas.</p>
+        </div>
     </div>
 
-    <div class="cartao cartao-destaque">
-        <div class="suave pequeno">Total de todos os pedidos</div>
-        <div class="total-grande" th:text="${@fmt.dinheiro(totalGeral)}">R$ 0,00</div>
+    <div class="indicadores">
+        <div class="indicador">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('pedidos')}"></svg>Total de todos os pedidos</span>
+            <span class="valor" th:text="${@fmt.dinheiro(totalGeral)}">R$ 0,00</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('fornecedores')}"></svg>Pedidos</span>
+            <span class="valor" th:text="${pedidos.size()}">0</span>
+        </div>
     </div>
+
+    <p class="vazio" th:if="${pedidos.isEmpty()}">Nenhum pedido ainda. Os pedidos aparecem aqui quando a
+        cotação é fechada.</p>
 
     <div class="grade duas">
-        <div class="cartao" th:each="pedido : ${pedidos}">
-            <div class="acoes">
+        <article class="cartao" th:each="pedido : ${pedidos}">
+            <div class="cartao-titulo">
                 <h2 th:text="${pedido.mensagem.nomeFornecedor}">Atacado</h2>
                 <span class="selo atencao" th:if="${pedido.status.name() == 'RASCUNHO'}">Para enviar</span>
                 <span class="selo sucesso" th:if="${pedido.status.name() == 'ENVIADO'}">Enviado</span>
                 <span class="selo cinza" th:if="${pedido.status.name() == 'RECEBIDO'}">Recebido</span>
             </div>
             <p>
-                <strong th:text="${@fmt.dinheiro(pedido.mensagem.total)}">R$ 230,00</strong>
+                <strong class="total-grande" th:text="${@fmt.dinheiro(pedido.mensagem.total)}">R$ 230,00</strong>
                 <span class="suave" th:text="'em ' + ${pedido.quantidadeDeItens} + ' item(ns)'">em 2 itens</span>
             </p>
-            <p class="aviso atencao" th:if="${pedido.mensagem.contemEstimativa}">
-                Algum item usa o último preço pago, não confirmado por este fornecedor nesta rodada.</p>
-            <p class="suave pequeno">A mensagem não leva preço:</p>
+            <div class="aviso atencao" th:if="${pedido.mensagem.contemEstimativa}">
+                <svg th:replace="~{icones :: icone('atencao')}"></svg>
+                <div>Algum item usa o último preço pago, não confirmado por este fornecedor nesta rodada.</div>
+            </div>
+            <p class="suave pequeno">Mensagem que vai para o fornecedor (sem preços):</p>
             <pre class="mensagem" th:text="${pedido.mensagem.texto}">Olá!</pre>
             <div class="acoes">
                 <a class="botao whatsapp" th:href="${pedido.mensagem.linkWhatsapp}" target="_blank"
-                   rel="noopener noreferrer">Abrir no WhatsApp</a>
+                   rel="noopener noreferrer"><svg th:replace="~{icones :: icone('whatsapp')}"></svg>Abrir no WhatsApp</a>
                 <form th:if="${pedido.rascunho}"
                       th:action="@{/pedidos/{id}/enviado(id=${pedido.mensagem.pedido.valor})}" method="post">
                     <button class="secundario" type="submit">Já enviei</button>
                 </form>
             </div>
-        </div>
+        </article>
     </div>
 
     <p>
-        <a class="botao secundario" th:href="@{/semana}">Voltar para a tela inicial</a>
+        <a class="botao secundario" th:href="@{/semana}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Voltar para a tela inicial</a>
     </p>
 </main>
 </body>

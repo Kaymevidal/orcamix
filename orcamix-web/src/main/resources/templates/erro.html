@@ -5,11 +5,13 @@
 <body>
 <main class="conteudo estreito">
     <div class="cartao">
+        <p class="cabecalho-link"><svg th:replace="~{icones :: icone('atencao')}"></svg><span>Não foi possível continuar</span></p>
         <h1 th:text="${erro != null} ? ${erro.mensagem} : 'Algo deu errado'">Algo deu errado</h1>
         <p th:if="${erro != null}" th:text="${erro.comoResolver}">Tente de novo.</p>
-        <p class="suave pequeno" th:if="${erro != null}" th:text="'Código ' + ${erro.codigo}">Código</p>
+        <p class="suave pequeno" th:if="${erro != null}"
+           th:text="'Código ' + ${erro.codigo} + ' — informe este código ao suporte, se precisar.'">Código</p>
         <p th:unless="${publica != null and publica}">
-            <a class="botao secundario" th:href="@{/semana}">Voltar para a tela inicial</a>
+            <a class="botao secundario" th:href="@{/semana}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Voltar para a tela inicial</a>
         </p>
     </div>
 </main>

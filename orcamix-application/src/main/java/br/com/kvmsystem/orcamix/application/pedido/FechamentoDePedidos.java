@@ -1,5 +1,7 @@
 package br.com.kvmsystem.orcamix.application.pedido;
 
+import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.cotacao.Painel;
 import br.com.kvmsystem.orcamix.application.cotacao.PainelDeComparacao;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
@@ -12,6 +14,7 @@ import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.PedidoRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
 import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
@@ -24,6 +27,7 @@ import br.com.kvmsystem.orcamix.domain.pedido.Pedido;
 import br.com.kvmsystem.orcamix.domain.pedido.PedidoId;
 import br.com.kvmsystem.orcamix.domain.pedido.StatusPedido;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -46,11 +50,13 @@ public final class FechamentoDePedidos {
     private final TransactionRunner transacao;
     private final Clock relogio;
     private final MensagemWhatsapp mensagens;
+    private final RegistroDeAtividades registro;
 
     public FechamentoDePedidos(CotacaoRepository cotacoes, PedidoRepository pedidos, ItemRepository itens,
                                FornecedorRepository fornecedores, HistoricoPrecoRepository historico,
                                EstabelecimentoRepository estabelecimentos, PainelDeComparacao painel,
-                               TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens) {
+                               TransactionRunner transacao, Clock relogio, MensagemWhatsapp mensagens,
+                               RegistroDeAtividades registro) {
         this.cotacoes = cotacoes;
         this.pedidos = pedidos;
         this.itens = itens;
@@ -61,6 +67,7 @@ public final class FechamentoDePedidos {
         this.transacao = transacao;
         this.relogio = relogio;
         this.mensagens = mensagens;
+        this.registro = registro;
     }
 
     /**
@@ -84,6 +91,10 @@ public final class FechamentoDePedidos {
             novos.forEach(pedido -> pedidos.save(estabelecimento, pedido));
             cotacao.fechar();
             cotacoes.save(estabelecimento, cotacao);
+            BigDecimal total = novos.stream().map(Pedido::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.PEDIDOS_GERADOS,
+                    Detalhe.contagem(novos.size(), "pedido", "pedidos") + ", total " + Detalhe.dinheiro(total)
+                            + "; a cotação foi encerrada e os links deixaram de aceitar resposta");
             return novos.stream().map(Pedido::id).toList();
         });
     }
@@ -118,6 +129,10 @@ public final class FechamentoDePedidos {
             pedido.marcarEnviado();
             pedidos.save(estabelecimento, pedido);
             pedido.precosPraticados().forEach(preco -> historico.save(estabelecimento, preco));
+            String fornecedor = fornecedores.findById(estabelecimento, pedido.fornecedor())
+                    .map(Fornecedor::nome).orElse("fornecedor");
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.PEDIDO_ENVIADO,
+                    "Pedido para " + fornecedor + ", " + Detalhe.dinheiro(pedido.total()));
         });
     }
 

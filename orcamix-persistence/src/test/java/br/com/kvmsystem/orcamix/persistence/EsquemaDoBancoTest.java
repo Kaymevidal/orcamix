@@ -20,6 +20,7 @@ import br.com.kvmsystem.orcamix.domain.usuario.Usuario;
 import br.com.kvmsystem.orcamix.persistence.teste.PostgresDeTeste;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -185,6 +186,58 @@ class EsquemaDoBancoTest {
                 .param("e", c.restaurante.valor())
                 .param("item", c.arroz.valor())
                 .param("fornecedor", c.atacado.valor())
+                .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @ParameterizedTest(name = "trilha recusa: {0}")
+    @ValueSource(strings = {
+            "update atividade set detalhe = 'reescrito'",
+            "update atividade set autor_nome = 'Outro' where tipo = 'ITEM_CADASTRADO'",
+            "delete from atividade",
+            "delete from atividade where tipo = 'FUNCIONARIO_CADASTRADO'"})
+    void trilhaDeAuditoriaNaoEReescritaNemApagada(String sql) {
+        List<String> antes = jdbc.sql("select detalhe from atividade order by ordem").query(String.class).list();
+        assertThat(antes).hasSize(14);
+
+        assertThatThrownBy(() -> jdbc.sql(sql).update())
+                .isInstanceOf(DataAccessException.class)
+                .hasMessageContaining("só aceita inclusão");
+
+        assertThat(jdbc.sql("select detalhe from atividade order by ordem").query(String.class).list())
+                .isEqualTo(antes);
+    }
+
+    @ParameterizedTest(name = "atividade recusada: autor_tipo={0}, detalhe com {1} caracteres")
+    @CsvSource({
+            "ADMIN, 10",
+            "USUARIO, 501",
+            "'', 10"})
+    void atividadeForaDoFormatoERecusadaPeloBanco(String autorTipo, int tamanhoDoDetalhe) {
+        assertThatThrownBy(() -> jdbc.sql("""
+                        insert into atividade (id, estabelecimento_id, ocorrida_em, tipo, autor_tipo, autor_id,
+                                               autor_nome, detalhe)
+                        values (:id, :e, now(), 'ITEM_CADASTRADO', :autorTipo, :autor, 'João', :detalhe)
+                        """)
+                .param("id", UUID.randomUUID())
+                .param("e", c.restaurante.valor())
+                .param("autorTipo", autorTipo)
+                .param("autor", UUID.randomUUID())
+                .param("detalhe", "x".repeat(tamanhoDoDetalhe))
+                .update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void atividadeNaoApontaParaRestauranteQueNaoExiste() {
+        assertThatThrownBy(() -> jdbc.sql("""
+                        insert into atividade (id, estabelecimento_id, ocorrida_em, tipo, autor_tipo, autor_id,
+                                               autor_nome, detalhe)
+                        values (:id, :e, now(), 'ITEM_CADASTRADO', 'USUARIO', :autor, 'João', 'Arroz')
+                        """)
+                .param("id", UUID.randomUUID())
+                .param("e", UUID.randomUUID())
+                .param("autor", UUID.randomUUID())
                 .update())
                 .isInstanceOf(DataIntegrityViolationException.class);
     }

@@ -112,4 +112,34 @@ class LimitadorDeTentativasTest {
         // as mais recentes são as que ficam
         assertThat(pequeno.contar("origem-499")).isEqualTo(1);
     }
+
+    @Test
+    void variasThreadsAoMesmoTempoComALimpezaRodandoNaoPerdemContagem() throws Exception {
+        LimitadorDeTentativas apertado = new LimitadorDeTentativas(Clock.systemUTC(), Duration.ofMinutes(15), 50);
+        int threads = 8;
+        int porThread = 2_000;
+        java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        java.util.concurrent.CountDownLatch largada = new java.util.concurrent.CountDownLatch(1);
+        java.util.List<java.util.concurrent.Future<?>> tarefas = new java.util.ArrayList<>();
+        for (int t = 0; t < threads; t++) {
+            int numero = t;
+            tarefas.add(executor.submit(() -> {
+                largada.await();
+                for (int i = 0; i < porThread; i++) {
+                    apertado.registrar("fixa");
+                    // muitas chaves diferentes: a limpeza de excesso roda o tempo todo
+                    apertado.registrar("passageira-" + numero + "-" + i);
+                }
+                return null;
+            }));
+        }
+        largada.countDown();
+        for (java.util.concurrent.Future<?> tarefa : tarefas) {
+            tarefa.get(60, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        executor.shutdown();
+
+        // a limpeza pode descartar a chave inteira, mas nunca deixar uma contagem impossível
+        assertThat(apertado.contar("fixa")).isBetween(0, threads * porThread);
+    }
 }

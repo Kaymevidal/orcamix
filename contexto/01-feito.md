@@ -1,7 +1,36 @@
 # O que está feito
 
-Build completo verde: `mvnw clean verify` → domain 184, application 123,
-persistence 143, web 55 testes, 0 falhas. Tudo commitado (último: `eae9d02`).
+Build completo verde: `mvnw clean verify` → domain 229, application 141,
+persistence 172, web 85 testes, 0 falhas. Último commit: `a203854`; a trilha de
+auditoria e o redesenho abaixo ainda não foram commitados.
+
+## Trilha de auditoria e redesenho (2026-10-14, no working tree)
+
+- **Trilha de auditoria** — quem fez o quê e quando, em todas as ações:
+  - domain `auditoria/`: `Atividade`, `Autor` (usuário, funcionário ou fornecedor),
+    `TipoDeAtividade`, `CategoriaDeAtividade`.
+  - application: porta `AtividadeRepository`; porta `SessaoAtual` (o autor vem da
+    sessão, nunca do formulário; sessão de outro restaurante derruba a ação
+    inteira); `RegistroDeAtividades` grava dentro da mesma transação da ação;
+    `Detalhe` escreve o texto (telefone, e-mail e observações só como
+    "alterado"); `TrilhaDeAuditoria` lista, pagina e exporta — exportar também
+    fica registrado. Login certo registra entrada; tentativa errada não.
+  - persistence: `V2__trilha_de_auditoria.sql` — tabela `atividade` com
+    `estabelecimento_id`, gatilho que recusa `UPDATE`/`DELETE` (só cresce),
+    checagens de formato; `AtividadeRepositoryJdbc`.
+  - web: `SessaoDoSpring`; tela **Histórico** (`/historico`, filtro por área,
+    paginação) e planilha `/historico.csv` (BOM, `;`, proteção contra fórmula no
+    Excel em `Csv`); "Atividade recente" na Semana.
+- **Redesenho do front**: menu lateral fixo no PC e recolhível no celular
+  (`interface.js`, sem script inline), branco e azul por padrão e tema escuro no botão do menu
+  (`tema.js` aplica a escolha guardada antes de pintar a página), ícones SVG
+  (`icones.html`), cabeçalhos, indicadores, avisos com ícone, confirmação antes de
+  ação irreversível (`data-confirmar`), tabelas que viram cartões no celular
+  (`table.empilhar`). Páginas por link e login/erro nunca levam o menu do
+  restaurante, mesmo com alguém logado no navegador (`menu == ''` no `layout`).
+- **Testado no navegador de verdade** (`DesenvolvimentoLocal`): a semana inteira no
+  celular (390 px) e o layout no PC (1366 px), modo claro e escuro; nenhuma tela com
+  script/estilo inline (CSP).
 
 Depois do build verde, em 2026-10-14: `FiltroDeLimiteDeLinksTest` (5 casos, sem
 servlet path), `DesenvolvimentoLocal` (servidor local com PostgreSQL embutido e

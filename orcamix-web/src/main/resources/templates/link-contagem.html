@@ -5,42 +5,53 @@
 <body>
 <main class="conteudo">
     <div class="cartao">
-        <p class="suave pequeno" th:text="${lista.nomeEstabelecimento}">Restaurante</p>
+        <p class="cabecalho-link"><svg th:replace="~{icones :: icone('contagem')}"></svg>
+            <span th:text="${lista.nomeEstabelecimento}">Restaurante</span></p>
         <h1>Contagem do estoque</h1>
         <p>Olá, <strong th:text="${lista.nomeFuncionario}">Maria</strong>!</p>
 
         <div class="aviso erro" role="alert" th:if="${erro != null}">
-            <strong th:text="${erro.mensagem}">O que aconteceu</strong>
-            <div th:text="${erro.comoResolver}">O que fazer</div>
-            <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
+            <svg th:replace="~{icones :: icone('erro')}"></svg>
+            <div>
+                <strong th:text="${erro.mensagem}">O que aconteceu</strong>
+                <div th:text="${erro.comoResolver}">O que fazer</div>
+                <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
+            </div>
         </div>
 
         <th:block th:if="${lista.podeEnviar}">
             <p>Conte cada item abaixo e digite a quantidade. Se não contou algum, deixe em branco.
                 <strong>Você só pode enviar uma vez</strong> — confira antes de enviar.</p>
 
-            <form th:action="@{/l/{token}(token=${token})}" method="post">
+            <form th:action="@{/l/{token}(token=${token})}" method="post"
+                  data-confirmar="Enviar a contagem? Depois de enviada, ela não pode ser mudada por este link.">
                 <div class="item-link" th:each="item : ${lista.itens}">
                     <label class="nome" th:for="'q_' + ${item.item.valor}" th:text="${item.descricao}">Arroz</label>
                     <div class="suave pequeno" th:if="${item.localEstoque != null}" th:text="${item.localEstoque}">Despensa</div>
                     <div class="linha-do-campo">
-                        <input type="text" inputmode="decimal" autocomplete="off" placeholder="0"
+                        <input type="text" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="15"
                                th:id="'q_' + ${item.item.valor}" th:name="'q_' + ${item.item.valor}"
                                th:value="${digitado['q_' + item.item.valor]}">
                         <span class="unidade" th:text="${item.unidade.sigla}">kg</span>
                     </div>
                 </div>
-                <button class="grande" type="submit">Enviar contagem</button>
+                <button class="grande largo" type="submit">Enviar contagem</button>
             </form>
         </th:block>
 
         <th:block th:unless="${lista.podeEnviar}">
             <div class="aviso sucesso" role="status">
-                <strong>Contagem enviada. Obrigado!</strong>
+                <svg th:replace="~{icones :: icone('ok')}"></svg>
+                <div><strong>Contagem enviada. Obrigado!</strong></div>
             </div>
             <p>Este link já foi usado e não mostra mais a lista. Se precisar corrigir algo, fale com o
                 restaurante pelo WhatsApp.</p>
         </th:block>
+
+        <p class="nota-segura">
+            <svg th:replace="~{icones :: icone('cadeado')}"></svg>
+            <span>Este link é só seu e vale para um envio. Não encaminhe para outras pessoas.</span>
+        </p>
     </div>
 </main>
 </body>

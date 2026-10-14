@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.application.teste;
 
+import br.com.kvmsystem.orcamix.application.port.AtividadeRepository;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
 import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
@@ -11,6 +12,8 @@ import br.com.kvmsystem.orcamix.application.port.NoEstabelecimento;
 import br.com.kvmsystem.orcamix.application.port.PedidoRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
 import br.com.kvmsystem.orcamix.application.port.UsuarioRepository;
+import br.com.kvmsystem.orcamix.domain.auditoria.Atividade;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagem;
@@ -34,10 +37,12 @@ import br.com.kvmsystem.orcamix.domain.usuario.Usuario;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -72,7 +77,7 @@ public final class BancoEmMemoria {
         };
         return new Banco(new Estabelecimentos(), new Usuarios(), new Itens(), new Fornecedores(),
                 new Funcionarios(), new Catalogo(), new Contagens(), new Cotacoes(), new Pedidos(),
-                new Historico(), semTransacao);
+                new Historico(), new Atividades(), semTransacao);
     }
 
     /** Uma tabela em que cada linha pertence a um restaurante. */
@@ -386,6 +391,37 @@ public final class BancoEmMemoria {
         @Override
         public List<HistoricoPreco> todos(EstabelecimentoId estabelecimento) {
             return dados.stream().filter(r -> r.dono().equals(estabelecimento)).map(Registro::preco).toList();
+        }
+    }
+
+    /** Só acrescenta, como a tabela de verdade. A {@code Atividade} é imutável: não precisa de cópia. */
+    public static final class Atividades implements AtividadeRepository {
+        private record Registro(EstabelecimentoId dono, Atividade atividade, long ordem) {
+        }
+
+        private final List<Registro> dados = new ArrayList<>();
+
+        @Override
+        public void add(EstabelecimentoId estabelecimento, Atividade atividade) {
+            if (dados.stream().anyMatch(r -> r.atividade().id().equals(atividade.id()))) {
+                throw new IllegalStateException("atividade já registrada: " + atividade.id());
+            }
+            dados.add(new Registro(estabelecimento, atividade, dados.size()));
+        }
+
+        @Override
+        public List<Atividade> findRecentes(EstabelecimentoId estabelecimento, Set<TipoDeAtividade> tipos,
+                                            int limite, int deslocamento) {
+            return dados.stream()
+                    .filter(r -> r.dono().equals(estabelecimento))
+                    .filter(r -> tipos.isEmpty() || tipos.contains(r.atividade().tipo()))
+                    .sorted(Comparator.comparing((Registro r) -> r.atividade().quando())
+                            .thenComparingLong(Registro::ordem)
+                            .reversed())
+                    .skip(deslocamento)
+                    .limit(limite)
+                    .map(Registro::atividade)
+                    .toList();
         }
     }
 }

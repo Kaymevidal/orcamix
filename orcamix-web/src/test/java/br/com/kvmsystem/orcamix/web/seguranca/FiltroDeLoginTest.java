@@ -40,8 +40,8 @@ class FiltroDeLoginTest {
 
     private MockHttpServletResponse tentar(String metodo, String caminho, String ip, String email,
                                            String captcha, MockFilterChain cadeia) throws Exception {
+        // sem servlet path, como chega fora de um contêiner real: o filtro tem que decidir pela URI
         MockHttpServletRequest requisicao = new MockHttpServletRequest(metodo, caminho);
-        requisicao.setServletPath(caminho);
         requisicao.setRemoteAddr(ip);
         requisicao.setParameter("email", email);
         if (captcha != null) {

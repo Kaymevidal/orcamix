@@ -5,13 +5,15 @@
 <body>
 <main class="conteudo">
     <div class="cabecalho-pagina">
-        <h1>Funcionários</h1>
-        <p class="suave">Quem conta o estoque. Cada um recebe pelo WhatsApp um link com só os itens que você
-            escolher — sem cadastro e sem senha. O telefone serve para o WhatsApp e mais nada.</p>
+        <div>
+            <h1>Funcionários</h1>
+            <p>Quem conta o estoque. Cada um recebe pelo WhatsApp um link com só os itens que você escolher —
+                sem cadastro e sem senha. O telefone serve para o WhatsApp e mais nada.</p>
+        </div>
     </div>
 
-    <div class="cartao">
-        <h2>Novo funcionário</h2>
+    <section class="cartao" aria-labelledby="titulo-novo">
+        <h2 id="titulo-novo">Novo funcionário</h2>
         <form th:action="@{/funcionarios}" method="post">
             <div class="campos-em-linha">
                 <div class="campo">
@@ -20,21 +22,25 @@
                 </div>
                 <div class="campo">
                     <label for="telefone">WhatsApp</label>
-                    <input id="telefone" name="telefone" type="text" inputmode="tel" required
-                           placeholder="(15) 98888-7777">
+                    <input id="telefone" name="telefone" type="text" inputmode="tel" autocomplete="off" required
+                           maxlength="25" placeholder="(15) 98888-7777">
                 </div>
             </div>
-            <button type="submit">Cadastrar funcionário</button>
+            <button type="submit"><svg th:replace="~{icones :: icone('mais')}"></svg>Cadastrar funcionário</button>
         </form>
-    </div>
+    </section>
 
-    <div class="cartao">
-        <h2>Funcionários cadastrados</h2>
+    <section class="cartao" aria-labelledby="titulo-cadastrados">
+        <div class="cartao-titulo">
+            <h2 id="titulo-cadastrados">Funcionários cadastrados</h2>
+            <span class="selo cinza" th:text="${ativos.size()} + ' ativo(s)'">0 ativos</span>
+        </div>
         <p class="vazio" th:if="${ativos.isEmpty()}">Nenhum funcionário ainda.</p>
         <div class="rolagem" th:unless="${ativos.isEmpty()}">
             <table>
                 <thead>
-                <tr><th>Nome</th><th>WhatsApp</th><th></th></tr>
+                <tr><th scope="col">Nome</th><th scope="col">WhatsApp</th>
+                    <th scope="col"><span class="so-leitor">Ações</span></th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="funcionario : ${ativos}">
@@ -43,10 +49,13 @@
                     <td class="direita">
                         <div class="acoes">
                             <a class="botao secundario pequeno"
-                               th:href="@{/funcionarios/{id}(id=${funcionario.id.valor})}">Editar</a>
+                               th:href="@{/funcionarios/{id}(id=${funcionario.id.valor})}"
+                               th:aria-label="'Editar ' + ${funcionario.nome}">Editar</a>
                             <form class="em-linha"
-                                  th:action="@{/funcionarios/{id}/desativar(id=${funcionario.id.valor})}" method="post">
-                                <button class="perigo pequeno" type="submit">Desativar</button>
+                                  th:action="@{/funcionarios/{id}/desativar(id=${funcionario.id.valor})}" method="post"
+                                  th:data-confirmar="'Desativar ' + ${funcionario.nome} + '? Ele não recebe mais listas, mas o histórico fica guardado.'">
+                                <button class="perigo pequeno" type="submit"
+                                        th:aria-label="'Desativar ' + ${funcionario.nome}">Desativar</button>
                             </form>
                         </div>
                     </td>
@@ -54,20 +63,24 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
-    <div class="cartao" th:unless="${desativados.isEmpty()}">
-        <h2>Desativados</h2>
-        <ul>
-            <li th:each="funcionario : ${desativados}">
-                <span th:text="${funcionario.nome}">Pedro</span>
-                <form class="em-linha"
-                      th:action="@{/funcionarios/{id}/reativar(id=${funcionario.id.valor})}" method="post">
-                    <button class="secundario pequeno" type="submit">Reativar</button>
-                </form>
-            </li>
-        </ul>
-    </div>
+    <section class="cartao" th:unless="${desativados.isEmpty()}" aria-labelledby="titulo-desativados">
+        <h2 id="titulo-desativados">Desativados</h2>
+        <table>
+            <tbody>
+            <tr th:each="funcionario : ${desativados}">
+                <td th:text="${funcionario.nome}">Pedro</td>
+                <td class="direita">
+                    <form class="em-linha"
+                          th:action="@{/funcionarios/{id}/reativar(id=${funcionario.id.valor})}" method="post">
+                        <button class="secundario pequeno" type="submit">Reativar</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
 </main>
 </body>
 </html>

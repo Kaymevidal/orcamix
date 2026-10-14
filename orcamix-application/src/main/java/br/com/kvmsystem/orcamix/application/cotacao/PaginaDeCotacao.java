@@ -1,6 +1,8 @@
 package br.com.kvmsystem.orcamix.application.cotacao;
 
 import br.com.kvmsystem.orcamix.application.cotacao.CotacaoParaResponder.ItemParaCotar;
+import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
+import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
@@ -9,6 +11,8 @@ import br.com.kvmsystem.orcamix.application.port.FornecedorRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.NoEstabelecimento;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.domain.auditoria.Autor;
+import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.RespostaItem;
@@ -39,15 +43,18 @@ public final class PaginaDeCotacao {
     private final EstabelecimentoRepository estabelecimentos;
     private final TransactionRunner transacao;
     private final Clock relogio;
+    private final RegistroDeAtividades registro;
 
     public PaginaDeCotacao(CotacaoRepository cotacoes, ItemRepository itens, FornecedorRepository fornecedores,
-                           EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio) {
+                           EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio,
+                           RegistroDeAtividades registro) {
         this.cotacoes = cotacoes;
         this.itens = itens;
         this.fornecedores = fornecedores;
         this.estabelecimentos = estabelecimentos;
         this.transacao = transacao;
         this.relogio = relogio;
+        this.registro = registro;
     }
 
     public CotacaoParaResponder abrir(String token) {
@@ -103,6 +110,16 @@ public final class PaginaDeCotacao {
             CotacaoFornecedor parte = cotacao.fornecedorPorToken(token).orElseThrow();
             ErroDeAplicacao.validando(() -> cotacao.registrarResposta(parte.fornecedor(), respostas, agora));
             cotacoes.save(encontrada.estabelecimento(), cotacao);
+            Fornecedor fornecedor = fornecedores.findById(encontrada.estabelecimento(), parte.fornecedor())
+                    .orElseThrow();
+            long comPreco = respostas.stream().filter(RespostaItem::disponivel).count();
+            long naoTem = respostas.size() - comPreco;
+            long emBranco = Math.max(0, parte.itens().size() - respostas.size());
+            registro.por(encontrada.estabelecimento(), Autor.fornecedor(fornecedor.id(), fornecedor.nome()),
+                    TipoDeAtividade.COTACAO_RESPONDIDA,
+                    Detalhe.contagem(comPreco, "item com preço", "itens com preço") + ", "
+                            + Detalhe.contagem(naoTem, "sem estoque", "sem estoque")
+                            + (emBranco > 0 ? ", " + Detalhe.contagem(emBranco, "em branco", "em branco") : ""));
         });
     }
 

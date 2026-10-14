@@ -322,6 +322,22 @@ para um JDK 21.
   rodam também ali, mais `EsquemaDoBancoTest` (o que o banco recusa sozinho),
   `FidelidadeDosRepositoriosTest` e `ConcorrenciaTest`
 
+Trilha de auditoria (quem fez o quê e quando), em todas as camadas:
+
+- `orcamix-domain/.../auditoria`: `Atividade`, `Autor`, `TipoDeAtividade`
+- `RegistroDeAtividades` grava na mesma transação da ação; o autor vem da porta
+ `SessaoAtual` (na web, `SessaoDoSpring`), nunca do formulário. Telefone, e-mail
+ e texto livre entram só como "alterado": a trilha não se apaga
+- `V2__trilha_de_auditoria.sql`: a tabela `atividade` só cresce (gatilho barra
+ `UPDATE` e `DELETE`)
+- tela Histórico (`/historico`) e planilha (`/historico.csv`, protegida contra
+ fórmula do Excel); baixar a planilha também fica registrado
+
+`orcamix-web` com o front redesenhado: menu lateral, branco e azul por padrão,
+tema escuro num botão do menu (a escolha fica no navegador), ícones SVG, confirmação antes de ação irreversível, tabelas que viram
+cartões no celular. Página por link nunca leva o menu do restaurante, mesmo com
+alguém logado no navegador.
+
 Próximos, para o MVP do João, nesta ordem:
 1. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
    limite de tentativas, comando para criar a conta do João, e as

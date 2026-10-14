@@ -5,12 +5,15 @@
 <body>
 <main class="conteudo">
     <div class="cabecalho-pagina">
-        <h1 th:text="${fornecedor.nome}">Fornecedor</h1>
-        <p><a th:href="@{/fornecedores}">← Voltar para os fornecedores</a></p>
+        <div>
+            <a class="voltar" th:href="@{/fornecedores}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Fornecedores</a>
+            <h1 th:text="${fornecedor.nome}">Fornecedor</h1>
+            <p>Dados de contato e os itens que ele vende. As alterações ficam registradas no histórico.</p>
+        </div>
     </div>
 
-    <div class="cartao">
-        <h2>Dados</h2>
+    <section class="cartao" aria-labelledby="titulo-dados">
+        <h2 id="titulo-dados">Dados</h2>
         <form th:action="@{/fornecedores/{id}(id=${fornecedor.id.valor})}" method="post">
             <div class="campos-em-linha tres">
                 <div class="campo">
@@ -19,8 +22,8 @@
                 </div>
                 <div class="campo">
                     <label for="telefone">WhatsApp</label>
-                    <input id="telefone" name="telefone" type="text" inputmode="tel" required
-                           th:value="${@fmt.telefone(fornecedor.telefoneWhatsapp)}">
+                    <input id="telefone" name="telefone" type="text" inputmode="tel" autocomplete="off" required
+                           maxlength="25" th:value="${@fmt.telefone(fornecedor.telefoneWhatsapp)}">
                 </div>
                 <div class="campo">
                     <label for="email">E-mail</label>
@@ -34,46 +37,52 @@
             </div>
             <button type="submit">Salvar dados</button>
         </form>
-    </div>
+    </section>
 
-    <div class="cartao">
-        <h2>Itens que este fornecedor vende</h2>
+    <section class="cartao" aria-labelledby="titulo-vende">
+        <h2 id="titulo-vende">Itens que este fornecedor vende</h2>
         <p class="suave">Marque o que ele vende e a <strong>embalagem mínima</strong>, na unidade do item:
             saco de 5 kg → 5; caixa avulsa → 1. A quantidade da cotação sobe até o múltiplo da embalagem.</p>
-        <p class="vazio" th:if="${linhas.isEmpty()}">Cadastre itens primeiro, na aba Itens.</p>
+        <p class="vazio" th:if="${linhas.isEmpty()}">Cadastre itens primeiro, em Itens.</p>
         <div class="rolagem" th:unless="${linhas.isEmpty()}">
-            <table>
+            <table class="empilhar">
                 <thead>
-                <tr><th>Item</th><th>Código dele</th><th>Embalagem mínima</th><th></th></tr>
+                <tr><th scope="col">Item</th><th scope="col">Código dele e embalagem mínima</th></tr>
                 </thead>
                 <tbody>
                 <tr th:each="linha : ${linhas}">
                     <td>
                         <strong th:text="${linha.item.descricao}">Arroz</strong>
                         <span class="suave" th:text="'(' + ${linha.item.unidade.sigla} + ')'">(kg)</span>
-                        <span class="selo" th:if="${linha.vende}">vende</span>
+                        <span class="selo sucesso" th:if="${linha.vende}">vende</span>
                     </td>
-                    <td colspan="3">
-                        <form th:action="@{/fornecedores/{f}/itens/{i}(f=${fornecedor.id.valor}, i=${linha.item.id.valor})}"
-                              method="post" class="acoes">
-                            <input type="text" name="codigo" maxlength="40" placeholder="código (opcional)" class="campo-curto"
-                                   th:value="${linha.vende} ? ${linha.vinculo.codigoNoFornecedor}">
-                            <input type="text" name="embalagem" inputmode="decimal" class="campo-numero"
-                                   th:value="${linha.vende} ? ${@fmt.campo(linha.vinculo.embalagemMinima)} : '1'"
-                                   aria-label="Embalagem mínima">
-                            <button class="pequeno" type="submit" th:text="${linha.vende} ? 'Salvar' : 'Vende este item'">Salvar</button>
-                        </form>
-                        <form th:if="${linha.vende}"
-                              th:action="@{/fornecedores/{f}/itens/{i}/remover(f=${fornecedor.id.valor}, i=${linha.item.id.valor})}"
-                              method="post" class="em-linha">
-                            <button class="perigo pequeno" type="submit">Não vende mais</button>
-                        </form>
+                    <td>
+                        <div class="acoes">
+                            <form th:action="@{/fornecedores/{f}/itens/{i}(f=${fornecedor.id.valor}, i=${linha.item.id.valor})}"
+                                  method="post" class="acoes">
+                                <input type="text" name="codigo" maxlength="40" placeholder="código (opcional)"
+                                       class="campo-curto" th:value="${linha.vende} ? ${linha.vinculo.codigoNoFornecedor}"
+                                       th:aria-label="'Código de ' + ${linha.item.descricao} + ' neste fornecedor'">
+                                <input type="text" name="embalagem" inputmode="decimal" maxlength="15" class="campo-numero"
+                                       th:value="${linha.vende} ? ${@fmt.campo(linha.vinculo.embalagemMinima)} : '1'"
+                                       th:aria-label="'Embalagem mínima de ' + ${linha.item.descricao}">
+                                <button class="pequeno" type="submit"
+                                        th:classappend="${linha.vende} ? 'secundario'"
+                                        th:text="${linha.vende} ? 'Salvar' : 'Vende este item'">Salvar</button>
+                            </form>
+                            <form th:if="${linha.vende}"
+                                  th:action="@{/fornecedores/{f}/itens/{i}/remover(f=${fornecedor.id.valor}, i=${linha.item.id.valor})}"
+                                  method="post" class="em-linha"
+                                  th:data-confirmar="${fornecedor.nome} + ' não vende mais ' + ${linha.item.descricao} + '?'">
+                                <button class="perigo pequeno" type="submit">Não vende mais</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 </main>
 </body>
 </html>
