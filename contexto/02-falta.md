@@ -81,5 +81,6 @@ Ainda da revisão de engenharia (onda 2, não começada):
 
 - **SaaS**: cadastro público com confirmação por e-mail, "esqueci minha senha",
   pagamento recorrente (e-mail via Resend/SMTP).
-- **Após a primeira venda de fora**: AWS (SES), conta opcional do fornecedor
+- **Após a primeira venda de fora**: Oracle paga com redundância (PostgreSQL
+  gerenciado ou segunda VM com réplica), conta opcional do fornecedor
   (dashboard, pedidos recebidos, despacho, produtos, perfil).

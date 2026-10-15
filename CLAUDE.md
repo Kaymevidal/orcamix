@@ -25,11 +25,11 @@ por nós: sem cadastro público, sem serviço de e-mail, sem cobrança.
 confirmação por e-mail, "esqueci minha senha" por e-mail e pagamento
 recorrente — até a primeira venda.
 
-**3. Depois da primeira venda de fora:** infraestrutura paga na AWS, e o
-produto também para o fornecedor, que passa a ser cliente pagante: dashboard,
-pedidos recebidos, despacho ("a caminho", avisando o restaurante), os
-produtos que ele vende e perfil com foto e nome. A conta do fornecedor é
-opcional: a cotação pelo link continua sem login.
+**3. Depois da primeira venda de fora:** infraestrutura paga na Oracle, com
+redundância, e o produto também para o fornecedor, que passa a ser cliente
+pagante: dashboard, pedidos recebidos, despacho ("a caminho", avisando o
+restaurante), os produtos que ele vende e perfil com foto e nome. A conta do
+fornecedor é opcional: a cotação pelo link continua sem login.
 
 Não é um projeto de uma entrega só. Vai ser vendido para outros
 estabelecimentos. As decisões de estrutura aqui existem por causa disso.
@@ -78,18 +78,24 @@ resposta não for óbvia, provavelmente ela está no lugar errado.
 | --- | --- |
 | Java | 21 LTS |
 | Container | Spring Boot 4.1.x, web (a linha 3.5 já saiu do suporte) |
-| Banco | PostgreSQL gerenciado, com backup automático |
+| Banco | PostgreSQL 17: no Docker da VM enquanto for gratuito; gerenciado quando passar a pagar |
 | Acesso ao banco | Spring JDBC (`JdbcClient`) com SQL escrito à mão — sem JPA/Hibernate |
 | Migrations | Flyway, desde a V1 |
 | Testes | JUnit 5 + AssertJ |
 | Build | Maven (wrapper) |
 | UI | a decidir no início do `orcamix-web` |
-| Hospedagem | MVP e SaaS em plano gratuito; AWS depois da primeira venda |
-| E-mail | a partir do SaaS: Resend (grátis) por SMTP; na AWS, SES — troca só a configuração |
+| Hospedagem | Oracle Cloud: VM Always Free no MVP e no SaaS; paga, com redundância, depois da primeira venda |
+| E-mail | a partir do SaaS: Resend (grátis) por SMTP — trocar de serviço é só configuração |
 
-Nada que prenda a um provedor gratuito: PostgreSQL padrão, aplicação
-empacotada como um jar comum, envio de e-mail por SMTP. A mudança para a AWS
-tem que ser troca de configuração, não reescrita.
+A Oracle é o lar de longo prazo, não um degrau até outro provedor. Mudar só
+com motivo concreto: cliente que exige outro provedor por contrato, serviço
+gerenciado que a Oracle não tem, ou problema recorrente com a conta ou com a
+capacidade da região.
+
+Nada que prenda a um provedor: PostgreSQL padrão, aplicação empacotada como
+um jar comum no Docker, envio de e-mail por SMTP e backup fora da Oracle. Se a
+conta sumir ou for preciso mudar, subir em outro lugar tem que ser troca de
+configuração, não reescrita.
 
 ## Convenções
 
@@ -263,8 +269,9 @@ Flyway desde a V1, sem exceção. O cliente vai estar na versão 1.3 com dados
 reais quando a 1.4 sair. Sem migration versionada, atualizar vira perda de
 dados — e aí você perde o cliente e as indicações dele junto.
 
-Backup automático diário do provedor do banco, e snapshot antes de toda
-migration em produção.
+Backup diário com cópia fora da Oracle (hoje o `deploy/backup.sh`; com banco
+gerenciado, também o do provedor), e backup antes de toda migration em
+produção.
 
 ## O que nunca fazer
 
@@ -280,7 +287,8 @@ migration em produção.
 - token de link sequencial ou previsível
 - guardar senha em texto, ou login e cadastro sem captcha e sem limite de
   tentativas
-- usar recurso que prenda a um provedor gratuito: tudo vai para a AWS depois
+- usar recurso exclusivo de um provedor (da Oracle inclusive): o OrçaMix tem
+  que subir em outro lugar só trocando a configuração
 - mostrar ao funcionário, depois do envio, a lista ou o que ele contou
 - mostrar stacktrace para o usuário
 - rodar migration em produção sem backup
