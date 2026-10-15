@@ -83,6 +83,10 @@
                     <a class="botao grande"
                        th:href="@{/contagem/{id}/necessidade(id=${situacao.contagem().valor()})}">
                         Ver o que falta e gerar a cotação</a>
+                    <form th:action="@{/contagem/{id}/reabrir(id=${situacao.contagem().valor()})}" method="post"
+                          data-confirmar="Reabrir a contagem? O que foi contado fica guardado e você pode corrigir antes de fechar de novo.">
+                        <button class="secundario" type="submit">Reabrir para corrigir</button>
+                    </form>
                     <form th:action="@{/contagem/abrir}" method="post">
                         <button class="secundario" type="submit">Abrir uma nova contagem</button>
                     </form>

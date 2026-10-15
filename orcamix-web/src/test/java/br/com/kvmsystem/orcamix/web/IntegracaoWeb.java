@@ -1,6 +1,7 @@
 package br.com.kvmsystem.orcamix.web;
 
 import br.com.kvmsystem.orcamix.application.conta.AdministracaoDeContas;
+import br.com.kvmsystem.orcamix.application.conta.UsuarioLogado;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.persistence.PersistenciaJdbc;
 import br.com.kvmsystem.orcamix.web.seguranca.UsuarioDaSessao;
@@ -60,8 +61,7 @@ abstract class IntegracaoWeb {
         String email = semAcentos.toLowerCase().replace(' ', '.') + "." + UUID.randomUUID() + "@teste.com.br";
         EstabelecimentoId id = contas.criarConta(restaurante, ZoneId.of("America/Sao_Paulo"), nome, email,
                 "senha-de-teste-123");
-        UUID usuario = persistencia.usuarios().findByEmail(email).orElseThrow().id().valor();
-        return new UsuarioDaSessao(usuario, id.valor(), nome);
+        return UsuarioDaSessao.de(UsuarioLogado.de(persistencia.usuarios().findByEmail(email).orElseThrow()));
     }
 
     /**

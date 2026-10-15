@@ -42,7 +42,11 @@ final class TelefoneWhatsapp {
         return telefone;
     }
 
+    /** O detalhe vai para o log: diz o tamanho, nunca o número, que é dado pessoal. */
     private static ErroDeAplicacao invalido(String digitado) {
-        return new ErroDeAplicacao(Erro.TELEFONE_INVALIDO, "digitado: " + digitado);
+        String detalhe = digitado == null || digitado.isBlank()
+                ? "em branco"
+                : "digitado com " + digitado.replaceAll("\\D", "").length() + " dígitos";
+        return new ErroDeAplicacao(Erro.TELEFONE_INVALIDO, detalhe);
     }
 }

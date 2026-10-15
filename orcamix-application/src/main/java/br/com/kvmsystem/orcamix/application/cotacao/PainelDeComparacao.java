@@ -15,7 +15,6 @@ import br.com.kvmsystem.orcamix.domain.comparacao.ResultadoComparacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
-import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
@@ -140,9 +139,7 @@ public final class PainelDeComparacao {
 
     private Cotacao carregarEmAndamento(EstabelecimentoId estabelecimento, CotacaoId id) {
         Cotacao cotacao = carregar(estabelecimento, id);
-        if (cotacao.status() == StatusCotacao.FECHADA) {
-            throw new ErroDeAplicacao(Erro.COTACAO_FECHADA, "cotação " + id);
-        }
+        RodadaDeCotacao.exigirEmAndamento(cotacao);
         return cotacao;
     }
 

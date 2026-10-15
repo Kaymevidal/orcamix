@@ -44,7 +44,7 @@
                 <li th:each="item : ${necessidade.semContagem}" th:text="${item.descricao}">Sal</li>
             </ul>
             <p class="pequeno">Comprar o consumo inteiro de um item que ninguém contou seria pior do que não
-                comprar. Volte à contagem se precisar incluí-los.</p>
+                comprar. Reabra a contagem se precisar incluí-los.</p>
         </div>
     </div>
 
@@ -58,6 +58,11 @@
                 <input id="prazo" name="prazo" type="datetime-local" required th:value="${prazoPadrao}">
             </div>
             <button class="grande" type="submit">Gerar a cotação</button>
+        </form>
+        <p class="suave pequeno">Alguma quantidade errada ou item que ficou sem contar?</p>
+        <form th:action="@{/contagem/{id}/reabrir(id=${contagemId})}" method="post"
+              data-confirmar="Reabrir a contagem? O que foi contado fica guardado e você pode corrigir antes de fechar de novo.">
+            <button class="secundario" type="submit">Reabrir a contagem</button>
         </form>
     </section>
     <div class="cartao" th:unless="${podeGerarCotacao}">

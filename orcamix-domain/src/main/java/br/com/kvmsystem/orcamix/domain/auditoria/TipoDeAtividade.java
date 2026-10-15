@@ -14,6 +14,7 @@ public enum TipoDeAtividade {
     HISTORICO_EXPORTADO(CategoriaDeAtividade.ACESSO, "Baixou o histórico"),
 
     ITEM_CADASTRADO(CategoriaDeAtividade.CADASTRO, "Cadastrou item"),
+    ITENS_IMPORTADOS(CategoriaDeAtividade.CADASTRO, "Cadastrou itens colados da planilha"),
     ITEM_ALTERADO(CategoriaDeAtividade.CADASTRO, "Alterou item"),
     ITEM_DESATIVADO(CategoriaDeAtividade.CADASTRO, "Desativou item"),
     ITEM_REATIVADO(CategoriaDeAtividade.CADASTRO, "Reativou item"),
@@ -36,12 +37,16 @@ public enum TipoDeAtividade {
     LISTA_ACEITA(CategoriaDeAtividade.CONTAGEM, "Aceitou lista"),
     RECONTAGEM_PEDIDA(CategoriaDeAtividade.CONTAGEM, "Pediu recontagem"),
     CONTAGEM_FECHADA(CategoriaDeAtividade.CONTAGEM, "Fechou a contagem"),
+    CONTAGEM_REABERTA(CategoriaDeAtividade.CONTAGEM, "Reabriu a contagem"),
 
     COTACAO_PREPARADA(CategoriaDeAtividade.COTACAO, "Montou a cotação"),
     COTACAO_ENVIADA(CategoriaDeAtividade.COTACAO, "Gerou os links da cotação"),
     COTACAO_RESPONDIDA(CategoriaDeAtividade.COTACAO, "Respondeu a cotação pelo link"),
     ESCOLHA_TROCADA(CategoriaDeAtividade.COTACAO, "Trocou o fornecedor de um item"),
     TROCA_DESFEITA(CategoriaDeAtividade.COTACAO, "Voltou um item para a sugestão"),
+    PRECOS_LANCADOS(CategoriaDeAtividade.COTACAO, "Lançou os preços de um fornecedor"),
+    PRAZO_PRORROGADO(CategoriaDeAtividade.COTACAO, "Mudou o prazo da cotação"),
+    COTACAO_CANCELADA(CategoriaDeAtividade.COTACAO, "Cancelou a cotação"),
 
     PEDIDOS_GERADOS(CategoriaDeAtividade.PEDIDO, "Gerou os pedidos"),
     PEDIDO_ENVIADO(CategoriaDeAtividade.PEDIDO, "Marcou pedido como enviado");

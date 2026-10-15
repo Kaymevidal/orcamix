@@ -145,9 +145,9 @@ class ContagemController {
     String registrar(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
                      @PathVariable UUID item, @RequestParam(required = false) String quantidade,
                      @RequestHeader(value = "HX-Request", required = false) String htmx, Model modelo) {
-        BigDecimal valor = Numeros.decimal(quantidade, Erro.QUANTIDADE_INVALIDA);
+        BigDecimal valor = Numeros.decimal(quantidade, Erro.NUMERO_INVALIDO);
         if (valor == null) {
-            throw new ErroDeAplicacao(Erro.QUANTIDADE_INVALIDA, "quantidade em branco");
+            throw new ErroDeAplicacao(Erro.NUMERO_INVALIDO, "quantidade em branco");
         }
         EstabelecimentoId restaurante = usuario.restaurante();
         contagem.registrar(restaurante, new ContagemId(id), new ItemId(item), valor);
@@ -202,6 +202,15 @@ class ContagemController {
         contagem.fechar(usuario.restaurante(), new ContagemId(id));
         flash.addFlashAttribute("sucesso", "Contagem fechada. Confira o que falta comprar e gere a cotação.");
         return "redirect:/contagem/" + id + "/necessidade";
+    }
+
+    /** Volta a contagem fechada para aberta, para corrigir antes de cotar (ou depois de cancelar a cotação). */
+    @PostMapping("/contagem/{id}/reabrir")
+    String reabrir(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
+                   RedirectAttributes flash) {
+        contagem.reabrir(usuario.restaurante(), new ContagemId(id));
+        flash.addFlashAttribute("sucesso", "Contagem reaberta. Corrija o que precisar e feche de novo.");
+        return "redirect:/contagem";
     }
 
     /** O que falta comprar com o que foi contado, e o formulário que gera a cotação. */

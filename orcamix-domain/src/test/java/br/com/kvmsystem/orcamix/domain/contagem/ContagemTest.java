@@ -65,4 +65,19 @@ class ContagemTest {
         assertThatThrownBy(() -> contagem.desfazer(arroz)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(contagem::fechar).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void reabrirGuardaOQueFoiContadoEVoltaAAceitarCorrecao() {
+        Contagem contagem = Contagem.abrir(LocalDate.now(), null);
+        contagem.registrar(arroz, BigDecimal.TEN);
+        contagem.fechar();
+
+        contagem.reabrir();
+
+        assertThat(contagem.aberta()).isTrue();
+        assertThat(contagem.quantidadeContada(arroz)).hasValueSatisfying(q -> assertThat(q).isEqualByComparingTo("10"));
+        contagem.registrar(arroz, new BigDecimal("8"));
+        assertThat(contagem.quantidadeContada(arroz)).hasValueSatisfying(q -> assertThat(q).isEqualByComparingTo("8"));
+        assertThatThrownBy(contagem::reabrir).isInstanceOf(IllegalStateException.class);
+    }
 }

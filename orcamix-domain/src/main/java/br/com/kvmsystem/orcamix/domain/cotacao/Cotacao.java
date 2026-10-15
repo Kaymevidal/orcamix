@@ -33,7 +33,7 @@ public final class Cotacao {
     private final CotacaoId id;
     private final ContagemId contagem;
     private final Instant dataAbertura;
-    private final Instant prazoLimite;
+    private Instant prazoLimite;
     private StatusCotacao status;
     private final Map<FornecedorId, CotacaoFornecedor> fornecedores;
     private final Map<ItemId, FornecedorId> escolhasManuais;
@@ -128,14 +128,43 @@ public final class Cotacao {
         status = StatusCotacao.PARCIAL;
     }
 
-    /** Se o link do fornecedor aceita resposta neste momento: enviada, não fechada e dentro do prazo. */
+    /**
+     * O fornecedor respondeu por fora — pelo WhatsApp, por telefone — e o
+     * restaurante lança os preços por ele. Vale com a cotação ainda em rascunho
+     * (cotação feita sem link) e depois do prazo, que só fecha o link.
+     */
+    public void lancarResposta(FornecedorId fornecedor, List<RespostaItem> respostas, Instant lancadaEm) {
+        exigirEmAndamento();
+        parte(fornecedor).registrarResposta(respostas, lancadaEm);
+        if (status == StatusCotacao.ENVIADA) {
+            status = StatusCotacao.PARCIAL;
+        }
+    }
+
+    /** Muda o prazo: os links voltam a aceitar resposta até o novo prazo. */
+    public void prorrogar(Instant novoPrazo, Instant agora) {
+        exigirEmAndamento();
+        Objects.requireNonNull(novoPrazo, "novoPrazo é obrigatório");
+        if (!novoPrazo.isAfter(agora) || !novoPrazo.isAfter(dataAbertura)) {
+            throw new IllegalArgumentException("o novo prazo precisa ser depois de agora: " + novoPrazo);
+        }
+        prazoLimite = novoPrazo;
+    }
+
+    /** Desiste da rodada sem pedido: ninguém respondeu, a contagem estava errada, mudou o plano. */
+    public void cancelar() {
+        exigirEmAndamento();
+        status = StatusCotacao.CANCELADA;
+    }
+
+    /** Se o link do fornecedor aceita resposta neste momento: enviada, em andamento e dentro do prazo. */
     public boolean recebendoRespostas(Instant agora) {
         return (status == StatusCotacao.ENVIADA || status == StatusCotacao.PARCIAL) && !agora.isAfter(prazoLimite);
     }
 
     /** O usuário escolheu este fornecedor para o item, por cima da sugestão. */
     public void escolherFornecedor(ItemId item, FornecedorId fornecedor) {
-        exigirNaoFechada();
+        exigirEmAndamento();
         if (parte(fornecedor).item(item).isEmpty()) {
             throw new IllegalArgumentException("item " + item + " não foi cotado com o fornecedor " + fornecedor);
         }
@@ -143,19 +172,19 @@ public final class Cotacao {
     }
 
     public void desfazerEscolha(ItemId item) {
-        exigirNaoFechada();
+        exigirEmAndamento();
         escolhasManuais.remove(item);
     }
 
     /** Pedidos gerados. Pode fechar mesmo sem ter enviado: é o pedido manual, sem internet. */
     public void fechar() {
-        exigirNaoFechada();
+        exigirEmAndamento();
         status = StatusCotacao.FECHADA;
     }
 
-    private void exigirNaoFechada() {
-        if (status == StatusCotacao.FECHADA) {
-            throw new IllegalStateException("cotação " + id + " já está fechada");
+    private void exigirEmAndamento() {
+        if (!status.emAndamento()) {
+            throw new IllegalStateException("cotação " + id + " não está em andamento (" + status + ")");
         }
     }
 

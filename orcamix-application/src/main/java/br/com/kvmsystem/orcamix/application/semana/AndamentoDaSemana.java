@@ -6,6 +6,7 @@ import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
+import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 
 import java.util.Optional;
@@ -66,7 +67,9 @@ public final class AndamentoDaSemana {
         if (recente.aberta()) {
             return new Situacao(Etapa.CONTANDO, recente.id(), null);
         }
-        if (cotacao.isPresent() && cotacao.get().contagem().equals(recente.id())) {
+        // cotação cancelada não gerou pedido: a contagem volta a estar pronta para cotar
+        if (cotacao.isPresent() && cotacao.get().status() == StatusCotacao.FECHADA
+                && cotacao.get().contagem().equals(recente.id())) {
             return new Situacao(Etapa.PEDIDOS, recente.id(), cotacao.get().id());
         }
         return new Situacao(Etapa.PRONTA_PARA_COTAR, recente.id(), null);

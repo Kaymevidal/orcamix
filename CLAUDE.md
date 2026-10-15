@@ -333,15 +333,27 @@ Trilha de auditoria (quem fez o quê e quando), em todas as camadas:
 - tela Histórico (`/historico`) e planilha (`/historico.csv`, protegida contra
  fórmula do Excel); baixar a planilha também fica registrado
 
+Correções da semana fora do roteiro: cancelar a cotação sem gerar pedido
+(`CANCELADA`, `V3`), prorrogar o prazo, o restaurante lançar os preços de quem
+respondeu pelo WhatsApp, reabrir a contagem fechada enquanto não há cotação, e
+cadastrar itens colando da planilha (tudo ou nada, nome repetido é pulado).
+
+Segurança na web: limite das páginas por link por IP **e** por token; sessão
+aberta cai quando a senha é redefinida ou o usuário é desativado; número
+ambíguo como "1.000" é recusado, nunca adivinhado; telefone e e-mail não vão
+para o log; erro barrado antes do controller também sai em português com código.
+
 `orcamix-web` com o front redesenhado: menu lateral, branco e azul por padrão,
 tema escuro num botão do menu (a escolha fica no navegador), ícones SVG, confirmação antes de ação irreversível, tabelas que viram
 cartões no celular. Página por link nunca leva o menu do restaurante, mesmo com
 alguém logado no navegador.
 
+Deploy pronto em `deploy/` (Docker: PostgreSQL, aplicação e Caddy com HTTPS):
+migrations na subida, `atualizar.sh` faz backup antes de toda atualização e
+volta para a versão anterior se a nova não ficar saudável; `backup.sh` diário,
+com cópia criptografada fora da VM e alerta se falhar.
+
 Próximos, para o MVP do João, nesta ordem:
-1. `orcamix-web` — telas do restaurante, páginas por link, login com captcha e
-   limite de tentativas, comando para criar a conta do João, e as
-   implementações de `CodificadorDeSenha` (bcrypt/argon2) e `EnderecosPublicos`.
-   Decidir a tecnologia de UI no começo
-2. deploy em plano gratuito, com as migrations rodando na subida e backup
-   antes de cada migration em produção
+1. pôr no ar na VM Always Free da Oracle (conta em Pay As You Go, domínio,
+   captcha, backup fora da VM e alerta) — passo a passo em `contexto/02-falta.md`
+2. o João usar uma semana de verdade; o que vier dele entra antes do SaaS

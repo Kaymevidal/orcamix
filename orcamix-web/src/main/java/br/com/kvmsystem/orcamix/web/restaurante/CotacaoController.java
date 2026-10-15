@@ -1,6 +1,7 @@
 package br.com.kvmsystem.orcamix.web.restaurante;
 
 import br.com.kvmsystem.orcamix.application.cotacao.ConviteDeCotacao;
+import br.com.kvmsystem.orcamix.application.cotacao.CotacaoParaResponder;
 import br.com.kvmsystem.orcamix.application.cotacao.Painel;
 import br.com.kvmsystem.orcamix.application.cotacao.PainelDeComparacao;
 import br.com.kvmsystem.orcamix.application.cotacao.RodadaDeCotacao;
@@ -24,7 +25,11 @@ import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.item.Item;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
+import br.com.kvmsystem.orcamix.web.apresentacao.FormularioDePrecos;
+import br.com.kvmsystem.orcamix.web.erro.MensagemDeErro;
+import br.com.kvmsystem.orcamix.web.erro.StatusDosErros;
 import br.com.kvmsystem.orcamix.web.seguranca.UsuarioDaSessao;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -37,8 +42,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -123,10 +130,8 @@ class CotacaoController {
     String preparar(@AuthenticationPrincipal UsuarioDaSessao usuario, @RequestParam UUID contagem,
                     @RequestParam String prazo, RedirectAttributes flash) {
         EstabelecimentoId restaurante = usuario.restaurante();
-        Estabelecimento dono = estabelecimentos.findById(restaurante).orElseThrow(() ->
-                new ErroDeAplicacao(Erro.ESTABELECIMENTO_NAO_ENCONTRADO, "estabelecimento " + restaurante));
         RodadaPreparada preparada = rodada.preparar(restaurante, new ContagemId(contagem),
-                prazoEm(prazo, dono.fuso()));
+                prazoEm(prazo, fusoDe(restaurante)));
         List<String> avisos = new ArrayList<>();
         if (!preparada.itensSemContagem().isEmpty()) {
             avisos.add(preparada.itensSemContagem().size() + " item(ns) ficaram de fora porque não foram contados: "
@@ -182,6 +187,66 @@ class CotacaoController {
         return respostaDoPainel(restaurante, id, htmx, modelo);
     }
 
+    @PostMapping("/cotacao/{id}/prazo")
+    String prorrogar(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
+                     @RequestParam String prazo, RedirectAttributes flash) {
+        EstabelecimentoId restaurante = usuario.restaurante();
+        Instant novoPrazo = prazoEm(prazo, fusoDe(restaurante));
+        rodada.prorrogar(restaurante, new CotacaoId(id), novoPrazo);
+        flash.addFlashAttribute("sucesso", "Prazo mudado. Os links aceitam resposta até o novo prazo; "
+                + "avise pelo WhatsApp quem ainda não respondeu.");
+        return "redirect:/cotacao";
+    }
+
+    @PostMapping("/cotacao/{id}/cancelar")
+    String cancelar(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
+                    RedirectAttributes flash) {
+        rodada.cancelar(usuario.restaurante(), new CotacaoId(id));
+        flash.addFlashAttribute("sucesso", "Cotação cancelada. Os links dos fornecedores não aceitam mais "
+                + "resposta. Gere uma cotação nova ou reabra a contagem para corrigir.");
+        return "redirect:/semana";
+    }
+
+    /** O fornecedor respondeu pelo WhatsApp ou por telefone: o restaurante lança os preços por ele. */
+    @GetMapping("/cotacao/{id}/fornecedores/{fornecedor}/precos")
+    String lancarPrecos(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
+                        @PathVariable UUID fornecedor, Model modelo) {
+        CotacaoParaResponder formulario = rodada.paraLancar(usuario.restaurante(), new CotacaoId(id),
+                new FornecedorId(fornecedor));
+        preencherLancamento(modelo, id, fornecedor, formulario, Map.of());
+        return "lancar-precos";
+    }
+
+    @PostMapping("/cotacao/{id}/fornecedores/{fornecedor}/precos")
+    String gravarPrecos(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
+                        @PathVariable UUID fornecedor, @RequestParam Map<String, String> campos, Model modelo,
+                        HttpServletResponse resposta, RedirectAttributes flash) {
+        EstabelecimentoId restaurante = usuario.restaurante();
+        CotacaoParaResponder formulario = rodada.paraLancar(restaurante, new CotacaoId(id),
+                new FornecedorId(fornecedor));
+        try {
+            rodada.lancarPrecos(restaurante, new CotacaoId(id), new FornecedorId(fornecedor),
+                    FormularioDePrecos.ler(formulario, campos, Erro.NUMERO_INVALIDO));
+        } catch (ErroDeAplicacao erro) {
+            // volta para o formulário com o que foi digitado, para não perder o preenchimento
+            resposta.setStatus(StatusDosErros.de(erro.erro()).value());
+            preencherLancamento(modelo, id, fornecedor, formulario, campos);
+            modelo.addAttribute("erro", MensagemDeErro.de(erro));
+            return "lancar-precos";
+        }
+        flash.addFlashAttribute("sucesso", "Preços de " + formulario.nomeFornecedor() + " lançados.");
+        return "redirect:/cotacao#painel";
+    }
+
+    private static void preencherLancamento(Model modelo, UUID cotacao, UUID fornecedor,
+                                            CotacaoParaResponder formulario, Map<String, String> digitado) {
+        modelo.addAttribute("cotacaoId", cotacao);
+        modelo.addAttribute("fornecedorId", fornecedor);
+        modelo.addAttribute("formulario", formulario);
+        modelo.addAttribute("digitado", digitado);
+        modelo.addAttribute("menu", "cotacao");
+    }
+
     @PostMapping("/cotacao/{id}/pedidos")
     String gerarPedidos(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
                         RedirectAttributes flash) {
@@ -229,6 +294,8 @@ class CotacaoController {
         modelo.addAttribute("resumo", comparacao.resumo());
         modelo.addAttribute("economias", comparacao.economiasNoTotal());
         modelo.addAttribute("rascunho", atual.status() == StatusCotacao.RASCUNHO);
+        modelo.addAttribute("prazoAtual", LocalDateTime.ofInstant(atual.prazoLimite(), fusoDe(restaurante))
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
         modelo.addAttribute("trocasDescartadas", atual.trocasDescartadas().stream()
                 .map(item -> atual.itens().get(item).descricao()).sorted().toList());
         modelo.addAttribute("itensSemOferta", comparacao.itensSemOferta().stream()
@@ -270,7 +337,12 @@ class CotacaoController {
         return encontrado == null ? "Fornecedor" : encontrado.nome();
     }
 
-    private static java.time.Instant prazoEm(String digitado, ZoneId fuso) {
+    private ZoneId fusoDe(EstabelecimentoId restaurante) {
+        return estabelecimentos.findById(restaurante).map(Estabelecimento::fuso).orElseThrow(() ->
+                new ErroDeAplicacao(Erro.ESTABELECIMENTO_NAO_ENCONTRADO, "estabelecimento " + restaurante));
+    }
+
+    private static Instant prazoEm(String digitado, ZoneId fuso) {
         try {
             return LocalDateTime.parse(digitado.strip()).atZone(fuso).toInstant();
         } catch (DateTimeParseException e) {

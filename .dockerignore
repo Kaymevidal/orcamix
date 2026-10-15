@@ -3,8 +3,14 @@
 **/target/
 .idea/
 .vscode/
+.cursor/
 *.iml
 *.log
 *.pdf
 backups/
 logs/
+# o .env do servidor tem senha do banco e do captcha: não pode ir para dentro da imagem
+deploy/
+**/.env
+**/*.dump
+contexto/

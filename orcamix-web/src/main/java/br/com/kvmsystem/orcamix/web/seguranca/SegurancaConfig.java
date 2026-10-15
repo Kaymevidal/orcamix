@@ -2,18 +2,26 @@ package br.com.kvmsystem.orcamix.web.seguranca;
 
 import br.com.kvmsystem.orcamix.application.conta.Autenticacao;
 import br.com.kvmsystem.orcamix.web.config.PropriedadesOrcaMix;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 
@@ -21,7 +29,7 @@ import java.time.Duration;
  * A segurança do restaurante: login por e-mail e senha com captcha e limite
  * de tentativas, sessão em cookie, proteção contra CSRF e cabeçalhos de
  * segurança. As páginas por link ({@code /l/**} e {@code /c/**}) ficam
- * abertas, sem login, com limite de requisições por IP.
+ * abertas, sem login, com limite de requisições por IP e por token.
  */
 @Configuration(proxyBeanMethods = false)
 class SegurancaConfig {
@@ -71,14 +79,15 @@ class SegurancaConfig {
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http, AuthenticationProvider autenticador,
                                           VerificadorDeCaptcha captcha, Clock relogio,
-                                          PropriedadesOrcaMix propriedades) throws Exception {
+                                          PropriedadesOrcaMix propriedades, Autenticacao contas)
+            throws Exception {
         PropriedadesOrcaMix.Limites limites = propriedades.limites();
         FiltroDeLogin filtroDeLogin = new FiltroDeLogin(
                 new LimitadorDeTentativas(relogio, limites.janelaDoLogin(), MAXIMO_DE_CHAVES_NA_MEMORIA),
                 captcha, limites.loginPorIp(), limites.falhasPorEmail());
         FiltroDeLimiteDeLinks filtroDeLinks = new FiltroDeLimiteDeLinks(
                 new LimitadorDeTentativas(relogio, Duration.ofMinutes(1), MAXIMO_DE_CHAVES_NA_MEMORIA),
-                limites.requisicoesDeLinkPorMinuto());
+                limites.requisicoesDeLinkPorMinuto(), limites.requisicoesPorTokenPorMinuto());
 
         http
                 .authenticationProvider(autenticador)
@@ -104,6 +113,7 @@ class SegurancaConfig {
                         .logoutSuccessUrl("/entrar?saiu"))
                 // o link já é o segredo: as páginas por link não têm sessão nem token CSRF
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/l/**", "/c/**"))
+                .exceptionHandling(excecoes -> excecoes.accessDeniedHandler(SegurancaConfig::acessoNegado))
                 .headers(cabecalhos -> cabecalhos
                         .contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_DE_CONTEUDO))
                         // o token vai na URL do link: nunca sai do site pelo Referer
@@ -118,7 +128,34 @@ class SegurancaConfig {
                         // nem as telas do restaurante nem as páginas com token aparecem em buscador
                         .addHeaderWriter(new StaticHeadersWriter("X-Robots-Tag", "noindex, nofollow")))
                 .addFilterBefore(filtroDeLinks, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(filtroDeLogin, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(filtroDeLogin, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new FiltroDeSessaoValida(contas), AuthorizationFilter.class);
         return http.build();
+    }
+
+    /**
+     * Formulário aberto por mais tempo que a sessão chega com o token CSRF
+     * vencido. No login e no "sair" isso não é ataque nenhum: volta para a
+     * tela de entrar. No resto, a tela de erro explica; com htmx, a página
+     * recarrega, porque o htmx não mostra resposta de erro.
+     */
+    private static void acessoNegado(HttpServletRequest requisicao, HttpServletResponse resposta,
+                                     AccessDeniedException negado) throws IOException, ServletException {
+        if (negado instanceof CsrfException) {
+            String contexto = requisicao.getContextPath();
+            String caminho = requisicao.getRequestURI().substring(contexto.length());
+            if ("/entrar".equals(caminho)) {
+                resposta.sendRedirect(contexto + "/entrar?erro=expirou");
+                return;
+            }
+            if ("/sair".equals(caminho)) {
+                resposta.sendRedirect(contexto + "/entrar?saiu");
+                return;
+            }
+            if (requisicao.getHeader("HX-Request") != null) {
+                resposta.setHeader("HX-Refresh", "true");
+            }
+        }
+        new AccessDeniedHandlerImpl().handle(requisicao, resposta, negado);
     }
 }

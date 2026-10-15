@@ -118,6 +118,28 @@ class EsquemaDoBancoTest {
     }
 
     @Test
+    void cotacaoCanceladaNaoContaComoEmAndamentoEOPrazoProrrogadoFicaGravado() {
+        CotacaoId primeira = c.rodadaEnviada(Map.of(c.arroz, "13"));
+        c.rodada.prorrogar(c.restaurante, primeira, Cenario.PRAZO.plusSeconds(86_400));
+        assertThat(c.banco.cotacoes.findById(c.restaurante, primeira).orElseThrow().prazoLimite())
+                .isEqualTo(Cenario.PRAZO.plusSeconds(86_400));
+
+        c.rodada.cancelar(c.restaurante, primeira);
+        ContagemId outraContagem = c.contagemFechada(Map.of(c.tomate, "7.7"));
+        Cotacao outra = new Cotacao(CotacaoId.novo(), outraContagem, Cenario.DOMINGO, Cenario.PRAZO,
+                StatusCotacao.RASCUNHO,
+                List.of(new CotacaoFornecedor(c.hortifruti, null, null,
+                        List.of(new CotacaoItem(c.tomate, dec("8"), SituacaoOferta.SEM_RESPOSTA, null, null)))),
+                Map.of());
+
+        c.banco.cotacoes.save(c.restaurante, outra);
+
+        assertThat(c.banco.cotacoes.findById(c.restaurante, primeira).orElseThrow().status())
+                .isEqualTo(StatusCotacao.CANCELADA);
+        assertThat(c.banco.cotacoes.findEmAndamento(c.restaurante)).map(Cotacao::id).contains(outra.id());
+    }
+
+    @Test
     void tokenDeLinkEUnicoNoSistemaInteiro() {
         EstabelecimentoId ana = c.outroRestaurante();
         ItemId azeite = c.cadastroDeItens.cadastrar(ana, "Azeite", Unidade.L, null, null, dec("2"));

@@ -21,6 +21,7 @@ import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.cotacao.MontagemCotacao;
+import br.com.kvmsystem.orcamix.domain.cotacao.RespostaItem;
 import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
@@ -34,6 +35,7 @@ import br.com.kvmsystem.orcamix.domain.necessidade.ResultadoNecessidade;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -138,9 +140,7 @@ public final class RodadaDeCotacao {
     public List<ConviteDeCotacao> enviar(EstabelecimentoId estabelecimento, CotacaoId id) {
         return transacao.inTransaction(() -> {
             Cotacao cotacao = carregar(estabelecimento, id);
-            if (cotacao.status() == StatusCotacao.FECHADA) {
-                throw new ErroDeAplicacao(Erro.COTACAO_FECHADA, "cotação " + id);
-            }
+            exigirEmAndamento(cotacao);
             if (cotacao.status() != StatusCotacao.RASCUNHO) {
                 throw new ErroDeAplicacao(Erro.COTACAO_JA_ENVIADA, "cotação " + id);
             }
@@ -188,6 +188,89 @@ public final class RodadaDeCotacao {
     /** A cotação do restaurante que ainda não virou pedido. */
     public Optional<CotacaoId> emAndamento(EstabelecimentoId estabelecimento) {
         return cotacoes.findEmAndamento(estabelecimento).map(Cotacao::id);
+    }
+
+    /**
+     * Desiste da rodada sem gerar pedido — ninguém respondeu, a contagem
+     * estava errada. Os links dos fornecedores fecham na hora, e a contagem
+     * pode ser cotada de novo (ou reaberta para corrigir).
+     */
+    public void cancelar(EstabelecimentoId estabelecimento, CotacaoId id) {
+        transacao.runInTransaction(() -> {
+            Cotacao cotacao = carregar(estabelecimento, id);
+            exigirEmAndamento(cotacao);
+            cotacao.cancelar();
+            cotacoes.save(estabelecimento, cotacao);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.COTACAO_CANCELADA,
+                    Detalhe.contagem(cotacao.quantidadeQueResponderam(), "fornecedor tinha respondido",
+                            "fornecedores tinham respondido") + " de " + cotacao.fornecedores().size());
+        });
+    }
+
+    /** Muda o prazo: os links voltam a aceitar resposta até o novo prazo, mesmo que o antigo já tenha passado. */
+    public void prorrogar(EstabelecimentoId estabelecimento, CotacaoId id, Instant novoPrazo) {
+        transacao.runInTransaction(() -> {
+            Instant agora = relogio.instant();
+            exigirPrazoFuturo(novoPrazo, agora);
+            Cotacao cotacao = carregar(estabelecimento, id);
+            exigirEmAndamento(cotacao);
+            Instant anterior = cotacao.prazoLimite();
+            cotacao.prorrogar(novoPrazo, agora);
+            cotacoes.save(estabelecimento, cotacao);
+            ZoneId fuso = carregarRestaurante(estabelecimento).fuso();
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.PRAZO_PRORROGADO,
+                    Detalhe.dataEHora(anterior, fuso) + " → " + Detalhe.dataEHora(novoPrazo, fuso));
+        });
+    }
+
+    /** O formulário de preços de um fornecedor, para o restaurante lançar o que ele respondeu por fora. */
+    public CotacaoParaResponder paraLancar(EstabelecimentoId estabelecimento, CotacaoId id,
+                                          FornecedorId fornecedorId) {
+        Cotacao cotacao = carregar(estabelecimento, id);
+        exigirEmAndamento(cotacao);
+        CotacaoFornecedor parte = parteDe(cotacao, fornecedorId);
+        Fornecedor fornecedor = fornecedores.findById(estabelecimento, fornecedorId).orElseThrow(() ->
+                new ErroDeAplicacao(Erro.FORNECEDOR_NAO_ENCONTRADO, "fornecedor " + fornecedorId));
+        return CotacaoParaResponder.de(carregarRestaurante(estabelecimento), fornecedor, cotacao, parte,
+                itens.findAll(estabelecimento));
+    }
+
+    /**
+     * O fornecedor respondeu pelo WhatsApp ou por telefone, e o restaurante
+     * lança os preços por ele. Vale depois do prazo (que só fecha o link) e com
+     * a cotação ainda sem links.
+     */
+    public void lancarPrecos(EstabelecimentoId estabelecimento, CotacaoId id, FornecedorId fornecedorId,
+                             List<PrecoInformado> precos) {
+        List<RespostaItem> respostas = PrecoInformado.respostas(precos);
+        transacao.runInTransaction(() -> {
+            Cotacao cotacao = carregar(estabelecimento, id);
+            exigirEmAndamento(cotacao);
+            parteDe(cotacao, fornecedorId);
+            ErroDeAplicacao.validando(() -> cotacao.lancarResposta(fornecedorId, respostas, relogio.instant()));
+            cotacoes.save(estabelecimento, cotacao);
+            String nome = fornecedores.findById(estabelecimento, fornecedorId).map(Fornecedor::nome)
+                    .orElse("Fornecedor");
+            long comPreco = respostas.stream().filter(RespostaItem::disponivel).count();
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.PRECOS_LANCADOS, nome + ": "
+                    + Detalhe.contagem(comPreco, "item com preço", "itens com preço") + ", "
+                    + Detalhe.contagem(respostas.size() - comPreco, "sem estoque", "sem estoque"));
+        });
+    }
+
+    /** Fechada (virou pedido) ou cancelada, a cotação não muda mais. */
+    public static void exigirEmAndamento(Cotacao cotacao) {
+        if (cotacao.status() == StatusCotacao.FECHADA) {
+            throw new ErroDeAplicacao(Erro.COTACAO_FECHADA, "cotação " + cotacao.id());
+        }
+        if (cotacao.status() == StatusCotacao.CANCELADA) {
+            throw new ErroDeAplicacao(Erro.COTACAO_CANCELADA, "cotação " + cotacao.id());
+        }
+    }
+
+    private static CotacaoFornecedor parteDe(Cotacao cotacao, FornecedorId fornecedor) {
+        return cotacao.fornecedor(fornecedor).orElseThrow(() -> new ErroDeAplicacao(
+                Erro.FORNECEDOR_FORA_DA_COTACAO, "fornecedor " + fornecedor + ", cotação " + cotacao.id()));
     }
 
     private static void exigirPrazoFuturo(Instant prazoLimite, Instant agora) {

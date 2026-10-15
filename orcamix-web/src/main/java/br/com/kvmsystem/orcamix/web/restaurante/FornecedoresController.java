@@ -118,7 +118,7 @@ class FornecedoresController {
     String vincular(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id,
                     @PathVariable UUID item, @RequestParam(required = false) String codigo,
                     @RequestParam(required = false) String embalagem, RedirectAttributes flash) {
-        BigDecimal embalagemMinima = Numeros.decimal(embalagem, Erro.DADOS_INVALIDOS);
+        BigDecimal embalagemMinima = Numeros.decimal(embalagem, Erro.NUMERO_INVALIDO);
         fornecedores.vincularItem(usuario.restaurante(), new FornecedorId(id), new ItemId(item), codigo,
                 embalagemMinima == null ? BigDecimal.ONE : embalagemMinima);
         flash.addFlashAttribute("sucesso", "Item salvo para este fornecedor.");

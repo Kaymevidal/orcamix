@@ -109,7 +109,7 @@ public final class Cenario {
             new CadastroDeFornecedores(banco.fornecedores, banco.itens, banco.catalogo, banco.transacao, registro);
     public final CadastroDeFuncionarios cadastroDeFuncionarios =
             new CadastroDeFuncionarios(banco.funcionarios, banco.transacao, registro);
-    public final ContagemDeEstoque contagem = new ContagemDeEstoque(banco.contagens, banco.itens,
+    public final ContagemDeEstoque contagem = new ContagemDeEstoque(banco.contagens, banco.cotacoes, banco.itens,
             banco.estabelecimentos, banco.transacao, relogio, registro);
     public final ListasDeContagem listas = new ListasDeContagem(banco.contagens, banco.itens, banco.funcionarios,
             tokens, enderecos, banco.transacao, mensagens, registro);

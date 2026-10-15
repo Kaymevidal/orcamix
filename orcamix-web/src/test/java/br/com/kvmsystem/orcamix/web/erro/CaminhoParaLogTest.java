@@ -43,4 +43,15 @@ class CaminhoParaLogTest {
 
         assertThat(CaminhoParaLog.semSegredo(enorme)).hasSizeLessThanOrEqualTo(201);
     }
+
+    @org.junit.jupiter.api.Test
+    void textoDigitadoNaoForjaLinhaNoLog() {
+        String forjado = "abc\r\n2026-10-14 INFO login ok admin\u2028x\tfim";
+
+        assertThat(CaminhoParaLog.umaLinha(forjado))
+                .doesNotContain("\r", "\n", "\u2028", "\t")
+                .startsWith("abc??2026");
+        assertThat(CaminhoParaLog.umaLinha("x".repeat(5_000))).hasSizeLessThanOrEqualTo(201);
+        assertThat(CaminhoParaLog.umaLinha(null)).isEmpty();
+    }
 }

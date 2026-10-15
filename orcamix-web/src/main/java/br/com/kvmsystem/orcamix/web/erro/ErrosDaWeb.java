@@ -15,6 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.FlashMap;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.support.RequestContextUtils;
@@ -39,7 +40,7 @@ class ErrosDaWeb {
     @ExceptionHandler(ErroDeAplicacao.class)
     ModelAndView erroDeAplicacao(ErroDeAplicacao erro, HttpServletRequest requisicao, HttpServletResponse resposta) {
         LOG.info("erro de aplicação {} em {} {}: {}", erro.codigo(), requisicao.getMethod(),
-                CaminhoParaLog.de(requisicao), erro.getMessage());
+                CaminhoParaLog.de(requisicao), CaminhoParaLog.umaLinha(erro.getMessage()));
         MensagemDeErro mensagem = MensagemDeErro.de(erro);
 
         Optional<String> destino = destinoParaVoltar(requisicao);
@@ -58,10 +59,10 @@ class ErrosDaWeb {
     }
 
     /** Um endereço ou campo que não tem o formato esperado (um id que não é id, uma unidade que não existe). */
-    @ExceptionHandler({TypeMismatchException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({TypeMismatchException.class, HttpMessageNotReadableException.class, MultipartException.class})
     ModelAndView formatoInvalido(Exception excecao, HttpServletRequest requisicao) {
         LOG.info("pedido com formato inválido em {} {}: {}", requisicao.getMethod(), CaminhoParaLog.de(requisicao),
-                excecao.getMessage());
+                CaminhoParaLog.umaLinha(excecao.getMessage()));
         return telaDeErro(new MensagemDeErro("WEB-400", "Não foi possível entender este pedido.",
                 "Volte para a tela inicial e tente de novo."), HttpStatus.BAD_REQUEST, paginaPorLink(requisicao));
     }
@@ -84,7 +85,7 @@ class ErrosDaWeb {
                 HttpStatus.INTERNAL_SERVER_ERROR, paginaPorLink(requisicao));
     }
 
-    private static ModelAndView telaDeErro(MensagemDeErro mensagem, HttpStatusCode status, boolean publica) {
+    static ModelAndView telaDeErro(MensagemDeErro mensagem, HttpStatusCode status, boolean publica) {
         Map<String, Object> modelo = new HashMap<>();
         modelo.put("erro", mensagem);
         modelo.put("publica", publica);

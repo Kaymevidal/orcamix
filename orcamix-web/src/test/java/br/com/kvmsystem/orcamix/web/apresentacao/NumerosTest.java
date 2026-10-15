@@ -22,6 +22,10 @@ class NumerosTest {
             vírgula decimal        | 5,50         | 5.50
             ponto decimal          | 5.5          | 5.5
             milhar com vírgula     | 1.234,56     | 1234.56
+            mil com vírgula        | 1.000,00     | 1000
+            mil sem ponto          | 1000         | 1000
+            ponto com 2 decimais   | 12.50        | 12.50
+            ponto com 4 decimais   | 1.2345       | 1.2345
             com R$ e espaços       | R$ 12,90     | 12.90
             espaço nas pontas      |   7,25       | 7.25
             zero                   | 0            | 0
@@ -43,6 +47,14 @@ class NumerosTest {
         assertThatThrownBy(() -> Numeros.decimal(digitado, Erro.PRECO_INVALIDO))
                 .isInstanceOfSatisfying(ErroDeAplicacao.class,
                         erro -> assertThat(erro.erro()).isEqualTo(Erro.PRECO_INVALIDO));
+    }
+
+    @ParameterizedTest(name = "ambíguo: \"{0}\"")
+    @ValueSource(strings = {"1.000", "1.250", "R$ 2.160", "10.000.000", "0.500"})
+    void pontoSeguidoDeTresDigitosSemVirgulaERecusadoEmVezDeAdivinhado(String digitado) {
+        assertThatThrownBy(() -> Numeros.decimal(digitado, Erro.NUMERO_INVALIDO))
+                .isInstanceOfSatisfying(ErroDeAplicacao.class,
+                        erro -> assertThat(erro.erro()).isEqualTo(Erro.NUMERO_INVALIDO));
     }
 
     @Test

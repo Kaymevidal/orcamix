@@ -52,6 +52,10 @@
                            th:href="${coluna.linkWhatsapp}" target="_blank" rel="noopener noreferrer">
                             <svg th:replace="~{icones :: icone('whatsapp')}"></svg>
                             <span th:text="${coluna.resumo.respondeu} ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'">Enviar no WhatsApp</span></a>
+                        <a class="botao secundario pequeno"
+                           th:href="@{/cotacao/{id}/fornecedores/{f}/precos(id=${painel.cotacao.valor},f=${coluna.id.valor})}"
+                           th:title="'Lançar os preços que ' + ${coluna.nome} + ' mandou pelo WhatsApp ou telefone'">
+                            Lançar preços</a>
                     </td>
                 </tr>
                 </tbody>
@@ -201,6 +205,24 @@
         <form th:action="@{/cotacao/{id}/pedidos(id=${painel.cotacao.valor})}" method="post"
               data-confirmar="Gerar os pedidos? A cotação será encerrada e os links dos fornecedores deixam de aceitar resposta.">
             <button class="grande" type="submit">Gerar os pedidos</button>
+        </form>
+    </section>
+
+    <section class="cartao" aria-labelledby="titulo-prazo">
+        <h2 id="titulo-prazo">Prazo e cancelamento</h2>
+        <p>Algum fornecedor perdeu o prazo? Mude o prazo e os links voltam a aceitar resposta até a nova data.</p>
+        <form th:action="@{/cotacao/{id}/prazo(id=${painel.cotacao.valor})}" method="post">
+            <div class="campo campo-curto-largo">
+                <label for="prazo">Novo prazo para os fornecedores responderem</label>
+                <input id="prazo" name="prazo" type="datetime-local" required th:value="${prazoAtual}">
+            </div>
+            <button class="secundario" type="submit">Mudar o prazo</button>
+        </form>
+        <p>Se a contagem estava errada ou ninguém vai responder, cancele: nenhum pedido é gerado e os links
+            deixam de aceitar resposta.</p>
+        <form th:action="@{/cotacao/{id}/cancelar(id=${painel.cotacao.valor})}" method="post"
+              data-confirmar="Cancelar a cotação? Nenhum pedido é gerado e os links dos fornecedores deixam de aceitar resposta. Não dá para desfazer.">
+            <button class="perigo" type="submit">Cancelar a cotação</button>
         </form>
     </section>
 </main>

@@ -46,8 +46,10 @@ class FiltroDeLimiteDeLinksTest {
     }
 
     private final RelogioManual relogio = new RelogioManual();
+    private static final int POR_TOKEN = 5;
+
     private final FiltroDeLimiteDeLinks filtro = new FiltroDeLimiteDeLinks(
-            new LimitadorDeTentativas(relogio, Duration.ofMinutes(1), 1000), POR_MINUTO);
+            new LimitadorDeTentativas(relogio, Duration.ofMinutes(1), 1000), POR_MINUTO, POR_TOKEN);
 
     private MockHttpServletResponse pedir(String metodo, String caminho, String ip, MockFilterChain cadeia)
             throws Exception {
@@ -115,6 +117,23 @@ class FiltroDeLimiteDeLinksTest {
         pedir("GET", "/l/token", "10.0.0.5", cadeia);
 
         assertThat(passou(cadeia)).isTrue();
+    }
+
+    @Test
+    void oMesmoLinkMarteladoDeMuitosIpsTambemPara() throws Exception {
+        for (int i = 0; i < POR_TOKEN; i++) {
+            MockFilterChain cadeia = new MockFilterChain();
+            pedir(i % 2 == 0 ? "GET" : "POST", i % 2 == 0 ? "/c/vazado" : "/c/vazado/", "10.1.0." + i, cadeia);
+            assertThat(passou(cadeia)).isTrue();
+        }
+        MockFilterChain deIpNovo = new MockFilterChain();
+        MockFilterChain outroLink = new MockFilterChain();
+
+        pedir("GET", "/c/vazado", "10.1.0.99", deIpNovo);
+        pedir("GET", "/c/outro", "10.1.0.98", outroLink);
+
+        assertThat(passou(deIpNovo)).isFalse();
+        assertThat(passou(outroLink)).isTrue();
     }
 
     @Test

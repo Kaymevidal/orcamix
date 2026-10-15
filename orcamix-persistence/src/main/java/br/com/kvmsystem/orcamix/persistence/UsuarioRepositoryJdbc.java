@@ -4,12 +4,21 @@ import br.com.kvmsystem.orcamix.application.port.UsuarioRepository;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.usuario.Usuario;
 import br.com.kvmsystem.orcamix.domain.usuario.UsuarioId;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.util.Optional;
 
 /** Usuários do sistema inteiro: a busca por e-mail (o login) é a consulta sem restaurante. */
 public final class UsuarioRepositoryJdbc implements UsuarioRepository {
+
+    private static final RowMapper<Usuario> USUARIO = (resultado, linha) -> new Usuario(
+            new UsuarioId(Colunas.uuid(resultado, "id")),
+            new EstabelecimentoId(Colunas.uuid(resultado, "estabelecimento_id")),
+            resultado.getString("nome"),
+            resultado.getString("email"),
+            resultado.getString("senha_hash"),
+            resultado.getBoolean("ativo"));
 
     private final JdbcClient jdbc;
 
@@ -24,13 +33,19 @@ public final class UsuarioRepositoryJdbc implements UsuarioRepository {
                         from usuario where email = :email
                         """)
                 .param("email", email)
-                .query((resultado, linha) -> new Usuario(
-                        new UsuarioId(Colunas.uuid(resultado, "id")),
-                        new EstabelecimentoId(Colunas.uuid(resultado, "estabelecimento_id")),
-                        resultado.getString("nome"),
-                        resultado.getString("email"),
-                        resultado.getString("senha_hash"),
-                        resultado.getBoolean("ativo")))
+                .query(USUARIO)
+                .optional();
+    }
+
+    @Override
+    public Optional<Usuario> findById(EstabelecimentoId estabelecimento, UsuarioId id) {
+        return jdbc.sql("""
+                        select id, estabelecimento_id, nome, email, senha_hash, ativo
+                        from usuario where estabelecimento_id = :estabelecimento and id = :id
+                        """)
+                .param("estabelecimento", estabelecimento.valor())
+                .param("id", id.valor())
+                .query(USUARIO)
                 .optional();
     }
 

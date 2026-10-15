@@ -120,7 +120,8 @@ class CasosDeUsoConfig {
     @Bean
     ContagemDeEstoque contagemDeEstoque(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio,
                                         RegistroDeAtividades registro) {
-        return new ContagemDeEstoque(p.contagens(), p.itens(), p.estabelecimentos(), transacao, relogio, registro);
+        return new ContagemDeEstoque(p.contagens(), p.cotacoes(), p.itens(), p.estabelecimentos(), transacao, relogio,
+                registro);
     }
 
     @Bean

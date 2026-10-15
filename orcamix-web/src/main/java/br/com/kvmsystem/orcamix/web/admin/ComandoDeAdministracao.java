@@ -63,12 +63,11 @@ class ComandoDeAdministracao implements ApplicationRunner {
                             obrigatorio("orcamix.admin.nome"),
                             obrigatorio("orcamix.admin.email"),
                             senha);
-                    LOG.info("Conta criada para {} ({}).", ambiente.getProperty("orcamix.admin.restaurante"),
-                            ambiente.getProperty("orcamix.admin.email"));
+                    LOG.info("Conta criada para {}.", ambiente.getProperty("orcamix.admin.restaurante"));
                 }
                 case "redefinir-senha" -> {
                     contas.redefinirSenha(obrigatorio("orcamix.admin.email"), senha);
-                    LOG.info("Senha redefinida para {}.", ambiente.getProperty("orcamix.admin.email"));
+                    LOG.info("Senha redefinida.");
                 }
                 default -> throw new IllegalArgumentException(
                         "Comando desconhecido: " + comando + ". Use criar-conta ou redefinir-senha.");

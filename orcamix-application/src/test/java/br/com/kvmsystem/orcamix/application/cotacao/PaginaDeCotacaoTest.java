@@ -96,7 +96,8 @@ class PaginaDeCotacaoTest {
     void linkExpiraNoPrazo() {
         c.relogio.avancar(Duration.between(Cenario.DOMINGO, Cenario.PRAZO).plusSeconds(1));
 
-        assertThat(c.paginaDeCotacao.abrir("tok2").podeResponder()).isFalse();
+        // nem os itens nem o que ele respondeu: link encaminhado não continua abrindo
+        falhaCom(Erro.PRAZO_ENCERRADO, () -> c.paginaDeCotacao.abrir("tok2"));
         falhaCom(Erro.PRAZO_ENCERRADO, () -> c.paginaDeCotacao.responder("tok2", List.of(preco(c.tomate, "50"))));
     }
 
@@ -105,7 +106,7 @@ class PaginaDeCotacaoTest {
         c.paginaDeCotacao.responder("tok2", List.of(preco(c.tomate, "50")));
         c.fechamento.gerarPedidos(c.restaurante, cotacao);
 
-        assertThat(c.paginaDeCotacao.abrir("tok2").podeResponder()).isFalse();
+        falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeCotacao.abrir("tok2"));
         falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeCotacao.responder("tok2", List.of(preco(c.tomate, "40"))));
     }
 }

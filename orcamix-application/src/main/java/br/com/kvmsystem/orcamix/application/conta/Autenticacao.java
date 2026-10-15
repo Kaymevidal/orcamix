@@ -7,6 +7,8 @@ import br.com.kvmsystem.orcamix.domain.auditoria.Autor;
 import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.usuario.Usuario;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -51,6 +53,20 @@ public final class Autenticacao {
         }
         registro.por(usuario.estabelecimento(), Autor.usuario(usuario.id(), usuario.nome()), TipoDeAtividade.ENTRADA,
                 "Entrou com e-mail e senha");
-        return Optional.of(new UsuarioLogado(usuario.id(), usuario.estabelecimento(), usuario.nome()));
+        return Optional.of(UsuarioLogado.de(usuario));
+    }
+
+    /**
+     * A sessão aberta continua valendo? Não, se o usuário foi desativado ou se a
+     * senha foi trocada depois que ele entrou — senão, quem pegou a senha
+     * antiga continuaria dentro até a sessão expirar.
+     */
+    public boolean continuaValida(UsuarioLogado logado) {
+        return usuarios.findById(logado.estabelecimento(), logado.usuario())
+                .filter(Usuario::ativo)
+                .map(usuario -> MessageDigest.isEqual(
+                        UsuarioLogado.carimboDe(usuario).getBytes(StandardCharsets.UTF_8),
+                        logado.carimbo().getBytes(StandardCharsets.UTF_8)))
+                .orElse(false);
     }
 }

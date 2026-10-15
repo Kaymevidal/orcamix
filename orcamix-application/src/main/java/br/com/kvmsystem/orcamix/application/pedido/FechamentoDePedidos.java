@@ -4,6 +4,7 @@ import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
 import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.cotacao.Painel;
 import br.com.kvmsystem.orcamix.application.cotacao.PainelDeComparacao;
+import br.com.kvmsystem.orcamix.application.cotacao.RodadaDeCotacao;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
@@ -17,7 +18,6 @@ import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
 import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
-import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
@@ -79,9 +79,7 @@ public final class FechamentoDePedidos {
         return transacao.inTransaction(() -> {
             Cotacao cotacao = cotacoes.findById(estabelecimento, id)
                     .orElseThrow(() -> new ErroDeAplicacao(Erro.COTACAO_NAO_ENCONTRADA, "cotação " + id));
-            if (cotacao.status() == StatusCotacao.FECHADA) {
-                throw new ErroDeAplicacao(Erro.COTACAO_FECHADA, "cotação " + id);
-            }
+            RodadaDeCotacao.exigirEmAndamento(cotacao);
             Painel atual = painel.montar(estabelecimento, id);
             if (atual.comparacao().escolhas().isEmpty()) {
                 throw new ErroDeAplicacao(Erro.NENHUM_ITEM_ESCOLHIDO, "cotação " + id);

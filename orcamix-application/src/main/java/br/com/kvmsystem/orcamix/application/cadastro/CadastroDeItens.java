@@ -13,8 +13,12 @@ import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import br.com.kvmsystem.orcamix.domain.item.Unidade;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /** Cadastro de itens do restaurante. Item nunca é apagado, só desativado. */
 public final class CadastroDeItens {
@@ -40,6 +44,45 @@ public final class CadastroDeItens {
                             + Detalhe.quantidade(item.consumoSemanal()) + " por semana");
         });
         return item.id();
+    }
+
+    /**
+     * Cadastra de uma vez os itens colados da planilha. Tudo ou nada: se uma
+     * linha for inválida, nenhuma entra. Nome que já existe (mesmo desativado,
+     * sem diferença de maiúscula) fica como está, para colar a mesma planilha
+     * duas vezes não duplicar o cadastro.
+     */
+    public ItensImportados importar(EstabelecimentoId estabelecimento, List<ItemParaImportar> linhas) {
+        if (linhas == null || linhas.isEmpty()) {
+            throw new ErroDeAplicacao(Erro.DADOS_INVALIDOS, "nenhum item para importar");
+        }
+        return transacao.inTransaction(() -> {
+            Set<String> nomes = new HashSet<>();
+            itens.findAll(estabelecimento).forEach(item -> nomes.add(chaveDoNome(item.descricao())));
+            List<Item> novos = new ArrayList<>();
+            List<String> repetidos = new ArrayList<>();
+            for (ItemParaImportar linha : linhas) {
+                Item item = ErroDeAplicacao.validando(() -> new Item(ItemId.novo(), linha.descricao(),
+                        linha.unidade(), linha.categoria(), linha.localEstoque(), linha.consumoSemanal(), true));
+                if (nomes.add(chaveDoNome(item.descricao()))) {
+                    novos.add(item);
+                } else {
+                    repetidos.add(item.descricao());
+                }
+            }
+            novos.forEach(item -> itens.save(estabelecimento, item));
+            List<String> cadastrados = novos.stream().map(Item::descricao).toList();
+            if (!cadastrados.isEmpty()) {
+                registro.peloUsuario(estabelecimento, TipoDeAtividade.ITENS_IMPORTADOS,
+                        Detalhe.contagem(cadastrados.size(), "item", "itens") + ": "
+                                + String.join(", ", cadastrados));
+            }
+            return new ItensImportados(cadastrados, repetidos);
+        });
+    }
+
+    private static String chaveDoNome(String descricao) {
+        return descricao.strip().toLowerCase(Locale.ROOT);
     }
 
     /** A unidade não muda depois do cadastro — veja {@link Item}. */

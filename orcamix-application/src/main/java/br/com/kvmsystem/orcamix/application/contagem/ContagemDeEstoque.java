@@ -5,6 +5,7 @@ import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
+import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
 import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
 import br.com.kvmsystem.orcamix.application.port.ItemRepository;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
@@ -12,6 +13,8 @@ import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
 import br.com.kvmsystem.orcamix.domain.contagem.ListaDeContagem;
+import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
+import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.item.Item;
@@ -27,16 +30,18 @@ import java.util.Optional;
 public final class ContagemDeEstoque {
 
     private final ContagemRepository contagens;
+    private final CotacaoRepository cotacoes;
     private final ItemRepository itens;
     private final EstabelecimentoRepository estabelecimentos;
     private final TransactionRunner transacao;
     private final Clock relogio;
     private final RegistroDeAtividades registro;
 
-    public ContagemDeEstoque(ContagemRepository contagens, ItemRepository itens,
+    public ContagemDeEstoque(ContagemRepository contagens, CotacaoRepository cotacoes, ItemRepository itens,
                              EstabelecimentoRepository estabelecimentos, TransactionRunner transacao, Clock relogio,
                              RegistroDeAtividades registro) {
         this.contagens = contagens;
+        this.cotacoes = cotacoes;
         this.itens = itens;
         this.estabelecimentos = estabelecimentos;
         this.transacao = transacao;
@@ -123,6 +128,35 @@ public final class ContagemDeEstoque {
             registro.peloUsuario(estabelecimento, TipoDeAtividade.CONTAGEM_FECHADA,
                     "Contagem de " + Detalhe.data(contagem.data()) + ": " + contagem.estoqueContado().size()
                             + " de " + Detalhe.contagem(ativos, "item contado", "itens contados"));
+        });
+    }
+
+    /**
+     * Volta a contagem fechada para aberta, para corrigir um número antes de
+     * cotar. Só a mais recente, e só se ela ainda não virou cotação — ou se a
+     * cotação foi cancelada. Cotação em cima de contagem reaberta compraria com
+     * números que já não são os da tela.
+     */
+    public void reabrir(EstabelecimentoId estabelecimento, ContagemId contagemId) {
+        transacao.runInTransaction(() -> {
+            Contagem contagem = carregar(estabelecimento, contagemId);
+            if (contagem.aberta() || contagens.findAberta(estabelecimento).isPresent()) {
+                throw new ErroDeAplicacao(Erro.CONTAGEM_JA_ABERTA, "contagem " + contagemId);
+            }
+            boolean maisRecente = contagens.findMaisRecente(estabelecimento)
+                    .filter(recente -> recente.id().equals(contagemId)).isPresent();
+            if (!maisRecente) {
+                throw new ErroDeAplicacao(Erro.CONTAGEM_ANTIGA, "contagem " + contagemId);
+            }
+            Optional<Cotacao> cotacao = cotacoes.findMaisRecente(estabelecimento)
+                    .filter(c -> c.contagem().equals(contagemId) && c.status() != StatusCotacao.CANCELADA);
+            if (cotacao.isPresent()) {
+                throw new ErroDeAplicacao(Erro.CONTAGEM_JA_COTADA, "cotação " + cotacao.get().id());
+            }
+            contagem.reabrir();
+            contagens.save(estabelecimento, contagem);
+            registro.peloUsuario(estabelecimento, TipoDeAtividade.CONTAGEM_REABERTA,
+                    "Contagem de " + Detalhe.data(contagem.data()));
         });
     }
 

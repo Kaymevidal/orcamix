@@ -42,7 +42,7 @@ public final class AdministracaoDeContas {
         exigirSenhaForte(senha);
         return transacao.inTransaction(() -> {
             if (usuarios.findByEmail(emailNormalizado).isPresent()) {
-                throw new ErroDeAplicacao(Erro.EMAIL_EM_USO, emailNormalizado);
+                throw new ErroDeAplicacao(Erro.EMAIL_EM_USO, null);
             }
             Estabelecimento restaurante = ErroDeAplicacao.validando(() -> Estabelecimento.novo(nomeDoRestaurante, fuso));
             Usuario usuario = ErroDeAplicacao.validando(() ->
@@ -59,7 +59,7 @@ public final class AdministracaoDeContas {
         exigirSenhaForte(novaSenha);
         transacao.runInTransaction(() -> {
             Usuario usuario = usuarios.findByEmail(emailNormalizado)
-                    .orElseThrow(() -> new ErroDeAplicacao(Erro.USUARIO_NAO_ENCONTRADO, emailNormalizado));
+                    .orElseThrow(() -> new ErroDeAplicacao(Erro.USUARIO_NAO_ENCONTRADO, null));
             usuario.trocarSenha(codificador.codificar(novaSenha));
             usuarios.save(usuario);
         });
@@ -69,7 +69,7 @@ public final class AdministracaoDeContas {
         try {
             return Validacoes.exigirEmail(email, "email");
         } catch (IllegalArgumentException | NullPointerException e) {
-            throw new ErroDeAplicacao(Erro.EMAIL_INVALIDO, String.valueOf(email), e);
+            throw new ErroDeAplicacao(Erro.EMAIL_INVALIDO, e.getMessage(), e);
         }
     }
 

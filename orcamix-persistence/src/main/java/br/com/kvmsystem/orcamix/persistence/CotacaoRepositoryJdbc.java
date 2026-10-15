@@ -74,8 +74,8 @@ public final class CotacaoRepositoryJdbc implements CotacaoRepository {
 
     @Override
     public Optional<Cotacao> findEmAndamento(EstabelecimentoId estabelecimento) {
-        return jdbc.sql(CABECALHO + " where c.estabelecimento_id = :estabelecimento and c.status <> 'FECHADA'"
-                        + " for update")
+        return jdbc.sql(CABECALHO + " where c.estabelecimento_id = :estabelecimento"
+                        + " and c.status not in ('FECHADA', 'CANCELADA') for update")
                 .param("estabelecimento", estabelecimento.valor())
                 .query(CotacaoRepositoryJdbc::cabecalho)
                 .optional()
@@ -114,12 +114,13 @@ public final class CotacaoRepositoryJdbc implements CotacaoRepository {
             UUID restaurante = estabelecimento.valor();
             UUID id = cotacao.id().valor();
 
-            // a contagem de origem e os prazos não mudam depois de montada, como no domínio
+            // a contagem de origem e a abertura não mudam depois de montada, como no domínio; o prazo pode ser prorrogado
             int linhas = jdbc.sql("""
                             insert into cotacao (id, estabelecimento_id, contagem_id, data_abertura,
                                                  prazo_limite, status)
                             values (:id, :estabelecimento, :contagem, :dataAbertura, :prazoLimite, :status)
-                            on conflict (id) do update set status = excluded.status
+                            on conflict (id) do update set status = excluded.status,
+                                                           prazo_limite = excluded.prazo_limite
                             where cotacao.estabelecimento_id = excluded.estabelecimento_id
                             """)
                     .param("id", id)

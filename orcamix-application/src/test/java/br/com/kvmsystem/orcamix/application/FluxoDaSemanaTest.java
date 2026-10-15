@@ -8,6 +8,7 @@ import br.com.kvmsystem.orcamix.application.cotacao.CotacaoParaResponder;
 import br.com.kvmsystem.orcamix.application.cotacao.CotacaoParaResponder.ItemParaCotar;
 import br.com.kvmsystem.orcamix.application.cotacao.Painel;
 import br.com.kvmsystem.orcamix.application.cotacao.RodadaPreparada;
+import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.pedido.PedidoParaEnviar;
 import br.com.kvmsystem.orcamix.application.teste.Cenario;
 import br.com.kvmsystem.orcamix.domain.comparacao.Escolha;
@@ -29,6 +30,7 @@ import java.util.Map;
 import static br.com.kvmsystem.orcamix.application.teste.Cenario.dec;
 import static br.com.kvmsystem.orcamix.application.teste.Cenario.naoTem;
 import static br.com.kvmsystem.orcamix.application.teste.Cenario.preco;
+import static br.com.kvmsystem.orcamix.application.teste.Verificacoes.falhaCom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -90,7 +92,6 @@ class FluxoDaSemanaTest {
         // 5. o atacado abre a página: só os itens dele, com a quantidade já na embalagem dele
         CotacaoParaResponder paginaDoAtacado = c.paginaDeCotacao.abrir("tok4");
         assertThat(paginaDoAtacado.nomeEstabelecimento()).isEqualTo("Restaurante do João");
-        assertThat(paginaDoAtacado.podeResponder()).isTrue();
         assertThat(paginaDoAtacado.itens())
                 .extracting(ItemParaCotar::descricao, i -> i.quantidade().toPlainString())
                 .containsExactly(tuple("Arroz agulhinha", "10"), tuple("Feijão carioca", "6"), tuple("Tomate", "4"));
@@ -125,7 +126,7 @@ class FluxoDaSemanaTest {
         List<PedidoId> pedidos = c.fechamento.gerarPedidos(c.restaurante, cotacao);
         assertThat(pedidos).hasSize(2);
         assertThat(c.rodada.emAndamento(c.restaurante)).isEmpty();
-        assertThat(c.paginaDeCotacao.abrir("tok4").podeResponder()).isFalse();
+        falhaCom(Erro.LINK_ENCERRADO, () -> c.paginaDeCotacao.abrir("tok4"));
 
         PedidoParaEnviar doAtacado = c.fechamento.paraEnviar(c.restaurante, pedidos.get(0));
         assertThat(doAtacado.total()).isEqualTo(dec("94.10"));

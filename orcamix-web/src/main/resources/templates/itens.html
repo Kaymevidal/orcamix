@@ -49,6 +49,32 @@
         </form>
     </section>
 
+    <section class="cartao" id="planilha" aria-labelledby="titulo-planilha">
+        <h2 id="titulo-planilha">Colar da planilha</h2>
+        <p>Tem os itens numa planilha? Selecione as linhas no Excel ou no Google Planilhas, copie e cole aqui.
+            As colunas, nesta ordem: <strong>nome</strong>, <strong>unidade</strong> (kg, un, cx, L ou maço),
+            <strong>consumo por semana</strong>, onde fica e categoria — as duas últimas são opcionais.
+            Também dá para digitar separando com ponto e vírgula.</p>
+        <div class="aviso erro" role="alert" th:if="${problemasDaPlanilha != null}">
+            <svg th:replace="~{icones :: icone('erro')}"></svg>
+            <div>
+                <strong>Nenhum item foi cadastrado. Corrija estas linhas e cole de novo:</strong>
+                <ul>
+                    <li th:each="problema : ${problemasDaPlanilha}" th:text="${problema}">Linha 2: falta a unidade.</li>
+                </ul>
+            </div>
+        </div>
+        <form th:action="@{/itens/importar}" method="post">
+            <div class="campo">
+                <label for="planilha-texto">Itens, um por linha</label>
+                <textarea id="planilha-texto" name="planilha" rows="6" required maxlength="100000"
+                          placeholder="Arroz agulhinha;kg;20;Despensa;Grãos&#10;Tomate;cx;10;Câmara fria"
+                          th:text="${planilha}"></textarea>
+            </div>
+            <button class="secundario" type="submit">Cadastrar os itens colados</button>
+        </form>
+    </section>
+
     <section class="cartao" aria-labelledby="titulo-cadastrados">
         <div class="cartao-titulo">
             <h2 id="titulo-cadastrados">Itens cadastrados</h2>

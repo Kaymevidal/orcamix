@@ -1,6 +1,5 @@
 package br.com.kvmsystem.orcamix.application.cotacao;
 
-import br.com.kvmsystem.orcamix.application.cotacao.CotacaoParaResponder.ItemParaCotar;
 import br.com.kvmsystem.orcamix.application.auditoria.Detalhe;
 import br.com.kvmsystem.orcamix.application.auditoria.RegistroDeAtividades;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
@@ -16,19 +15,13 @@ import br.com.kvmsystem.orcamix.domain.auditoria.TipoDeAtividade;
 import br.com.kvmsystem.orcamix.domain.cotacao.Cotacao;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoFornecedor;
 import br.com.kvmsystem.orcamix.domain.cotacao.RespostaItem;
-import br.com.kvmsystem.orcamix.domain.cotacao.StatusCotacao;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
-import br.com.kvmsystem.orcamix.domain.item.Item;
-import br.com.kvmsystem.orcamix.domain.item.ItemId;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * A página que o fornecedor abre pelo link do WhatsApp, sem cadastro e sem
@@ -57,26 +50,20 @@ public final class PaginaDeCotacao {
         this.registro = registro;
     }
 
+    /**
+     * Depois do prazo, ou quando a cotação vira pedido, o link fecha: não
+     * mostra mais nem os itens nem o que ele respondeu. Link encaminhado no
+     * WhatsApp não deve continuar abrindo.
+     */
     public CotacaoParaResponder abrir(String token) {
         NoEstabelecimento<Cotacao> encontrada = carregar(token);
         EstabelecimentoId estabelecimento = encontrada.estabelecimento();
         Cotacao cotacao = encontrada.valor();
+        exigirRecebendoRespostas(cotacao, relogio.instant());
         CotacaoFornecedor parte = cotacao.fornecedorPorToken(token).orElseThrow();
         Fornecedor fornecedor = fornecedores.findById(estabelecimento, parte.fornecedor()).orElseThrow();
         Estabelecimento restaurante = estabelecimentos.findById(estabelecimento).orElseThrow();
-        Map<ItemId, Item> itensPorId = itens.findAll(estabelecimento).stream()
-                .collect(Collectors.toMap(Item::id, Function.identity()));
-
-        List<ItemParaCotar> itensParaCotar = parte.itens().stream()
-                .map(cotacaoItem -> {
-                    Item item = itensPorId.get(cotacaoItem.item());
-                    return new ItemParaCotar(item.id(), item.descricao(), item.unidade(),
-                            cotacaoItem.quantidadeSolicitada(), cotacaoItem.situacao(),
-                            cotacaoItem.precoUnitario(), cotacaoItem.observacao());
-                })
-                .toList();
-        return new CotacaoParaResponder(restaurante.nome(), fornecedor.nome(), cotacao.prazoLimite(),
-                restaurante.fuso(), cotacao.recebendoRespostas(relogio.instant()), itensParaCotar);
+        return CotacaoParaResponder.de(restaurante, fornecedor, cotacao, parte, itens.findAll(estabelecimento));
     }
 
     /**
@@ -85,28 +72,13 @@ public final class PaginaDeCotacao {
      * anterior nos itens que vierem preenchidos.
      */
     public void responder(String token, List<PrecoInformado> precos) {
-        for (PrecoInformado preco : precos) {
-            if (!preco.naoTenho() && preco.preco() != null && preco.preco().signum() <= 0) {
-                throw new ErroDeAplicacao(Erro.PRECO_INVALIDO, "item " + preco.item() + ": " + preco.preco());
-            }
-        }
-        List<RespostaItem> respostas = precos.stream()
-                .filter(preco -> !preco.emBranco())
-                .map(preco -> preco.naoTenho()
-                        ? new RespostaItem(preco.item(), false, null, preco.observacao())
-                        : new RespostaItem(preco.item(), true, preco.preco(), preco.observacao()))
-                .toList();
+        List<RespostaItem> respostas = PrecoInformado.respostas(precos);
 
         transacao.runInTransaction(() -> {
             NoEstabelecimento<Cotacao> encontrada = carregar(token);
             Cotacao cotacao = encontrada.valor();
             Instant agora = relogio.instant();
-            if (cotacao.status() == StatusCotacao.FECHADA) {
-                throw new ErroDeAplicacao(Erro.LINK_ENCERRADO, "cotação " + cotacao.id() + " fechada");
-            }
-            if (!cotacao.recebendoRespostas(agora)) {
-                throw new ErroDeAplicacao(Erro.PRAZO_ENCERRADO, "prazo " + cotacao.prazoLimite() + ", agora " + agora);
-            }
+            exigirRecebendoRespostas(cotacao, agora);
             CotacaoFornecedor parte = cotacao.fornecedorPorToken(token).orElseThrow();
             ErroDeAplicacao.validando(() -> cotacao.registrarResposta(parte.fornecedor(), respostas, agora));
             cotacoes.save(encontrada.estabelecimento(), cotacao);
@@ -121,6 +93,15 @@ public final class PaginaDeCotacao {
                             + Detalhe.contagem(naoTem, "sem estoque", "sem estoque")
                             + (emBranco > 0 ? ", " + Detalhe.contagem(emBranco, "em branco", "em branco") : ""));
         });
+    }
+
+    private static void exigirRecebendoRespostas(Cotacao cotacao, Instant agora) {
+        if (!cotacao.status().emAndamento()) {
+            throw new ErroDeAplicacao(Erro.LINK_ENCERRADO, "cotação " + cotacao.id() + " " + cotacao.status());
+        }
+        if (!cotacao.recebendoRespostas(agora)) {
+            throw new ErroDeAplicacao(Erro.PRAZO_ENCERRADO, "prazo " + cotacao.prazoLimite() + ", agora " + agora);
+        }
     }
 
     private NoEstabelecimento<Cotacao> carregar(String token) {

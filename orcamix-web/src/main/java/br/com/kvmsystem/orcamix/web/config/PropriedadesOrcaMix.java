@@ -38,10 +38,13 @@ public record PropriedadesOrcaMix(
      * @param loginPorIp          tentativas de login (certas ou erradas) por IP na janela
      * @param falhasPorEmail      senhas erradas para o mesmo e-mail na janela
      * @param requisicoesDeLinkPorMinuto páginas de link (funcionário e fornecedor) por IP por minuto
+     * @param requisicoesPorTokenPorMinuto o mesmo link, de qualquer IP, por minuto: uma pessoa
+     *                                     abrindo e enviando a página não chega perto disso
      */
     public record Limites(@DefaultValue("15m") Duration janelaDoLogin,
                           @DefaultValue("30") int loginPorIp,
                           @DefaultValue("5") int falhasPorEmail,
-                          @DefaultValue("120") int requisicoesDeLinkPorMinuto) {
+                          @DefaultValue("120") int requisicoesDeLinkPorMinuto,
+                          @DefaultValue("30") int requisicoesPorTokenPorMinuto) {
     }
 }

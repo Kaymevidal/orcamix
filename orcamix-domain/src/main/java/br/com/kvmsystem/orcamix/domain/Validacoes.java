@@ -40,12 +40,16 @@ public final class Validacoes {
         return valor;
     }
 
-    /** E.164: "+", código do país e número, só dígitos. Ex.: +5515999998888. É o que o link wa.me aceita. */
+    /**
+     * E.164: "+", código do país e número, só dígitos. Ex.: +5515999998888. É o que o link wa.me aceita.
+     * A mensagem não repete o telefone nem o e-mail (abaixo): ela vai para o log, e dado pessoal não.
+     */
     public static String exigirTelefoneE164(String telefone, String campo) {
         String valor = exigirTexto(telefone, campo);
         if (!E164.matcher(valor).matches()) {
             throw new IllegalArgumentException(
-                    campo + " deve estar no formato E.164 (ex.: +5515999998888): " + valor);
+                    campo + " deve estar no formato E.164 (ex.: +5515999998888), veio com "
+                            + valor.length() + " caracteres");
         }
         return valor;
     }
@@ -60,7 +64,7 @@ public final class Validacoes {
     public static String exigirEmail(String email, String campo) {
         String valor = exigirTexto(email, campo).toLowerCase(Locale.ROOT);
         if (!EMAIL.matcher(valor).matches()) {
-            throw new IllegalArgumentException(campo + " não é um e-mail válido: " + valor);
+            throw new IllegalArgumentException(campo + " não é um e-mail válido");
         }
         return valor;
     }

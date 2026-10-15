@@ -1,13 +1,17 @@
 package br.com.kvmsystem.orcamix.web.restaurante;
 
 import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeItens;
+import br.com.kvmsystem.orcamix.application.cadastro.ItensImportados;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.domain.item.Item;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import br.com.kvmsystem.orcamix.domain.item.Unidade;
 import br.com.kvmsystem.orcamix.web.apresentacao.Numeros;
+import br.com.kvmsystem.orcamix.web.apresentacao.PlanilhaDeItens;
 import br.com.kvmsystem.orcamix.web.seguranca.UsuarioDaSessao;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -52,6 +56,27 @@ class ItensController {
         return "redirect:/itens";
     }
 
+    /** Vários itens de uma vez, colados da planilha. Linha com problema volta para corrigir; nenhuma entra. */
+    @PostMapping("/itens/importar")
+    String importar(@AuthenticationPrincipal UsuarioDaSessao usuario, @RequestParam String planilha, Model modelo,
+                    HttpServletResponse resposta, RedirectAttributes flash) {
+        PlanilhaDeItens.Leitura leitura = PlanilhaDeItens.ler(planilha);
+        if (leitura.temProblema()) {
+            resposta.setStatus(HttpStatus.BAD_REQUEST.value());
+            listar(usuario, modelo);
+            modelo.addAttribute("planilha", planilha);
+            modelo.addAttribute("problemasDaPlanilha", leitura.problemas());
+            return "itens";
+        }
+        ItensImportados importados = cadastro.importar(usuario.restaurante(), leitura.itens());
+        flash.addFlashAttribute("sucesso", importados.cadastrados().size() + " item(ns) cadastrado(s).");
+        if (!importados.repetidos().isEmpty()) {
+            flash.addFlashAttribute("avisos", List.of("Já estavam no cadastro e ficaram como estavam: "
+                    + String.join(", ", importados.repetidos()) + "."));
+        }
+        return "redirect:/itens";
+    }
+
     @GetMapping("/itens/{id}")
     String editar(@AuthenticationPrincipal UsuarioDaSessao usuario, @PathVariable UUID id, Model modelo) {
         Item item = cadastro.listarTodos(usuario.restaurante()).stream()
@@ -92,7 +117,7 @@ class ItensController {
 
     /** Consumo em branco vale zero: o item entra no cadastro e nunca vira "a comprar" até ter consumo. */
     private static BigDecimal consumo(String digitado) {
-        BigDecimal consumo = Numeros.decimal(digitado, Erro.DADOS_INVALIDOS);
+        BigDecimal consumo = Numeros.decimal(digitado, Erro.NUMERO_INVALIDO);
         return consumo == null ? BigDecimal.ZERO : consumo;
     }
 }

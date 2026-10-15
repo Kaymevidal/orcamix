@@ -58,6 +58,22 @@ class LoginEHeadersWebTest extends IntegracaoWeb {
     }
 
     @Test
+    void senhaRedefinidaDerrubaASessaoQueJaEstavaAberta() throws Exception {
+        String email = emailDeUmaContaNova();
+        MvcResult login = web.perform(post("/entrar").with(csrf()).param("email", email).param("senha", SENHA))
+                .andExpect(redirectedUrl("/semana")).andReturn();
+        MockHttpSession sessao = (MockHttpSession) login.getRequest().getSession(false);
+        web.perform(get("/semana").session(sessao)).andExpect(status().isOk());
+
+        contas.redefinirSenha(email, "outra-senha-boa-456");
+
+        web.perform(get("/semana").session(sessao)).andExpect(redirectedUrl("/entrar?erro=sessao"));
+        assertThat(sessao.isInvalid()).isTrue();
+        assertThat(web.perform(get("/entrar").param("erro", "sessao")).andReturn().getResponse()
+                .getContentAsString()).contains("Sua sessão terminou");
+    }
+
+    @Test
     void senhaErradaEEmailInexistenteRespondemIgual() throws Exception {
         String email = emailDeUmaContaNova();
 
@@ -89,8 +105,48 @@ class LoginEHeadersWebTest extends IntegracaoWeb {
 
         web.perform(post("/itens").with(como(joao)).param("descricao", "Arroz").param("unidade", "KG"))
                 .andExpect(status().isForbidden());
-        web.perform(post("/entrar").param("email", "a@b.com").param("senha", SENHA))
-                .andExpect(status().isForbidden());
+        // htmx não mostra resposta de erro: a página recarrega e pega um token novo
+        web.perform(post("/itens").with(como(joao)).header("HX-Request", "true").param("descricao", "Arroz"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string("HX-Refresh", "true"));
+    }
+
+    @Test
+    void loginComFormularioVencidoNaoEntraEExplicaEmPortugues() throws Exception {
+        String email = emailDeUmaContaNova();
+
+        MvcResult tentativa = web.perform(post("/entrar").param("email", email).param("senha", SENHA))
+                .andExpect(redirectedUrl("/entrar?erro=expirou")).andReturn();
+        assertThat(tentativa.getRequest().getSession(false))
+                .satisfiesAnyOf(sessao -> assertThat(sessao).isNull(),
+                        sessao -> assertThat(sessao.getAttribute("SPRING_SECURITY_CONTEXT")).isNull());
+        assertThat(web.perform(get("/entrar").param("erro", "expirou")).andReturn().getResponse()
+                .getContentAsString()).contains("A página ficou aberta tempo demais");
+        web.perform(post("/sair")).andExpect(redirectedUrl("/entrar?saiu"));
+    }
+
+    @Test
+    void erroBarradoAntesDoControllerViraTelaEmPortugues() throws Exception {
+        String csrfVencido = web.perform(get("/error")
+                        .requestAttr("jakarta.servlet.error.status_code", 403)
+                        .requestAttr("jakarta.servlet.error.request_uri", "/itens")
+                        .requestAttr("SPRING_SECURITY_403_EXCEPTION",
+                                new org.springframework.security.web.csrf.MissingCsrfTokenException("x")))
+                .andExpect(status().isForbidden()).andReturn().getResponse().getContentAsString();
+        String recusado = web.perform(get("/error")
+                        .requestAttr("jakarta.servlet.error.status_code", 400)
+                        .requestAttr("jakarta.servlet.error.request_uri", "/c/abc;x=1"))
+                .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString();
+        String quebrado = web.perform(get("/error")
+                        .requestAttr("jakarta.servlet.error.status_code", 500)
+                        .requestAttr("jakarta.servlet.error.exception", new IllegalStateException("segredo interno")))
+                .andExpect(status().isInternalServerError()).andReturn().getResponse().getContentAsString();
+
+        assertThat(csrfVencido).contains("A página ficou aberta tempo demais", "WEB-403")
+                .doesNotContain("Whitelabel", "Forbidden");
+        // página por link: sem o caminho para as telas do restaurante
+        assertThat(recusado).contains("WEB-400").doesNotContain("Voltar para a tela inicial", "Bad Request");
+        assertThat(quebrado).contains("SIS-").doesNotContain("segredo interno", "IllegalStateException");
     }
 
     @Test

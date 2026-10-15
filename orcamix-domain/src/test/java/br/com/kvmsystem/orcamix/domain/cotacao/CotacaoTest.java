@@ -242,6 +242,74 @@ class CotacaoTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void canceladaFechaOsLinksENaoAceitaMaisNada() {
+        Cotacao cotacao = enviada();
+
+        cotacao.cancelar();
+
+        assertThat(cotacao.status()).isEqualTo(StatusCotacao.CANCELADA);
+        assertThat(cotacao.status().emAndamento()).isFalse();
+        assertThat(cotacao.recebendoRespostas(AGORA)).isFalse();
+        assertThatThrownBy(cotacao::fechar).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(cotacao::cancelar).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cotacao.escolherFornecedor(tomate.id(), ceasa))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cotacao.lancarResposta(ceasa, List.of(), AGORA))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> cotacao.prorrogar(PRAZO.plusSeconds(60), AGORA))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void fechadaNaoCancela() {
+        Cotacao cotacao = enviada();
+        cotacao.fechar();
+
+        assertThatThrownBy(cotacao::cancelar).isInstanceOf(IllegalStateException.class);
+        assertThat(cotacao.status()).isEqualTo(StatusCotacao.FECHADA);
+    }
+
+    @Test
+    void prorrogarReabreOLinkAteONovoPrazo() {
+        Cotacao cotacao = enviada();
+        Instant depoisDoPrazo = PRAZO.plusSeconds(3600);
+        Instant novoPrazo = PRAZO.plus(1, ChronoUnit.DAYS);
+        assertThat(cotacao.recebendoRespostas(depoisDoPrazo)).isFalse();
+
+        cotacao.prorrogar(novoPrazo, depoisDoPrazo);
+
+        assertThat(cotacao.prazoLimite()).isEqualTo(novoPrazo);
+        assertThat(cotacao.recebendoRespostas(depoisDoPrazo)).isTrue();
+        assertThat(cotacao.recebendoRespostas(novoPrazo.plusSeconds(1))).isFalse();
+    }
+
+    @Test
+    void novoPrazoNoPassadoERecusado() {
+        Cotacao cotacao = enviada();
+        Instant agora = PRAZO.plusSeconds(3600);
+
+        assertThatThrownBy(() -> cotacao.prorrogar(agora, agora)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> cotacao.prorrogar(PRAZO, agora)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(cotacao.prazoLimite()).isEqualTo(PRAZO);
+    }
+
+    @Test
+    void restauranteLancaPrecoDepoisDoPrazoEAteNoRascunho() {
+        Cotacao enviada = enviada();
+        enviada.lancarResposta(ceasa, List.of(RespostaItem.comPreco(tomate.id(), new BigDecimal("41"))),
+                PRAZO.plus(1, ChronoUnit.DAYS));
+        assertThat(enviada.status()).isEqualTo(StatusCotacao.PARCIAL);
+        assertThat(enviada.fornecedor(ceasa).orElseThrow().respondeu()).isTrue();
+
+        Cotacao rascunho = rodada();
+        rascunho.lancarResposta(atacado, List.of(RespostaItem.indisponivel(arroz.id())), AGORA);
+        // continua em rascunho: os links ainda podem ser gerados depois
+        assertThat(rascunho.status()).isEqualTo(StatusCotacao.RASCUNHO);
+        assertThat(rascunho.fornecedor(atacado).orElseThrow().itens().get(1).situacao())
+                .isEqualTo(SituacaoOferta.INDISPONIVEL);
+    }
+
     private Cotacao enviada() {
         Cotacao cotacao = rodada();
         cotacao.registrarEnvio(Map.of(ceasa, "tok-ceasa", atacado, "tok-atacado"));

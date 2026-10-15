@@ -104,6 +104,40 @@ class ContasTest {
     }
 
     @Test
+    void sessaoAbertaCaiQuandoASenhaETrocada() {
+        UsuarioLogado logado = c.autenticacao.entrar("joao@restaurante.com.br", "senha-do-joao").orElseThrow();
+        assertThat(c.autenticacao.continuaValida(logado)).isTrue();
+
+        c.contas.redefinirSenha("joao@restaurante.com.br", "senha-nova-do-joao");
+
+        assertThat(c.autenticacao.continuaValida(logado)).isFalse();
+        UsuarioLogado deNovo = c.autenticacao.entrar("joao@restaurante.com.br", "senha-nova-do-joao").orElseThrow();
+        assertThat(c.autenticacao.continuaValida(deNovo)).isTrue();
+    }
+
+    @Test
+    void sessaoAbertaCaiQuandoOUsuarioEDesativado() {
+        UsuarioLogado logado = c.autenticacao.entrar("joao@restaurante.com.br", "senha-do-joao").orElseThrow();
+        Usuario joao = c.banco.usuarios.findByEmail("joao@restaurante.com.br").orElseThrow();
+        joao.desativar();
+        c.banco.usuarios.save(joao);
+
+        assertThat(c.autenticacao.continuaValida(logado)).isFalse();
+    }
+
+    @Test
+    void sessaoComRestauranteTrocadoOuCarimboInventadoNaoVale() {
+        UsuarioLogado logado = c.autenticacao.entrar("joao@restaurante.com.br", "senha-do-joao").orElseThrow();
+        EstabelecimentoId outro = c.outroRestaurante();
+
+        assertThat(c.autenticacao.continuaValida(new UsuarioLogado(logado.usuario(), outro, "João",
+                logado.carimbo()))).isFalse();
+        assertThat(c.autenticacao.continuaValida(new UsuarioLogado(logado.usuario(), c.restaurante, "João",
+                "0".repeat(32)))).isFalse();
+        assertThat(logado.carimbo()).doesNotContain("senha-do-joao");
+    }
+
+    @Test
     void cadaContaEUmRestauranteDiferente() {
         EstabelecimentoId ana = c.outroRestaurante();
 

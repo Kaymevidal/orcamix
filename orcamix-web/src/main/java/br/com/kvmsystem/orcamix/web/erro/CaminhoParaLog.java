@@ -38,6 +38,20 @@ final class CaminhoParaLog {
         return limpo.length() > TAMANHO_MAXIMO ? limpo.substring(0, TAMANHO_MAXIMO) + "…" : limpo;
     }
 
+    /**
+     * Texto que veio de quem digitou, numa linha só e curto: com quebra de linha
+     * dá para forjar uma linha inteira no log, como se o sistema a tivesse escrito.
+     */
+    static String umaLinha(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        String limpo = CONTROLE.matcher(texto).replaceAll("?");
+        return limpo.length() > TAMANHO_MAXIMO ? limpo.substring(0, TAMANHO_MAXIMO) + "…" : limpo;
+    }
+
+    private static final Pattern CONTROLE = Pattern.compile("[\\p{Cntrl}\\u2028\\u2029]");
+
     static boolean paginaPorLink(HttpServletRequest requisicao) {
         String caminho = semContexto(requisicao);
         return caminho.startsWith("/l/") || caminho.startsWith("/c/");

@@ -30,12 +30,6 @@
                 <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
             </div>
         </div>
-        <div class="aviso atencao" role="status" th:unless="${cotacao.podeResponder}">
-            <svg th:replace="~{icones :: icone('atencao')}"></svg>
-            <div>Esta cotação não recebe mais respostas (o prazo terminou ou ela já virou pedido).
-                Fale com o restaurante pelo WhatsApp se precisar mudar algo.</div>
-        </div>
-
         <form th:action="@{/c/{token}(token=${token})}" method="post">
             <div class="item-link" th:each="item : ${cotacao.itens}">
                 <div class="nome" th:text="${item.descricao}">Arroz</div>
@@ -43,7 +37,7 @@
                      th:text="'Quantidade: ' + ${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidade.sigla}">
                     Quantidade: 10 kg</div>
 
-                <div th:if="${cotacao.podeResponder}">
+                <div>
                     <label class="pequeno" th:for="'preco_' + ${item.item.valor}"
                            th:text="'Preço por ' + ${item.unidade.descricao} + ' (R$)'">Preço por quilo (R$)</label>
                     <input type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" maxlength="15"
@@ -61,16 +55,8 @@
                            th:aria-label="'Observação sobre ' + ${item.descricao}"
                            th:value="${digitado.isEmpty()} ? ${item.observacao} : ${digitado['obs_' + item.item.valor]}">
                 </div>
-
-                <!-- Depois do prazo: só o que ele mesmo respondeu, sem poder mudar -->
-                <div th:unless="${cotacao.podeResponder}">
-                    <span class="selo" th:if="${item.situacao.name() == 'COTADA'}"
-                          th:text="'Seu preço: ' + ${@fmt.precoUnitario(item.precoUnitario)}">Seu preço</span>
-                    <span class="selo cinza" th:if="${item.situacao.name() == 'INDISPONIVEL'}">Você marcou: não tenho</span>
-                    <span class="selo cinza" th:if="${item.situacao.name() == 'SEM_RESPOSTA'}">Sem resposta</span>
-                </div>
             </div>
-            <button class="grande largo" type="submit" th:if="${cotacao.podeResponder}">Enviar preços</button>
+            <button class="grande largo" type="submit">Enviar preços</button>
         </form>
 
         <p class="nota-segura">

@@ -4,12 +4,14 @@ import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.teste.Cenario;
 import br.com.kvmsystem.orcamix.domain.contagem.Contagem;
 import br.com.kvmsystem.orcamix.domain.contagem.ContagemId;
+import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import br.com.kvmsystem.orcamix.domain.necessidade.Necessidade;
 import br.com.kvmsystem.orcamix.domain.necessidade.ResultadoNecessidade;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.Map;
 
 import static br.com.kvmsystem.orcamix.application.teste.Cenario.dec;
 import static br.com.kvmsystem.orcamix.application.teste.Verificacoes.falhaCom;
@@ -26,6 +28,41 @@ class ContagemDeEstoqueTest {
         Contagem aberta = c.contagem.contagemAberta(c.restaurante).orElseThrow();
         assertThat(aberta.id()).isEqualTo(id);
         assertThat(aberta.data()).isEqualTo(LocalDate.of(2026, 10, 11));
+    }
+
+    @Test
+    void reabreAContagemFechadaParaCorrigirAntesDeCotar() {
+        ContagemId id = c.contagemFechada(Map.of(c.arroz, "13"));
+
+        c.contagem.reabrir(c.restaurante, id);
+        c.contagem.registrar(c.restaurante, id, c.arroz, dec("15"));
+        c.contagem.fechar(c.restaurante, id);
+
+        assertThat(c.banco.contagens.findById(c.restaurante, id).orElseThrow().quantidadeContada(c.arroz))
+                .hasValueSatisfying(q -> assertThat(q).isEqualByComparingTo("15"));
+        assertThat(c.atividadesEmOrdem(c.restaurante)).extracting(a -> a.tipo().name()).contains("CONTAGEM_REABERTA");
+    }
+
+    @Test
+    void naoReabreContagemQueJaVirouCotacaoAteACotacaoSerCancelada() {
+        ContagemId id = c.contagemFechada(Map.of(c.arroz, "13"));
+        CotacaoId cotacao = c.rodada.preparar(c.restaurante, id, Cenario.PRAZO).cotacao();
+
+        falhaCom(Erro.CONTAGEM_JA_COTADA, () -> c.contagem.reabrir(c.restaurante, id));
+
+        c.rodada.cancelar(c.restaurante, cotacao);
+        c.contagem.reabrir(c.restaurante, id);
+        assertThat(c.contagem.contagemAberta(c.restaurante)).map(Contagem::id).contains(id);
+    }
+
+    @Test
+    void soAMaisRecenteEComNenhumaAberta() {
+        ContagemId antiga = c.contagemFechada(Map.of(c.arroz, "13"));
+        ContagemId recente = c.contagemFechada(Map.of(c.arroz, "10"));
+
+        falhaCom(Erro.CONTAGEM_ANTIGA, () -> c.contagem.reabrir(c.restaurante, antiga));
+        c.contagem.reabrir(c.restaurante, recente);
+        falhaCom(Erro.CONTAGEM_JA_ABERTA, () -> c.contagem.reabrir(c.restaurante, recente));
     }
 
     @Test

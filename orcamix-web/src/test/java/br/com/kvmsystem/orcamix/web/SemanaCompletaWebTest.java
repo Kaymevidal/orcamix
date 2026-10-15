@@ -160,6 +160,9 @@ class SemanaCompletaWebTest extends IntegracaoWeb {
         String pedidos = pagina(web.perform(get("/pedidos").with(como(joao))).andExpect(status().isOk()).andReturn());
         assertThat(pedidos).contains("Atacado Bom Preço", "R$ 230,00", "wa.me/551532221100", "Já enviei");
         assertThat(pedidos).contains("10 kg Arroz agulhinha", "4 cx Tomate");
+        // virou pedido: o link do fornecedor fecha e não mostra mais itens nem o preço dele
+        assertThat(pagina(web.perform(get("/c/{t}", tokenDoFornecedor)).andExpect(status().isGone()).andReturn()))
+                .contains("LNK-02").doesNotContain("Arroz agulhinha", "5,00");
 
         var pedidosDaCotacao = persistencia.pedidos().findByCotacao(restaurante, cotacao.id());
         assertThat(pedidosDaCotacao).hasSize(1);

@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 
 sudo apt-get update
-sudo apt-get install -y docker.io docker-compose-v2
+sudo apt-get install -y docker.io docker-compose-v2 rclone curl
 sudo usermod -aG docker "$USER"
 
 # A imagem Ubuntu da Oracle recusa tudo além do SSH no firewall da própria VM.

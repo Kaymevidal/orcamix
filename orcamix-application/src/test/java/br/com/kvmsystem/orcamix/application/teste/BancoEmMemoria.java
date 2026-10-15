@@ -23,6 +23,7 @@ import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoId;
 import br.com.kvmsystem.orcamix.domain.cotacao.CotacaoItem;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.Estabelecimento;
 import br.com.kvmsystem.orcamix.domain.estabelecimento.EstabelecimentoId;
+import br.com.kvmsystem.orcamix.domain.usuario.UsuarioId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.Fornecedor;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorId;
 import br.com.kvmsystem.orcamix.domain.fornecedor.FornecedorItem;
@@ -155,6 +156,13 @@ public final class BancoEmMemoria {
         @Override
         public Optional<Usuario> findByEmail(String email) {
             return Optional.ofNullable(porEmail.get(email)).map(Usuarios::copia);
+        }
+
+        @Override
+        public Optional<Usuario> findById(EstabelecimentoId estabelecimento, UsuarioId id) {
+            return porEmail.values().stream()
+                    .filter(u -> u.id().equals(id) && u.estabelecimento().equals(estabelecimento))
+                    .findFirst().map(Usuarios::copia);
         }
 
         @Override

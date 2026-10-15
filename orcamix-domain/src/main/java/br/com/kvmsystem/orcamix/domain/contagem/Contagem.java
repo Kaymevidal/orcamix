@@ -143,6 +143,19 @@ public final class Contagem {
         status = StatusContagem.FECHADA;
     }
 
+    /**
+     * Volta a contagem fechada para aberta, com tudo o que já foi contado — para
+     * corrigir um número antes de cotar. Quem decide se ainda pode (sem cotação
+     * em cima dela) é o caso de uso. Lista que o funcionário ainda não enviou
+     * volta a aceitar o envio.
+     */
+    public void reabrir() {
+        if (status != StatusContagem.FECHADA) {
+            throw new IllegalStateException("contagem " + id + " não está fechada");
+        }
+        status = StatusContagem.ABERTA;
+    }
+
     private void exigirAberta() {
         if (status != StatusContagem.ABERTA) {
             throw new IllegalStateException("contagem " + id + " já está fechada");

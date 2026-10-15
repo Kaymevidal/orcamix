@@ -35,6 +35,8 @@ public enum Erro {
             "Confira o e-mail digitado."),
     ESTABELECIMENTO_NAO_ENCONTRADO("CAD-13", "Restaurante não encontrado.",
             "Saia e entre de novo no sistema."),
+    NUMERO_INVALIDO("CAD-14", "Algum número não foi entendido.",
+            "Use vírgula para os centavos, por exemplo 12,50, e escreva mil como 1000, sem ponto."),
 
     CONTAGEM_JA_ABERTA("CNT-01", "Já existe uma contagem aberta.",
             "Continue a contagem aberta ou feche-a antes de começar outra."),
@@ -58,9 +60,13 @@ public enum Erro {
             "Aguarde o envio ou fale com ele pelo WhatsApp."),
     LISTA_JA_ACEITA("CNT-11", "Esta lista já foi aceita.",
             "As quantidades dela já estão na contagem; corrija direto na contagem se precisar."),
+    CONTAGEM_JA_COTADA("CNT-12", "Esta contagem já virou cotação.",
+            "Cancele a cotação antes de reabrir a contagem."),
+    CONTAGEM_ANTIGA("CNT-13", "Só a contagem mais recente pode ser reaberta.",
+            "Abra uma contagem nova."),
 
     COTACAO_EM_ANDAMENTO("COT-01", "Já existe uma cotação em andamento.",
-            "Gere os pedidos da cotação atual antes de abrir outra."),
+            "Gere os pedidos da cotação atual, ou cancele-a, antes de abrir outra."),
     NADA_A_COTAR("COT-02", "Nenhum item precisa ser comprado nesta contagem.",
             "Confira a contagem e o consumo semanal dos itens."),
     ITENS_SEM_FORNECEDOR("COT-03", "Nenhum dos itens a comprar tem fornecedor cadastrado.",
@@ -77,6 +83,10 @@ public enum Erro {
             "Escolha um prazo depois de agora."),
     TROCA_INVALIDA("COT-09", "Este fornecedor não tem preço para o item.",
             "Escolha um fornecedor que cotou o item ou que já vendeu para você antes."),
+    COTACAO_CANCELADA("COT-10", "Esta cotação foi cancelada.",
+            "Monte uma cotação nova a partir da contagem."),
+    FORNECEDOR_FORA_DA_COTACAO("COT-11", "Este fornecedor não está nesta cotação.",
+            "Atualize a tela da cotação e tente de novo."),
 
     LINK_INVALIDO("LNK-01", "Este link não é válido.",
             "Confira se o link está completo ou peça um novo pelo WhatsApp."),
@@ -86,6 +96,8 @@ public enum Erro {
             "Fale com o restaurante pelo WhatsApp se ainda quiser mandar seus preços."),
     PRECO_INVALIDO("LNK-04", "Algum preço está vazio ou zerado.",
             "Preencha o preço dos itens que você tem, ou marque \"não tenho\"."),
+    NUMERO_ILEGIVEL("LNK-05", "Algum número não foi entendido.",
+            "Use vírgula para os centavos, por exemplo 12,50, e escreva mil como 1000, sem ponto."),
 
     NENHUM_ITEM_ESCOLHIDO("PED-01", "Nenhum item tem fornecedor escolhido.",
             "Aguarde as respostas ou escolha os fornecedores no painel."),

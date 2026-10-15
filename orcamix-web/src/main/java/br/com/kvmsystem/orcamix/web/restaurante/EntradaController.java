@@ -18,7 +18,9 @@ class EntradaController {
     private static final Map<String, String> MENSAGENS = Map.of(
             "credenciais", "E-mail ou senha incorretos.",
             "captcha", "Não foi possível confirmar que você não é um robô. Tente de novo.",
-            "limite", "Muitas tentativas. Aguarde alguns minutos e tente de novo.");
+            "limite", "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+            "expirou", "A página ficou aberta tempo demais. Digite de novo e entre.",
+            "sessao", "Sua sessão terminou porque a senha foi trocada ou o acesso foi desativado. Entre de novo.");
 
     private final VerificadorDeCaptcha captcha;
 

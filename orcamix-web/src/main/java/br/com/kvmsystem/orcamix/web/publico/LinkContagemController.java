@@ -54,7 +54,7 @@ class LinkContagemController {
             for (Map.Entry<String, String> campo : campos.entrySet()) {
                 if (campo.getKey().startsWith(PREFIXO_DO_CAMPO)) {
                     ItemId item = new ItemId(idDoCampo(campo.getKey()));
-                    quantidades.put(item, Numeros.decimal(campo.getValue(), Erro.QUANTIDADE_INVALIDA));
+                    quantidades.put(item, Numeros.decimal(campo.getValue(), Erro.NUMERO_ILEGIVEL));
                 }
             }
             pagina.enviar(token, quantidades);

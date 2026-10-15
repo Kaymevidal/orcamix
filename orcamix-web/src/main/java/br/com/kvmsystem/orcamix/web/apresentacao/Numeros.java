@@ -11,6 +11,12 @@ public final class Numeros {
 
     private static final Pattern NUMERO = Pattern.compile("\\d{1,12}(\\.\\d{1,6})?");
 
+    /**
+     * "1.000" sem vírgula tanto pode ser mil quanto um: adivinhar errado faz
+     * comprar mil vezes mais, ou o fornecedor errado ganhar a cotação.
+     */
+    private static final Pattern AMBIGUO = Pattern.compile("\\d{1,3}(\\.\\d{3})+");
+
     private Numeros() {
     }
 
@@ -22,9 +28,12 @@ public final class Numeros {
         if (digitado == null) {
             return null;
         }
-        String texto = digitado.strip().replace("R$", "").replace(" ", "").replace(" ", "");
+        String texto = digitado.strip().replace("R$", "").replace(" ", "").replace(" ", "");
         if (texto.isEmpty()) {
             return null;
+        }
+        if (AMBIGUO.matcher(texto).matches()) {
+            throw new ErroDeAplicacao(erroSeInvalido, "número ambíguo: " + abreviar(digitado));
         }
         // com vírgula, a vírgula é o decimal e o ponto separa milhar: "1.234,56"
         if (texto.contains(",")) {

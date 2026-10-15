@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Lançar preços', ~{::main}, 'cotacao')}">
+<head><title>Lançar preços</title></head>
+<body>
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <div>
+            <a class="voltar" th:href="@{/cotacao}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Cotação</a>
+            <h1 th:text="'Preços de ' + ${formulario.nomeFornecedor}">Preços de Atacado</h1>
+            <p>Para quando o fornecedor respondeu pelo WhatsApp ou por telefone. Vale mesmo depois do prazo e
+                substitui o que ele tinha mandado pelo link.</p>
+        </div>
+    </div>
+
+    <div class="aviso erro" role="alert" th:if="${erro != null}">
+        <svg th:replace="~{icones :: icone('erro')}"></svg>
+        <div>
+            <strong th:text="${erro.mensagem}">O que aconteceu</strong>
+            <div th:text="${erro.comoResolver}">O que fazer</div>
+            <div class="codigo" th:text="'Código ' + ${erro.codigo}">Código</div>
+        </div>
+    </div>
+
+    <form class="cartao" th:action="@{/cotacao/{id}/fornecedores/{f}/precos(id=${cotacaoId},f=${fornecedorId})}"
+          method="post">
+        <div class="item-link" th:each="item : ${formulario.itens}">
+            <div class="nome" th:text="${item.descricao}">Arroz</div>
+            <div class="suave"
+                 th:text="'Quantidade: ' + ${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidade.sigla}">
+                Quantidade: 10 kg</div>
+            <div>
+                <label class="pequeno" th:for="'preco_' + ${item.item.valor}"
+                       th:text="'Preço por ' + ${item.unidade.descricao} + ' (R$)'">Preço por quilo (R$)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" maxlength="15"
+                       th:id="'preco_' + ${item.item.valor}" th:name="'preco_' + ${item.item.valor}"
+                       th:value="${digitado.isEmpty()} ? ${@fmt.campo(item.precoUnitario)}
+                                 : ${digitado['preco_' + item.item.valor]}">
+                <label class="marcar">
+                    <input type="checkbox" th:name="'naotenho_' + ${item.item.valor}"
+                           th:checked="${digitado.isEmpty()} ? ${item.situacao.name() == 'INDISPONIVEL'}
+                                       : ${digitado.containsKey('naotenho_' + item.item.valor)}">
+                    Não tem este item
+                </label>
+                <input type="text" maxlength="120" placeholder="Observação (opcional)"
+                       th:name="'obs_' + ${item.item.valor}"
+                       th:aria-label="'Observação sobre ' + ${item.descricao}"
+                       th:value="${digitado.isEmpty()} ? ${item.observacao} : ${digitado['obs_' + item.item.valor]}">
+            </div>
+        </div>
+        <button class="grande" type="submit">Lançar os preços</button>
+    </form>
+</main>
+</body>
+</html>

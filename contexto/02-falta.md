@@ -49,18 +49,33 @@ tudo em Docker. Pronto e testado no Docker local (`deploy/`):
 - `conta.sh criar|redefinir-senha` (senha pedida no terminal, nunca em argumento);
   o `ComandoDeAdministracao` não subia sem o servidor web e foi corrigido, com
   `ComandoDeAdministracaoTest`;
-- `preparar-servidor.sh`: Docker, firewall da VM (80/443) e o cron do backup.
+- `preparar-servidor.sh`: Docker, rclone, firewall da VM (80/443) e o cron do backup;
+- healthcheck da aplicação, volta automática para a versão anterior no
+  `atualizar.sh`, cópia do backup fora da VM e alerta (ver `.env.exemplo`).
 
 Falta, e depende de conta/acesso do Kayo:
 
 - criar a VM e abrir 80/443 na *Security List* da VCN;
+- **passar a conta da Oracle para Pay As You Go** (cartão cadastrado, continua
+  sem custo dentro do Always Free): conta só gratuita pode ter a VM recuperada
+  pela Oracle quando fica ociosa por 7 dias (CPU, rede e memória baixas) — com o
+  João usando uma vez por semana, é exatamente o caso. Pôr um alerta de orçamento
+  de R$ 1 no console para saber se algo sair do gratuito;
 - domínio: próprio (melhor para vender) ou `<ip-com-tracos>.sslip.io` no MVP;
 - widget do Cloudflare Turnstile com esse domínio (site key e secret no `.env`);
 - clonar o repositório na VM, `preparar-servidor.sh`, preencher `deploy/.env`,
-  `docker compose up -d --build`, `./conta.sh criar ...` para o João;
-- cópia do backup fora da VM (hoje fica no disco da própria VM): Object Storage
-  da Oracle (compatível com S3) ou download periódico;
+  `docker compose up -d --build --wait`, `./conta.sh criar ...` para o João;
+- backup fora da VM: bucket no Cloudflare R2 ou Backblaze B2 (fora da Oracle: se a
+  conta for suspensa, o backup não vai junto), `rclone config` com remoto `crypt`
+  e `ORCAMIX_BACKUP_REMOTO` no `.env`; check no healthchecks.io e
+  `ORCAMIX_ALERTA_BACKUP`. Testar uma restauração uma vez;
 - atualizar a seção "Estado atual" do `CLAUDE.md` quando o deploy fechar.
+
+Ainda da revisão de engenharia (onda 2, não começada):
+
+- vínculos fornecedor × item em lote (hoje é um por um na tela do fornecedor);
+- o unique `(cotacao_id, fornecedor_id)` da V1 não começa por `estabelecimento_id`
+  (baixo risco: o id da cotação já é único, mas destoa da regra das chaves compostas).
 
 ## 3. Depois do MVP (não começar antes de o João aprovar)
 
