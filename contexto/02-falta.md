@@ -81,6 +81,17 @@ Ainda da revisão de engenharia (onda 2, não começada):
 
 - **SaaS**: cadastro público com confirmação por e-mail, "esqueci minha senha",
   pagamento recorrente (e-mail via Resend/SMTP).
+- **Preço** (decidido em 2026-10-15): plano único de R$ 149/mês; preço de
+  fundador de R$ 99/mês, travado, para os 10 a 20 primeiros clientes; 30 dias
+  grátis (duas rodadas de compra, no mínimo); anual com 2 meses grátis. Planos
+  em níveis só quando houver recurso que os diferencie (várias unidades por
+  conta, produto do fornecedor). O argumento: quem compra R$ 20 a 80 mil/mês
+  em insumos e economiza 3% ganha R$ 600 a 2.400/mês.
+- **Cobrança**: Mercado Pago (assinaturas), atrás de uma porta em
+  `orcamix-application` — trocar de meio de pagamento não pode mexer no domínio.
+- **Landing page e página de pagamento**: depois que o João aprovar, com prints
+  e números da semana real dele (economia, depoimento). Marca no rodapé:
+  KVM System.
 - **Após a primeira venda de fora**: Oracle paga com redundância (PostgreSQL
   gerenciado ou segunda VM com réplica), conta opcional do fornecedor
   (dashboard, pedidos recebidos, despacho, produtos, perfil).

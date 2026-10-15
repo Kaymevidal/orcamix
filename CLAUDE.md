@@ -86,6 +86,7 @@ resposta não for óbvia, provavelmente ela está no lugar errado.
 | UI | a decidir no início do `orcamix-web` |
 | Hospedagem | Oracle Cloud: VM Always Free no MVP e no SaaS; paga, com redundância, depois da primeira venda |
 | E-mail | a partir do SaaS: Resend (grátis) por SMTP — trocar de serviço é só configuração |
+| Pagamento | a partir do SaaS: Mercado Pago (assinaturas), atrás de uma porta em `orcamix-application`. Preço em `contexto/02-falta.md` |
 
 A Oracle é o lar de longo prazo, não um degrau até outro provedor. Mudar só
 com motivo concreto: cliente que exige outro provedor por contrato, serviço
