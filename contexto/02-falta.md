@@ -35,14 +35,15 @@ Pendências que dependem da hospedagem real:
 - Aviso do Mockito (self-attach) nos testes web: inofensivo hoje; resolver
   adicionando o agente quando subir de JDK.
 
-## 2. Deploy gratuito (MVP) — próximo marco do CLAUDE.md
+## 2. Deploy na AWS (MVP) — próximo marco do CLAUDE.md
 
-Escolha: VM Always Free da Oracle Cloud (Ubuntu, de preferência Ampere A1), com
-tudo em Docker. Pronto e testado no Docker local (`deploy/`):
+Escolha: EC2 na AWS (Ubuntu 24.04, `t4g.small` ou `t3.small`, 2 GB), com tudo
+em Docker. A conta da Oracle tinha problema; o `deploy/` já estava pronto e
+testado no Docker local:
 
 - `Dockerfile` na raiz (jar comum, Java 21, usuário sem root) e
   `deploy/docker-compose.yml`: PostgreSQL 17, aplicação e Caddy (HTTPS automático
-  pelo Let's Encrypt). Só as portas 80 e 443 ficam abertas;
+  pelo Let's Encrypt). Só as portas 80 e 443 ficam abertas na app;
 - Flyway roda na subida (V1 e V2 aplicadas na primeira subida);
 - `backup.sh` (pg_dump diário às 3h pelo cron, guarda 14 dias) e `atualizar.sh`
   (backup **antes** de pôr a versão nova no ar; se o backup falhar, não atualiza);
@@ -55,17 +56,19 @@ tudo em Docker. Pronto e testado no Docker local (`deploy/`):
 
 Falta, e depende de conta/acesso do Kayo:
 
-- criar a VM e abrir 80/443 na *Security List* da VCN;
-- **passar a conta da Oracle para Pay As You Go** (cartão cadastrado, continua
-  sem custo dentro do Always Free): conta só gratuita pode ter a VM recuperada
-  pela Oracle quando fica ociosa por 7 dias (CPU, rede e memória baixas) — com o
-  João usando uma vez por semana, é exatamente o caso. Pôr um alerta de orçamento
-  de R$ 1 no console para saber se algo sair do gratuito;
+- criar conta AWS no **plano Paid** (não Free): no Free a conta fecha sozinha
+  em 6 meses ou quando o crédito acaba — com o João usando, isso derruba o
+  site. Usar o crédito de até US$ 200 do Free Tier; pôr alerta de orçamento
+  de US$ 1 no Billing;
+- EC2 Ubuntu 24.04, `t4g.small` (ARM, mais barata) ou `t3.small` (x86),
+  disco gp3 de 20–30 GB, **Elastic IP** (IP fixo quando a máquina reinicia);
+- Security Group: SSH (22) só do seu IP; 80 e 443 abertos; região preferida
+  `sa-east-1` (São Paulo) por latência e LGPD;
 - domínio: próprio (melhor para vender) ou `<ip-com-tracos>.sslip.io` no MVP;
 - widget do Cloudflare Turnstile com esse domínio (site key e secret no `.env`);
 - clonar o repositório na VM, `preparar-servidor.sh`, preencher `deploy/.env`,
   `docker compose up -d --build --wait`, `./conta.sh criar ...` para o João;
-- backup fora da VM: bucket no Cloudflare R2 ou Backblaze B2 (fora da Oracle: se a
+- backup fora da VM: bucket no Cloudflare R2 ou Backblaze B2 (fora da AWS: se a
   conta for suspensa, o backup não vai junto), `rclone config` com remoto `crypt`
   e `ORCAMIX_BACKUP_REMOTO` no `.env`; check no healthchecks.io e
   `ORCAMIX_ALERTA_BACKUP`. Testar uma restauração uma vez;
@@ -92,6 +95,6 @@ Ainda da revisão de engenharia (onda 2, não começada):
 - **Landing page e página de pagamento**: depois que o João aprovar, com prints
   e números da semana real dele (economia, depoimento). Marca no rodapé:
   KVM System.
-- **Após a primeira venda de fora**: Oracle paga com redundância (PostgreSQL
-  gerenciado ou segunda VM com réplica), conta opcional do fornecedor
-  (dashboard, pedidos recebidos, despacho, produtos, perfil).
+- **Após a primeira venda de fora**: AWS paga com redundância (RDS PostgreSQL
+  ou segunda EC2 com réplica), conta opcional do fornecedor (dashboard,
+  pedidos recebidos, despacho, produtos, perfil).

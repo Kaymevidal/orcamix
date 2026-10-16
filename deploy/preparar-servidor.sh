@@ -1,6 +1,7 @@
 #!/bin/sh
-# Prepara uma VM Ubuntu nova (Oracle Cloud Always Free): Docker, firewall da VM e
-# backup diário às 3h. Rodar uma vez, de dentro de deploy/ no repositório clonado.
+# Prepara uma VM Ubuntu nova (EC2 na AWS): Docker, firewall da VM e backup
+# diário às 3h. Rodar uma vez, de dentro de deploy/ no repositório clonado.
+# Na AWS, o Security Group também precisa liberar 22 (SSH), 80 e 443.
 set -eu
 cd "$(dirname "$0")"
 
@@ -8,7 +9,8 @@ sudo apt-get update
 sudo apt-get install -y docker.io docker-compose-v2 rclone curl
 sudo usermod -aG docker "$USER"
 
-# A imagem Ubuntu da Oracle recusa tudo além do SSH no firewall da própria VM.
+# Alguns AMIs bloqueiam 80/443 no firewall da própria VM; Security Group sozinho
+# não basta nesses casos.
 for porta in 80 443; do
 	sudo iptables -C INPUT -p tcp --dport "$porta" -m conntrack --ctstate NEW -j ACCEPT 2> /dev/null \
 		|| sudo iptables -I INPUT -p tcp --dport "$porta" -m conntrack --ctstate NEW -j ACCEPT

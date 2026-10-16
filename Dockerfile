@@ -1,4 +1,4 @@
-# OrçaMix — imagem para qualquer hospedagem que rode container (hoje, a VM da Oracle).
+# OrçaMix — imagem para qualquer hospedagem que rode container (hoje, EC2 na AWS).
 # Configuração só por variável de ambiente: ver orcamix-web/src/main/resources/application.properties.
 # Os testes rodam fora daqui (mvnw clean verify antes do commit): a imagem só empacota.
 

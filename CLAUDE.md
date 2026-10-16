@@ -25,7 +25,7 @@ por nós: sem cadastro público, sem serviço de e-mail, sem cobrança.
 confirmação por e-mail, "esqueci minha senha" por e-mail e pagamento
 recorrente — até a primeira venda.
 
-**3. Depois da primeira venda de fora:** infraestrutura paga na Oracle, com
+**3. Depois da primeira venda de fora:** infraestrutura paga na AWS, com
 redundância, e o produto também para o fornecedor, que passa a ser cliente
 pagante: dashboard, pedidos recebidos, despacho ("a caminho", avisando o
 restaurante), os produtos que ele vende e perfil com foto e nome. A conta do
@@ -84,18 +84,14 @@ resposta não for óbvia, provavelmente ela está no lugar errado.
 | Testes | JUnit 5 + AssertJ |
 | Build | Maven (wrapper) |
 | UI | a decidir no início do `orcamix-web` |
-| Hospedagem | Oracle Cloud: VM Always Free no MVP e no SaaS; paga, com redundância, depois da primeira venda |
+| Hospedagem | AWS: EC2 no MVP e no SaaS (crédito Free Tier no começo); paga, com redundância, depois da primeira venda |
 | E-mail | a partir do SaaS: Resend (grátis) por SMTP — trocar de serviço é só configuração |
 | Pagamento | a partir do SaaS: Mercado Pago (assinaturas), atrás de uma porta em `orcamix-application`. Preço em `contexto/02-falta.md` |
 
-A Oracle é o lar de longo prazo, não um degrau até outro provedor. Mudar só
-com motivo concreto: cliente que exige outro provedor por contrato, serviço
-gerenciado que a Oracle não tem, ou problema recorrente com a conta ou com a
-capacidade da região.
-
-Nada que prenda a um provedor: PostgreSQL padrão, aplicação empacotada como
-um jar comum no Docker, envio de e-mail por SMTP e backup fora da Oracle. Se a
-conta sumir ou for preciso mudar, subir em outro lugar tem que ser troca de
+A AWS é a hospedagem atual (a conta da Oracle tinha problema). Nada que
+prenda a um provedor: PostgreSQL padrão, aplicação empacotada como um jar
+comum no Docker, envio de e-mail por SMTP e backup fora da AWS. Se a conta
+sumir ou for preciso mudar, subir em outro lugar tem que ser troca de
 configuração, não reescrita.
 
 ## Convenções
@@ -270,7 +266,7 @@ Flyway desde a V1, sem exceção. O cliente vai estar na versão 1.3 com dados
 reais quando a 1.4 sair. Sem migration versionada, atualizar vira perda de
 dados — e aí você perde o cliente e as indicações dele junto.
 
-Backup diário com cópia fora da Oracle (hoje o `deploy/backup.sh`; com banco
+Backup diário com cópia fora da AWS (hoje o `deploy/backup.sh`; com banco
 gerenciado, também o do provedor), e backup antes de toda migration em
 produção.
 
@@ -288,7 +284,7 @@ produção.
 - token de link sequencial ou previsível
 - guardar senha em texto, ou login e cadastro sem captcha e sem limite de
   tentativas
-- usar recurso exclusivo de um provedor (da Oracle inclusive): o OrçaMix tem
+- usar recurso exclusivo de um provedor (da AWS inclusive): o OrçaMix tem
   que subir em outro lugar só trocando a configuração
 - mostrar ao funcionário, depois do envio, a lista ou o que ele contou
 - mostrar stacktrace para o usuário
@@ -363,6 +359,6 @@ volta para a versão anterior se a nova não ficar saudável; `backup.sh` diári
 com cópia criptografada fora da VM e alerta se falhar.
 
 Próximos, para o MVP do João, nesta ordem:
-1. pôr no ar na VM Always Free da Oracle (conta em Pay As You Go, domínio,
+1. pôr no ar na EC2 da AWS (plano Paid com crédito Free Tier, domínio,
    captcha, backup fora da VM e alerta) — passo a passo em `contexto/02-falta.md`
 2. o João usar uma semana de verdade; o que vier dele entra antes do SaaS
