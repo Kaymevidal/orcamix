@@ -17,13 +17,14 @@ na página → comparação de preços com totais → pedido enviado pelo WhatsA
 O produto cresce em três etapas, e cada uma só começa quando a anterior se
 provar:
 
-**1. MVP (agora):** o fluxo acima, só para o João, que é o tester. Tudo em
-plano gratuito. Mensagens pelo WhatsApp (`wa.me`). A conta do João é criada
-por nós: sem cadastro público, sem serviço de e-mail, sem cobrança.
+**1. MVP (agora):** o fluxo acima, só para o João, que é o tester. Mensagens
+pelo WhatsApp (`wa.me`). A conta do João é criada por nós. Já existem landing
+pública, cadastro com Mercado Pago — confirmação por
+e-mail e "esqueci minha senha" ainda não.
 
-**2. SaaS (depois que o João aprovar):** cadastro público do restaurante com
-confirmação por e-mail, "esqueci minha senha" por e-mail e pagamento
-recorrente — até a primeira venda.
+**2. SaaS (depois que o João aprovar):** confirmação por e-mail, "esqueci minha
+senha" por e-mail (Resend/SMTP) e o que a semana real do João pedir — até a
+primeira venda.
 
 **3. Depois da primeira venda de fora:** infraestrutura paga na AWS, com
 redundância, e o produto também para o fornecedor, que passa a ser cliente
@@ -358,7 +359,12 @@ migrations na subida, `atualizar.sh` faz backup antes de toda atualização e
 volta para a versão anterior se a nova não ficar saudável; `backup.sh` diário,
 com cópia criptografada fora da VM e alerta se falhar.
 
+Landing pública (`/`), cadastro e checkout Mercado Pago (`/assinar`), webhook
+e `V4__assinatura.sql`. Conta do comando de administração segue sem assinatura.
+
 Próximos, para o MVP do João, nesta ordem:
 1. pôr no ar na EC2 da AWS (plano Paid com crédito Free Tier, domínio,
-   captcha, backup fora da VM e alerta) — passo a passo em `contexto/02-falta.md`
-2. o João usar uma semana de verdade; o que vier dele entra antes do SaaS
+   captcha, token Mercado Pago, backup fora da VM e alerta) — passo a passo
+   em `contexto/02-falta.md`
+2. o João usar uma semana de verdade; o que vier dele entra antes do e-mail
+   (confirmação e "esqueci senha")

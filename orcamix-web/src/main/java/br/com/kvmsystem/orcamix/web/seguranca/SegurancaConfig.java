@@ -92,8 +92,9 @@ class SegurancaConfig {
         http
                 .authenticationProvider(autenticador)
                 .authorizeHttpRequests(regras -> regras
-                        .requestMatchers("/entrar", "/saude", "/error", "/l/**", "/c/**",
-                                "/css/**", "/js/**", "/img/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/", "/assinar", "/assinar/**", "/webhooks/mercadopago",
+                                "/entrar", "/saude", "/error", "/l/**", "/c/**",
+                                "/css/**", "/js/**", "/fonts/**", "/img/**", "/favicon.ico").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(login -> login
                         .loginPage("/entrar")
@@ -111,8 +112,8 @@ class SegurancaConfig {
                 .logout(logout -> logout
                         .logoutUrl("/sair")
                         .logoutSuccessUrl("/entrar?saiu"))
-                // o link já é o segredo: as páginas por link não têm sessão nem token CSRF
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/l/**", "/c/**"))
+                // o link já é o segredo; o webhook do Mercado Pago não manda token CSRF
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/l/**", "/c/**", "/webhooks/mercadopago"))
                 .exceptionHandling(excecoes -> excecoes.accessDeniedHandler(SegurancaConfig::acessoNegado))
                 .headers(cabecalhos -> cabecalhos
                         .contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_DE_CONTEUDO))
@@ -124,9 +125,7 @@ class SegurancaConfig {
                         .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy",
                                 "camera=(), microphone=(), geolocation=(), payment=(), usb=()"))
                         // a janela do wa.me aberta por um link não alcança esta página
-                        .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin"))
-                        // nem as telas do restaurante nem as páginas com token aparecem em buscador
-                        .addHeaderWriter(new StaticHeadersWriter("X-Robots-Tag", "noindex, nofollow")))
+                        .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin")))
                 .addFilterBefore(filtroDeLinks, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(filtroDeLogin, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new FiltroDeSessaoValida(contas), AuthorizationFilter.class);

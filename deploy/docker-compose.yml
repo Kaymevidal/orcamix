@@ -43,6 +43,8 @@ services:
       ORCAMIX_FORWARD_HEADERS: native
       ORCAMIX_TURNSTILE_SITE_KEY: ${ORCAMIX_TURNSTILE_SITE_KEY:?defina a chave do captcha no .env}
       ORCAMIX_TURNSTILE_SECRET: ${ORCAMIX_TURNSTILE_SECRET:?defina o segredo do captcha no .env}
+      # sem token a aplicação usa a cobrança falsa e o cadastro público vira conta sem pagamento
+      ORCAMIX_MERCADOPAGO_ACCESS_TOKEN: ${ORCAMIX_MERCADOPAGO_ACCESS_TOKEN:?defina o token do Mercado Pago no .env}
     mem_limit: 1g
     # a imagem não tem curl: o bash fala HTTP direto com a porta
     healthcheck:

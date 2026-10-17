@@ -9,6 +9,15 @@ sudo apt-get update
 sudo apt-get install -y docker.io docker-compose-v2 rclone curl
 sudo usermod -aG docker "$USER"
 
+# 2 GB de RAM: o build do Maven dentro do Docker, com o PostgreSQL de pé, precisa de folga.
+if [ ! -f /swapfile ]; then
+	sudo fallocate -l 2G /swapfile
+	sudo chmod 600 /swapfile
+	sudo mkswap /swapfile
+	sudo swapon /swapfile
+	echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab > /dev/null
+fi
+
 # Alguns AMIs bloqueiam 80/443 no firewall da própria VM; Security Group sozinho
 # não basta nesses casos.
 for porta in 80 443; do

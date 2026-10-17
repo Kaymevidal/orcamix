@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="OrçaMix: contagem, cotação e pedido do restaurante. Funcionário e fornecedor pelo link. Um produto da KVM System.">
+    <meta name="robots" content="index, follow">
+    <title>OrçaMix · Compras do restaurante sem chute</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/marca.svg}">
+    <link rel="stylesheet" th:href="@{/css/landing.css}">
+</head>
+<body class="landing">
+<header class="lp-topo">
+    <a class="lp-topo-marca" th:href="@{/}">
+        <img th:src="@{/img/marca.svg}" alt="" width="32" height="32">
+        <span>OrçaMix</span>
+    </a>
+    <nav class="lp-topo-nav" aria-label="Conta">
+        <a class="entrar" th:href="@{/entrar}">Entrar</a>
+        <a class="lp-botao lp-botao-claro" th:href="@{/assinar}">Assinar</a>
+    </nav>
+</header>
+
+<section class="lp-hero">
+    <div class="lp-hero-miolo">
+        <div class="lp-hero-texto">
+            <p class="lp-hero-marca">OrçaMix</p>
+            <h1>A semana de compras do restaurante, sem planilha e sem chute.</h1>
+            <p class="apoio">Funcionário conta pelo link. Fornecedor responde preço pelo link. Você compara e manda o pedido no WhatsApp.</p>
+            <div class="lp-hero-cta">
+                <a class="lp-botao lp-botao-claro" th:href="@{/assinar}">Assinar agora</a>
+                <a class="lp-botao lp-botao-linha" href="#como-funciona">Ver como funciona</a>
+            </div>
+        </div>
+        <div class="lp-colagem" aria-hidden="true">
+            <div class="desk lp-moldura lp-float">
+                <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
+                <div class="mk-app">
+                    <div class="mk-lateral">
+                        <p class="mk-marca"><img th:src="@{/img/marca.svg}" alt="">OrçaMix</p>
+                        <div class="mk-nav ativo"><svg th:replace="~{icones :: icone('semana')}"></svg>Semana</div>
+                        <div class="mk-nav"><svg th:replace="~{icones :: icone('contagem')}"></svg>Contagem</div>
+                        <div class="mk-nav"><svg th:replace="~{icones :: icone('cotacao')}"></svg>Cotação</div>
+                        <div class="mk-nav"><svg th:replace="~{icones :: icone('pedidos')}"></svg>Pedidos</div>
+                        <div class="mk-nav"><svg th:replace="~{icones :: icone('itens')}"></svg>Itens</div>
+                    </div>
+                    <div class="mk-principal">
+                        <p class="mk-h1">Semana de compras</p>
+                        <div class="mk-etapa">
+                            <div><strong>Contagem</strong><span>3 listas aceitas · 64 itens</span></div>
+                            <span class="mk-selo ok">Fechada</span>
+                        </div>
+                        <div class="mk-etapa">
+                            <div><strong>Cotação</strong><span>4 de 6 fornecedores responderam</span></div>
+                            <span class="mk-selo espera">Até ter. 18h</span>
+                        </div>
+                        <div class="mk-etapa">
+                            <div><strong>Pedidos</strong><span>Comparação pronta para revisar</span></div>
+                            <span class="mk-selo novo">Próximo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="phone lp-float lp-float-delay">
+                <div class="lp-phone-shell">
+                    <div class="notch"></div>
+                    <div class="tela mk-tela">
+                        <p class="mk-cab"><svg th:replace="~{icones :: icone('contagem')}"></svg>Bistrô Central</p>
+                        <p class="mk-h1">Contagem do estoque</p>
+                        <p class="mk-ola">Olá, <strong>Maria</strong>!</p>
+                        <div class="mk-item">
+                            <span class="mk-nome">Arroz agulhinha</span>
+                            <span class="mk-local">Despensa</span>
+                            <div class="mk-campo"><span class="mk-input">12</span><span class="mk-un">kg</span></div>
+                        </div>
+                        <div class="mk-item">
+                            <span class="mk-nome">Feijão carioca</span>
+                            <span class="mk-local">Despensa</span>
+                            <div class="mk-campo"><span class="mk-input foco">6,5</span><span class="mk-un">kg</span></div>
+                        </div>
+                        <div class="mk-botao">Enviar contagem</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="lp-secao lp-problema">
+    <h2>O jeito antigo custa caro toda segunda.</h2>
+    <p class="apoio">Três hábitos que fazem o restaurante comprar no escuro.</p>
+    <ul class="dores">
+        <li>
+            <strong>Planilha que não bate</strong>
+            <span>Alguém atualizou, outro não. O estoque real some.</span>
+        </li>
+        <li>
+            <strong>WhatsApp sem fim</strong>
+            <span>Foto de nota, áudio de preço, “manda de novo o link”.</span>
+        </li>
+        <li>
+            <strong>Compra no escuro</strong>
+            <span>Fecha com o de sempre sem saber se era o menor preço.</span>
+        </li>
+    </ul>
+</section>
+
+<section class="lp-secao" id="como-funciona">
+    <h2>Do estoque ao pedido, em um fluxo só.</h2>
+    <p class="apoio">O OrçaMix fecha a semana de compras com os números que batem.</p>
+    <div class="lp-passos">
+        <div class="lp-passo">
+            <h3>Contagem</h3>
+            <p>Lista por funcionário, na ordem do estoque. Um item, uma pessoa.</p>
+        </div>
+        <div class="lp-passo">
+            <h3>Cotação</h3>
+            <p>Link único por fornecedor. Responde na página, sem cadastro.</p>
+        </div>
+        <div class="lp-passo">
+            <h3>Pedido</h3>
+            <p>Compara unitário e total. Envia pronto pelo WhatsApp.</p>
+        </div>
+    </div>
+</section>
+
+<div class="lp-links-banda">
+    <section class="lp-secao">
+        <h2>Dois links. Zero login para quem está na operação.</h2>
+        <p class="apoio">O responsável manda o WhatsApp. O número entra direto no OrçaMix.</p>
+        <div class="lp-links">
+            <article class="lp-link-card">
+                <div>
+                    <span class="lp-chip-wa">Funcionário · WhatsApp</span>
+                    <h3>Um link, um envio.</h3>
+                    <p>Recebe a lista no WhatsApp, preenche o formulário e envia. O link fecha — a contagem cai direto no sistema. Sem app, sem senha.</p>
+                </div>
+                <div class="lp-phone-shell" aria-hidden="true">
+                    <div class="notch"></div>
+                    <div class="tela mk-tela">
+                        <p class="mk-wa"><b>Bistrô Central</b><br>Maria, sua lista de contagem:<br><u>orcamix.com.br/l/k7Qx…</u></p>
+                        <p class="mk-cab"><svg th:replace="~{icones :: icone('contagem')}"></svg>Bistrô Central</p>
+                        <p class="mk-h1">Contagem do estoque</p>
+                        <div class="mk-item">
+                            <span class="mk-nome">Óleo de soja</span>
+                            <span class="mk-local">Despensa</span>
+                            <div class="mk-campo"><span class="mk-input">4</span><span class="mk-un">L</span></div>
+                        </div>
+                        <div class="mk-item">
+                            <span class="mk-nome">Tomate italiano</span>
+                            <span class="mk-local">Câmara fria</span>
+                            <div class="mk-campo"><span class="mk-input foco">2</span><span class="mk-un">cx</span></div>
+                        </div>
+                        <div class="mk-botao">Enviar contagem</div>
+                        <p class="mk-seguro"><svg th:replace="~{icones :: icone('cadeado')}"></svg>Link só seu, vale para um envio.</p>
+                    </div>
+                </div>
+            </article>
+            <article class="lp-link-card">
+                <div>
+                    <span class="lp-chip-wa">Fornecedor · WhatsApp</span>
+                    <h3>Um link, os preços dele.</h3>
+                    <p>Abre a página, informa preço e disponibilidade. Sem ver estoque, total da compra nem preço de outro fornecedor.</p>
+                </div>
+                <div class="lp-phone-shell" aria-hidden="true">
+                    <div class="notch"></div>
+                    <div class="tela mk-tela">
+                        <p class="mk-cab"><svg th:replace="~{icones :: icone('cotacao')}"></svg>Bistrô Central</p>
+                        <p class="mk-h1">Pedido de preços</p>
+                        <p class="mk-prazo"><svg th:replace="~{icones :: icone('relogio')}"></svg>Responda até terça, 18h.</p>
+                        <div class="mk-item">
+                            <span class="mk-nome">Arroz agulhinha</span>
+                            <span class="mk-qtd">Quantidade: 30 kg</span>
+                            <span class="mk-rotulo">Preço por quilo (R$)</span>
+                            <div class="mk-campo"><span class="mk-input">4,10</span></div>
+                        </div>
+                        <div class="mk-item">
+                            <span class="mk-nome">Feijão carioca</span>
+                            <span class="mk-qtd">Quantidade: 20 kg</span>
+                            <span class="mk-rotulo">Preço por quilo (R$)</span>
+                            <div class="mk-campo"><span class="mk-input foco">7,85</span></div>
+                            <span class="mk-marcar"><i></i>Não tenho este item</span>
+                        </div>
+                        <div class="mk-botao">Enviar preços</div>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+</div>
+
+<div class="lp-prints-banda">
+    <section class="lp-secao">
+        <h2>O OrçaMix na tela.</h2>
+        <p class="apoio">O que o responsável e a operação veem — sem dashboard genérico.</p>
+        <div class="lp-galeria">
+            <article class="lp-moldura grande">
+                <p class="lp-moldura-rotulo">Comparação</p>
+                <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
+                <div class="lp-moldura-corpo">
+                    <h3>Painel de preços</h3>
+                    <p>Menor unitário em destaque; total da linha ao lado.</p>
+                    <div class="lp-fake">
+                        <div class="linha"><span>Arroz 5 kg</span><span class="ok">R$ 4,10/kg</span></div>
+                        <div class="linha"><span>Óleo 900 ml</span><span class="ok">R$ 7,90</span></div>
+                        <div class="linha"><span>Tomate cx</span><span class="alerta">+R$ 12 no total</span></div>
+                        <div class="linha"><span>Atacado Bom Preço</span><span>R$ 1.842</span></div>
+                    </div>
+                </div>
+            </article>
+            <article class="lp-moldura">
+                <p class="lp-moldura-rotulo">Pedido</p>
+                <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
+                <div class="lp-moldura-corpo">
+                    <h3>Pronto para o WhatsApp</h3>
+                    <div class="lp-fake">
+                        <div class="linha"><span>Hortifruti Silva</span><span>R$ 620</span></div>
+                        <div class="linha"><span>8 itens</span><span class="wa">Abrir WhatsApp</span></div>
+                        <div class="btn-fake btn-wa">Enviar pedido</div>
+                    </div>
+                </div>
+            </article>
+            <article class="lp-moldura">
+                <p class="lp-moldura-rotulo">Link encerrado</p>
+                <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
+                <div class="lp-moldura-corpo">
+                    <h3>Depois do envio</h3>
+                    <div class="lp-fake">
+                        <div class="linha"><span>Obrigado.</span></div>
+                        <div class="linha"><span>Este link já foi encerrado.</span></div>
+                        <div class="linha"><span>A lista não aparece de novo.</span><span class="ok">OK</span></div>
+                    </div>
+                </div>
+            </article>
+            <article class="lp-moldura">
+                <p class="lp-moldura-rotulo">Revisão</p>
+                <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
+                <div class="lp-moldura-corpo">
+                    <h3>Aceitar contagem</h3>
+                    <div class="lp-fake">
+                        <div class="linha"><span>Lista da Maria</span><span class="ok">Aceitar</span></div>
+                        <div class="linha"><span>Lista do Pedro</span><span class="alerta">Recontar</span></div>
+                    </div>
+                </div>
+            </article>
+            <article class="lp-moldura">
+                <p class="lp-moldura-rotulo">Totais</p>
+                <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
+                <div class="lp-moldura-corpo">
+                    <h3>Por fornecedor</h3>
+                    <div class="lp-fake">
+                        <div class="barra barra-82"><i></i></div>
+                        <div class="linha"><span>Atacado</span><span>R$ 1.842</span></div>
+                        <div class="barra barra-48"><i></i></div>
+                        <div class="linha"><span>Hortifruti</span><span>R$ 620</span></div>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+</div>
+
+<section class="lp-secao lp-roi">
+    <p class="destaque">Se a cotação economizar só 3% da compra, o OrçaMix já se paga.</p>
+    <p class="apoio">Restaurante que gasta entre R$ 20 mil e R$ 80 mil por mês em insumos: 3% é R$ 600 a R$ 2.400 — todo mês.</p>
+    <a class="lp-botao lp-botao-marca" th:href="@{/assinar}">Assinar o OrçaMix</a>
+</section>
+
+<div class="lp-precos-banda" id="precos">
+    <section class="lp-secao">
+        <h2>Dois jeitos de assinar. Mesmo produto.</h2>
+        <p class="apoio">Sem surpresa na fatura. Cobrança pelo Mercado Pago.</p>
+        <div class="lp-cards-preco">
+            <div class="lp-card-preco">
+                <h3>Mensal</h3>
+                <p class="preco">
+                    R$ <span th:text="${#numbers.formatDecimal(precos.mensal(), 1, 'POINT', 2, 'COMMA')}">149,00</span>
+                    <small>/mês</small>
+                </p>
+                <p class="equiv">Cobrado todo mês</p>
+                <ul>
+                    <li>Mesmo produto do anual</li>
+                    <li th:text="${precos.diasDeTeste()} + ' dias para testar'">30 dias para testar</li>
+                    <li>Cancele quando quiser</li>
+                </ul>
+                <a class="lp-botao lp-botao-linha" th:href="@{/assinar(plano='MENSAL')}">Assinar mensal</a>
+            </div>
+            <div class="lp-card-preco destaque">
+                <span class="lp-selo">2 meses grátis</span>
+                <h3>Anual</h3>
+                <p class="preco">
+                    R$ <span th:text="${#numbers.formatDecimal(precos.mensalEquivalenteAnual(), 1, 'POINT', 2, 'COMMA')}">124,17</span>
+                    <small>/mês</small>
+                </p>
+                <p class="equiv">
+                    R$ <span th:text="${#numbers.formatDecimal(precos.anual(), 1, 'POINT', 2, 'COMMA')}">1.490,00</span>
+                    cobrados uma vez por ano
+                </p>
+                <ul>
+                    <li>10 meses pagos · 2 de graça</li>
+                    <li th:text="${precos.diasDeTeste()} + ' dias para testar'">30 dias para testar</li>
+                    <li>Mesmo produto do mensal</li>
+                </ul>
+                <a class="lp-botao lp-botao-claro" th:href="@{/assinar(plano='ANUAL')}">Assinar anual</a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<section class="lp-cta-final">
+    <h2>Pare de comprar no escuro.</h2>
+    <a class="lp-botao lp-botao-marca" th:href="@{/assinar}">Criar conta e assinar</a>
+</section>
+
+<footer class="lp-rodape">
+    <strong>© KVM System</strong>
+    <p>OrçaMix é um produto da KVM System.</p>
+    <p><a th:href="@{/entrar}">Entrar</a> · <a th:href="@{/assinar}">Assinar</a></p>
+</footer>
+</body>
+</html>

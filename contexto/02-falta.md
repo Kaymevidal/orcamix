@@ -80,21 +80,20 @@ Ainda da revisão de engenharia (onda 2, não começada):
 - o unique `(cotacao_id, fornecedor_id)` da V1 não começa por `estabelecimento_id`
   (baixo risco: o id da cotação já é único, mas destoa da regra das chaves compostas).
 
-## 3. Depois do MVP (não começar antes de o João aprovar)
+## 3. Landing, preço e Mercado Pago (feito em 2026-10-16)
 
-- **SaaS**: cadastro público com confirmação por e-mail, "esqueci minha senha",
-  pagamento recorrente (e-mail via Resend/SMTP).
-- **Preço** (decidido em 2026-10-15): plano único de R$ 149/mês; preço de
-  fundador de R$ 99/mês, travado, para os 10 a 20 primeiros clientes; 30 dias
-  grátis (duas rodadas de compra, no mínimo); anual com 2 meses grátis. Planos
-  em níveis só quando houver recurso que os diferencie (várias unidades por
-  conta, produto do fornecedor). O argumento: quem compra R$ 20 a 80 mil/mês
-  em insumos e economiza 3% ganha R$ 600 a 2.400/mês.
-- **Cobrança**: Mercado Pago (assinaturas), atrás de uma porta em
-  `orcamix-application` — trocar de meio de pagamento não pode mexer no domínio.
-- **Landing page e página de pagamento**: depois que o João aprovar, com prints
-  e números da semana real dele (economia, depoimento). Marca no rodapé:
-  KVM System.
+- Landing em `/` (KVM System no rodapé), `/assinar` com cadastro + checkout,
+  webhook `/webhooks/mercadopago`, migration `V4__assinatura.sql`.
+- **Preço**: R$ 149/mês; anual = 10× o mensal (R$ 1.490/ano, 2 meses grátis),
+  exibido também como R$ 124,17/mês (1.490 ÷ 12); 30 dias grátis. Sem preço fundador.
+- Conta do `conta.sh` (João) não exige assinatura.
+- Token: `ORCAMIX_MERCADOPAGO_ACCESS_TOKEN`. Sem token, checkout falso (dev).
+
+## 4. Depois que o João aprovar
+
+- Confirmação por e-mail e "esqueci minha senha" (Resend/SMTP).
+- Prints/números reais do João na landing (substituir as molduras).
+- Cortar acesso se a assinatura estiver cancelada (hoje só registra o status).
 - **Após a primeira venda de fora**: AWS paga com redundância (RDS PostgreSQL
   ou segunda EC2 com réplica), conta opcional do fornecedor (dashboard,
   pedidos recebidos, despacho, produtos, perfil).

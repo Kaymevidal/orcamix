@@ -104,7 +104,14 @@ public enum Erro {
     PEDIDO_NAO_ENCONTRADO("PED-02", "Pedido não encontrado.",
             "Volte para a lista de pedidos e tente de novo."),
     PEDIDO_JA_ENVIADO("PED-03", "Este pedido já foi enviado.",
-            "Confira a conversa com o fornecedor no WhatsApp.");
+            "Confira a conversa com o fornecedor no WhatsApp."),
+
+    COBRANCA_INDISPONIVEL("PAG-01", "Não foi possível iniciar o pagamento agora.",
+            "Tente de novo em alguns minutos. Se o problema continuar, fale com o suporte."),
+    ASSINATURA_NAO_ENCONTRADA("PAG-02", "Assinatura não encontrada.",
+            "Confira o e-mail da conta ou fale com o suporte."),
+    PLANO_INVALIDO("PAG-03", "O plano escolhido não é válido.",
+            "Escolha mensal ou anual e tente de novo.");
 
     private final String codigo;
     private final String mensagem;

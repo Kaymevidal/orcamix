@@ -16,6 +16,7 @@ import java.time.Duration;
 @ConfigurationProperties("orcamix")
 public record PropriedadesOrcaMix(
         @DefaultValue("http://localhost:8080") String urlPublica,
+        @DefaultValue("") String mercadopagoAccessToken,
         @DefaultValue Captcha captcha,
         @DefaultValue Limites limites) {
 

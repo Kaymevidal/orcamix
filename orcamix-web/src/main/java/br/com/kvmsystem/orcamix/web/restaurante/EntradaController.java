@@ -28,11 +28,6 @@ class EntradaController {
         this.captcha = captcha;
     }
 
-    @GetMapping("/")
-    String raiz() {
-        return "redirect:/semana";
-    }
-
     @GetMapping("/entrar")
     String entrar(@AuthenticationPrincipal UsuarioDaSessao usuario, @RequestParam(required = false) String erro,
                   @RequestParam(required = false) String saiu, Model modelo) {

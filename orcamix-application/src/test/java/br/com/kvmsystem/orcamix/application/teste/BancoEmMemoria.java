@@ -1,5 +1,8 @@
 package br.com.kvmsystem.orcamix.application.teste;
 
+import br.com.kvmsystem.orcamix.application.pagamento.Assinatura;
+import br.com.kvmsystem.orcamix.application.pagamento.StatusDaAssinatura;
+import br.com.kvmsystem.orcamix.application.port.AssinaturaRepository;
 import br.com.kvmsystem.orcamix.application.port.AtividadeRepository;
 import br.com.kvmsystem.orcamix.application.port.ContagemRepository;
 import br.com.kvmsystem.orcamix.application.port.CotacaoRepository;
@@ -78,7 +81,7 @@ public final class BancoEmMemoria {
         };
         return new Banco(new Estabelecimentos(), new Usuarios(), new Itens(), new Fornecedores(),
                 new Funcionarios(), new Catalogo(), new Contagens(), new Cotacoes(), new Pedidos(),
-                new Historico(), new Atividades(), semTransacao);
+                new Historico(), new Atividades(), new Assinaturas(), semTransacao);
     }
 
     /** Uma tabela em que cada linha pertence a um restaurante. */
@@ -399,6 +402,39 @@ public final class BancoEmMemoria {
         @Override
         public List<HistoricoPreco> todos(EstabelecimentoId estabelecimento) {
             return dados.stream().filter(r -> r.dono().equals(estabelecimento)).map(Registro::preco).toList();
+        }
+    }
+
+    public static final class Assinaturas implements AssinaturaRepository {
+        private final Map<EstabelecimentoId, Assinatura> porEstabelecimento = new LinkedHashMap<>();
+        private final Map<String, EstabelecimentoId> porIdExterno = new LinkedHashMap<>();
+
+        @Override
+        public void save(Assinatura assinatura) {
+            Assinatura copia = copia(assinatura);
+            porEstabelecimento.put(copia.estabelecimento(), copia);
+            porIdExterno.put(copia.idExterno(), copia.estabelecimento());
+        }
+
+        @Override
+        public Optional<Assinatura> findByEstabelecimento(EstabelecimentoId estabelecimento) {
+            return Optional.ofNullable(porEstabelecimento.get(estabelecimento)).map(Assinaturas::copia);
+        }
+
+        @Override
+        public Optional<Assinatura> findByIdExterno(String idExterno) {
+            EstabelecimentoId id = porIdExterno.get(idExterno);
+            return id == null ? Optional.empty() : findByEstabelecimento(id);
+        }
+
+        @Override
+        public long contarComStatus(StatusDaAssinatura status) {
+            return porEstabelecimento.values().stream().filter(a -> a.status() == status).count();
+        }
+
+        private static Assinatura copia(Assinatura a) {
+            return new Assinatura(a.estabelecimento(), a.plano(), a.status(), a.valor(), a.idExterno(),
+                    a.criadoEm(), a.atualizadoEm());
         }
     }
 

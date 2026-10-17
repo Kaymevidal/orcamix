@@ -162,7 +162,6 @@ class LoginEHeadersWebTest extends IntegracaoWeb {
                 .andExpect(header().string("Referrer-Policy", "same-origin"))
                 .andExpect(header().string("Permissions-Policy", org.hamcrest.Matchers.containsString("camera=()")))
                 .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
-                .andExpect(header().string("X-Robots-Tag", "noindex, nofollow"))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));

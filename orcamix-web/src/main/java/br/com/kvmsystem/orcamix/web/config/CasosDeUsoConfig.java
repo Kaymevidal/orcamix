@@ -13,7 +13,9 @@ import br.com.kvmsystem.orcamix.application.contagem.PaginaDeContagem;
 import br.com.kvmsystem.orcamix.application.cotacao.PaginaDeCotacao;
 import br.com.kvmsystem.orcamix.application.cotacao.PainelDeComparacao;
 import br.com.kvmsystem.orcamix.application.cotacao.RodadaDeCotacao;
+import br.com.kvmsystem.orcamix.application.pagamento.Assinaturas;
 import br.com.kvmsystem.orcamix.application.pedido.FechamentoDePedidos;
+import br.com.kvmsystem.orcamix.application.port.Cobranca;
 import br.com.kvmsystem.orcamix.application.port.CodificadorDeSenha;
 import br.com.kvmsystem.orcamix.application.port.EnderecosPublicos;
 import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
@@ -29,6 +31,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import java.net.URI;
 import java.time.Clock;
 
 /**
@@ -172,5 +175,12 @@ class CasosDeUsoConfig {
     @Bean
     AndamentoDaSemana andamentoDaSemana(PersistenciaJdbc p) {
         return new AndamentoDaSemana(p.contagens(), p.cotacoes());
+    }
+
+    @Bean
+    Assinaturas assinaturas(AdministracaoDeContas contas, PersistenciaJdbc p, Cobranca cobranca,
+                            TransactionRunner transacao, Clock relogio, PropriedadesOrcaMix propriedades) {
+        return new Assinaturas(contas, p.assinaturas(), cobranca, transacao, relogio,
+                URI.create(propriedades.urlPublica()));
     }
 }

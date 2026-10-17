@@ -31,7 +31,7 @@ public final class FabricaDeBancoPostgres implements FabricaDeBanco {
                 persistencia.fornecedores(), persistencia.funcionarios(), persistencia.catalogo(),
                 persistencia.contagens(), persistencia.cotacoes(), persistencia.pedidos(),
                 new HistoricoNoBanco(persistencia.historico(), jdbc), persistencia.atividades(),
-                persistencia.transacao());
+                persistencia.assinaturas(), persistencia.transacao());
     }
 
     /** O histórico de verdade, mais a leitura "tudo do restaurante" que só o teste usa. */
