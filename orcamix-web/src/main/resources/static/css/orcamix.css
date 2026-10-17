@@ -308,6 +308,11 @@ input[type="number"], select, textarea {
     border: 1px solid var(--linha-forte); border-radius: var(--raio-pequeno); min-height: 44px;
     transition: border-color .15s ease, box-shadow .15s ease;
 }
+/* abaixo de 16px o Safari do iPhone dá zoom na página ao tocar no campo */
+@media (max-width: 759px) {
+    input[type="text"], input[type="email"], input[type="password"], input[type="datetime-local"],
+    input[type="number"], select, textarea { font-size: max(16px, 1em); }
+}
 input::placeholder, textarea::placeholder { color: var(--texto-suave); opacity: .8; }
 input:hover, select:hover, textarea:hover { border-color: var(--texto-suave); }
 input:focus, select:focus, textarea:focus { border-color: var(--marca); box-shadow: var(--foco); outline: none; }
@@ -360,7 +365,9 @@ form.em-linha { display: inline; }
 
 /* ---------- tabelas ---------- */
 
-.rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -1.25rem; padding: 0 1.25rem; }
+/* position: o texto só para leitor de tela (absoluto) fica preso aqui e não alarga a página */
+.rolagem { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -1.25rem;
+    padding: 0 1.25rem; }
 table { width: 100%; border-collapse: collapse; font-size: .925rem; }
 th, td { text-align: left; padding: .65rem .75rem; border-bottom: 1px solid var(--linha); vertical-align: middle; }
 thead th { background: var(--papel-suave); font-size: .75rem; font-weight: 650; text-transform: uppercase;
@@ -404,7 +411,10 @@ td .acoes { flex-wrap: nowrap; justify-content: flex-end; }
 /* ---------- passos da semana ---------- */
 
 .passos { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; counter-reset: passo; }
-@media (min-width: 900px) { .passos { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 900px) { .passos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* com o menu lateral aberto (1024+), cinco colunas só cabem a partir de 1280 */
+@media (min-width: 1024px) and (max-width: 1279px) { .passos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.passos li { min-width: 0; overflow-wrap: anywhere; }
 .passos li { counter-increment: passo; display: flex; gap: .7rem; align-items: flex-start; padding: .8rem .9rem;
     border: 1px solid var(--linha); border-radius: var(--raio); background: var(--papel); font-weight: 600;
     font-size: .925rem; line-height: 1.35; }
@@ -445,6 +455,13 @@ td .acoes { flex-wrap: nowrap; justify-content: flex-end; }
 tbody tr:hover > td.oferta.escolhida { background: var(--marca-media); }
 .oferta.melhor .preco::after { content: " ★"; color: #d97706; }
 .oferta form { display: block; margin-top: .4rem; }
+/* no celular a comparação rola de lado: a coluna do item fica parada para saber de qual linha é o preço */
+@media (max-width: 759px) {
+    .painel thead th:first-child, .painel tbody td:first-child, .painel tfoot th:first-child {
+        position: sticky; left: -1.25rem; z-index: 1; max-width: 7.5rem; box-shadow: 1px 0 0 var(--linha); }
+    .painel tbody td:first-child { background: var(--papel); }
+    .painel thead th:first-child, .painel tfoot th:first-child { background: var(--papel-suave); }
+}
 .totais { display: grid; gap: 1rem; }
 @media (min-width: 760px) { .totais { grid-template-columns: repeat(3, 1fr); } }
 .totais > div { padding: .25rem 0; }

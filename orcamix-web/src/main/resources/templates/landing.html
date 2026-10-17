@@ -274,7 +274,7 @@
             <div class="lp-card-preco">
                 <h3>Mensal</h3>
                 <p class="preco">
-                    R$ <span th:text="${#numbers.formatDecimal(precos.mensal(), 1, 'POINT', 2, 'COMMA')}">149,00</span>
+                    R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.mensal(), 1, 'POINT', 2, 'COMMA')}">149,00</span>
                     <small>/mês</small>
                 </p>
                 <p class="equiv">Cobrado todo mês</p>
@@ -289,11 +289,11 @@
                 <span class="lp-selo">2 meses grátis</span>
                 <h3>Anual</h3>
                 <p class="preco">
-                    R$ <span th:text="${#numbers.formatDecimal(precos.mensalEquivalenteAnual(), 1, 'POINT', 2, 'COMMA')}">124,17</span>
+                    R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.mensalEquivalenteAnual(), 1, 'POINT', 2, 'COMMA')}">124,17</span>
                     <small>/mês</small>
                 </p>
                 <p class="equiv">
-                    R$ <span th:text="${#numbers.formatDecimal(precos.anual(), 1, 'POINT', 2, 'COMMA')}">1.490,00</span>
+                    R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.anual(), 1, 'POINT', 2, 'COMMA')}">1.490,00</span>
                     cobrados uma vez por ano
                 </p>
                 <ul>
