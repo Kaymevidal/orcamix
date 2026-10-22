@@ -54,7 +54,23 @@ testado no Docker local:
 - healthcheck da aplicação, volta automática para a versão anterior no
   `atualizar.sh`, cópia do backup fora da VM e alerta (ver `.env.exemplo`).
 
-Falta, e depende de conta/acesso do Kayo:
+Infraestrutura AWS já criada (recriada em 2026-10-22; a instância e o key pair
+antigos foram apagados):
+
+| Recurso | Valor |
+| --- | --- |
+| Instance ID | `i-04869d3b4d6351d8e` |
+| Elastic IP | `56.125.210.142` (`eipalloc-085308adfd3d7ec35`, associação `eipassoc-0f15ea65f36e6fbe3`) |
+| Security Group | `sg-0d3a8a3d6d7b9dc3e` (`orcamix-sg`) |
+| Disco | 20 GB gp3 |
+| Key pair ativo | `orcamix-2` (o arquivo `.pem` fica com o Kayo, nunca no repositório) |
+
+Organizations, Control Tower e IAM Identity Center não foram tocados.
+Domínio sslip.io para o MVP: `56-125-210-142.sslip.io`. Conferir no Security Group
+que o SSH (22) está restrito ao IP do Kayo e que 80/443 estão abertos.
+
+Falta, e depende de conta/acesso do Kayo (os itens de conta, EC2, Elastic IP e
+Security Group abaixo já estão feitos; segue valendo o restante):
 
 - criar conta AWS no **plano Paid** (não Free): no Free a conta fecha sozinha
   em 6 meses ou quando o crédito acaba — com o João usando, isso derruba o
