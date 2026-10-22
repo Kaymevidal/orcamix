@@ -96,6 +96,36 @@ Conferido no console em 2026-10-22:
 6. Consumo já começou (US$ 0,13): o alerta de 85% do budget de US$ 1 deve disparar
    em poucos dias.
 
+**Estado do deploy na EC2 (2026-10-22):**
+
+- O código foi enviado por `tar` para `~/orcamix` (sem `.git`) e o
+  `preparar-servidor.sh` foi iniciado, mas a conexão caiu no meio: o IP de casa
+  mudou para `45.65.204.216` e a regra 22 do `orcamix-sg` só aceita
+  `189.99.167.216/32`. **Atualizar a regra 22 (Meu IP)** antes de continuar. Não sei
+  até onde o script chegou; ele é seguro para rodar de novo.
+- O `atualizar.sh` usa `git pull`, então o servidor precisa de um **clone** do
+  GitHub, não da cópia por `tar`. Refazer: apagar `~/orcamix` e clonar.
+- **Deploy automático pelo GitHub** (commitado, ainda não ligado): o servidor puxa o
+  `main` de 2 em 2 minutos (`deploy/deploy-automatico.sh`, cron instalado por
+  `deploy/ativar-deploy-automatico.sh`) e roda o `atualizar.sh` (backup, build,
+  volta a versão anterior se a nova não ficar saudável). É pull, e não
+  GitHub Actions por SSH, porque a porta 22 só aceita o IP do Kayo. Para ligar:
+  1. no servidor: `ssh-keygen -t ed25519 -N '' -f ~/.ssh/orcamix-github`;
+  2. GitHub > repositório > Settings > Deploy keys: colar a `.pub`, **sem** escrita;
+  3. `git clone git@github.com:Kaymevidal/orcamix.git`, depois preencher o `.env`
+     e `deploy/ativar-deploy-automatico.sh`.
+  Todo push no `main` vai ao ar sem passar por teste: o `mvnw clean verify` local
+  continua obrigatório antes de commitar.
+- **CI no GitHub** (roda o `verify` a cada push): o arquivo está em
+  `deploy/github-ci.yml.exemplo`. O push foi recusado porque o token do `gh` não tem
+  o escopo `workflow`. Rodar `gh auth refresh -s workflow` (abre o navegador) e mover
+  o arquivo para `.github/workflows/ci.yml`.
+- Ver o app local: `DesenvolvimentoLocal` (ver `03-ambiente.md`). A porta 8080 estava
+  ocupada por outro processo do OrçaMix (PID 9400, da outra IDE); o meu rodou na 8081
+  com `--server.port=8081`.
+- Não existe `package.json` no OrçaMix: a landing é uma página Thymeleaf do próprio
+  `orcamix-web` (`/`), então não há `npm` a rodar nela.
+
 Cloudflare, pronto em 2026-10-22:
 
 - Widget Turnstile `orcamix` (Managed), hostname `56-125-210-142.sslip.io`.
