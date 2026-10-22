@@ -98,13 +98,18 @@ Conferido no console em 2026-10-22:
 
 **Estado do deploy na EC2 (2026-10-22):**
 
-- O código foi enviado por `tar` para `~/orcamix` (sem `.git`) e o
-  `preparar-servidor.sh` foi iniciado, mas a conexão caiu no meio: o IP de casa
-  mudou para `45.65.204.216` e a regra 22 do `orcamix-sg` só aceita
-  `189.99.167.216/32`. **Atualizar a regra 22 (Meu IP)** antes de continuar. Não sei
-  até onde o script chegou; ele é seguro para rodar de novo.
-- O `atualizar.sh` usa `git pull`, então o servidor precisa de um **clone** do
-  GitHub, não da cópia por `tar`. Refazer: apagar `~/orcamix` e clonar.
+- Feito no servidor (2026-10-22): `preparar-servidor.sh` completo (Docker 2.40 compose,
+  rclone, swap de 2 GB, cron do backup às 3h); chave de deploy somente leitura
+  cadastrada no GitHub; `~/orcamix` é um clone do GitHub; `deploy/.env` criado com
+  senha do banco gerada; rclone com remoto `r2` e `r2-cripto` testado (o nome do
+  arquivo aparece embaralhado no bucket). A senha e o salt do crypt foram mostrados
+  uma vez no terminal: guardar no gerenciador de senhas.
+- **Falta no `.env` do servidor**: `ORCAMIX_TURNSTILE_SECRET` e
+  `ORCAMIX_MERCADOPAGO_ACCESS_TOKEN` (hoje `PREENCHER`) e, opcional,
+  `ORCAMIX_ALERTA_BACKUP`. Depois: `docker compose up -d --build --wait`,
+  `./conta.sh criar ...` e `./ativar-deploy-automatico.sh`.
+- A regra 22 do `orcamix-sg` foi trocada para o IP `45.65.204.216/32`; com IP
+  residencial dinâmico, repetir quando o SSH der timeout.
 - **Deploy automático pelo GitHub** (commitado, ainda não ligado): o servidor puxa o
   `main` de 2 em 2 minutos (`deploy/deploy-automatico.sh`, cron instalado por
   `deploy/ativar-deploy-automatico.sh`) e roda o `atualizar.sh` (backup, build,
