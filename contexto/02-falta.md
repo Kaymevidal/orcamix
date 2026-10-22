@@ -62,10 +62,34 @@ antigos foram apagados):
 | Instance ID | `i-04869d3b4d6351d8e` |
 | Elastic IP | `56.125.210.142` (`eipalloc-085308adfd3d7ec35`, associação `eipassoc-0f15ea65f36e6fbe3`) |
 | Security Group | `sg-0d3a8a3d6d7b9dc3e` (`orcamix-sg`) |
-| Disco | 20 GB gp3 |
-| Key pair ativo | `orcamix-2` (o arquivo `.pem` fica com o Kayo, nunca no repositório) |
+| Estado | Running, região `sa-east-1` |
+| Tipo / AMI | `t4g.small` (ARM), `ami-03ac7c74ff48df594` (Ubuntu 24.04 LTS arm64) |
+| IP privado / DNS | `172.31.17.244` / `ec2-56-125-210-142.sa-east-1.compute.amazonaws.com` |
+| Disco | 20 GiB gp3, 3000 IOPS (`vol-0c41bcf8fa5b36588`) |
+| Key pairs | `orcamix-2` (ativo) e `kvm-prod`; o `orcamix` antigo foi apagado. O `.pem` fica com o Kayo, nunca no repositório |
+| Plano da conta | Pago (inferido: sumiram o banner do plano gratuito, o contador de créditos e o botão "Upgrade plan") |
+| Budgets | `Alerta-1 dólar` (US$ 1, mede uso bruto) e `Alerta-40-dolares` (US$ 40) |
 
-Organizations, Control Tower e IAM Identity Center não foram tocados.
+Acesso: `ssh -i ~/.ssh/orcamix-2.pem ubuntu@56.125.210.142`.
+
+Conta raiz, MFA, usuários IAM, chaves de acesso, Organizations, Control Tower e
+IAM Identity Center não foram tocados.
+
+**Pendências da AWS (antes de confiar nos alertas):**
+
+1. **Alertas mudos**: os dois budgets notificam `kayomeiravidal@gmail.com` e
+   `kvmsystemm@gmail.com`, e nenhum e-mail foi verificado. A AWS exige confirmação
+   para destinatários adicionados depois de 30/09/2026. Clicar no link que ela
+   mandou; sem isso nenhum budget avisa nada.
+2. **Budget de US$ 40 sem o filtro de créditos**: o console falhou ao aplicar
+   "ignorar Crédito, reembolso" e o budget foi refeito pelo modelo simplificado.
+   Enquanto os créditos cobrirem o consumo, o custo líquido fica perto de zero e
+   esse alerta provavelmente não dispara. Editar o budget e adicionar o filtro
+   (não precisa recriar).
+3. **Plano pago é inferência**, não um rótulo lido na tela: confirmar na página
+   Billing. Conferir também a divergência de saldo (US$ 120 na página Nível
+   gratuito contra US$ 140 no widget); a página Créditos do Billing dá o número
+   definitivo.
 Domínio sslip.io para o MVP: `56-125-210-142.sslip.io`. Conferir no Security Group
 que o SSH (22) está restrito ao IP do Kayo e que 80/443 estão abertos.
 
