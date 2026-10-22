@@ -370,6 +370,25 @@ public final class BancoEmMemoria {
             return tabela.todos(estabelecimento).stream().filter(p -> p.cotacao().equals(cotacao)).toList();
         }
 
+        /** A compra mais recente é a da cotação cujo último pedido foi gravado por último. */
+        @Override
+        public List<Pedido> findUltimasCompras(EstabelecimentoId estabelecimento, int compras) {
+            List<Pedido> todos = tabela.todos(estabelecimento);
+            Map<CotacaoId, Integer> ultimaPosicao = new LinkedHashMap<>();
+            for (int i = 0; i < todos.size(); i++) {
+                ultimaPosicao.put(todos.get(i).cotacao(), i);
+            }
+            List<CotacaoId> recentes = ultimaPosicao.entrySet().stream()
+                    .sorted(Map.Entry.<CotacaoId, Integer>comparingByValue().reversed())
+                    .limit(compras)
+                    .map(Map.Entry::getKey)
+                    .toList();
+            List<Pedido> resultado = new ArrayList<>();
+            recentes.forEach(cotacao -> todos.stream().filter(p -> p.cotacao().equals(cotacao))
+                    .forEach(resultado::add));
+            return resultado;
+        }
+
         @Override
         public void save(EstabelecimentoId estabelecimento, Pedido pedido) {
             tabela.gravar(estabelecimento, pedido.id(), pedido);
@@ -392,6 +411,20 @@ public final class BancoEmMemoria {
                     .reduce((anterior, posterior) ->
                             posterior.data().isBefore(anterior.data()) ? anterior : posterior)
                     .map(HistoricoPreco::preco);
+        }
+
+        /** Mais recente por data; na mesma data, vale o último registrado — como no banco. */
+        @Override
+        public Map<ItemId, BigDecimal> findUltimosPrecos(EstabelecimentoId estabelecimento) {
+            Map<ItemId, HistoricoPreco> ultimo = new LinkedHashMap<>();
+            dados.stream()
+                    .filter(r -> r.dono().equals(estabelecimento))
+                    .map(Registro::preco)
+                    .forEach(h -> ultimo.merge(h.item(), h,
+                            (anterior, posterior) -> posterior.data().isBefore(anterior.data()) ? anterior : posterior));
+            Map<ItemId, BigDecimal> precos = new LinkedHashMap<>();
+            ultimo.forEach((item, h) -> precos.put(item, h.preco()));
+            return precos;
         }
 
         @Override

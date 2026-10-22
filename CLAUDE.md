@@ -362,6 +362,17 @@ com cópia criptografada fora da VM e alerta se falhar.
 Landing pública (`/`), cadastro e checkout Mercado Pago (`/assinar`), webhook
 e `V4__assinatura.sql`. Conta do comando de administração segue sem assinatura.
 
+Tela inicial com os números em reais (`IndicadoresDaSemana`, regra em
+`orcamix-domain/.../indicadores`): valor do estoque (última contagem × último
+preço praticado), economia sobre a compra anterior (só os mesmos itens, pela
+quantidade comprada agora) e total da última compra. O histórico fica só no menu.
+
+Importar planilha (`.xlsx` ou `.csv`) na tela de itens: `LeitorDePlanilha` e
+`AnaliseDePlanilha` (web) acham as colunas pelo título e deduzem a unidade; a
+prévia mostra o que entra e o que fica de fora; `ImportacaoDePlanilha` cadastra
+os novos e lança as quantidades na contagem aberta, numa transação. Quantidade
+com unidade diferente do cadastro não entra.
+
 Próximos, para o MVP do João, nesta ordem:
 1. pôr no ar na EC2 da AWS (plano Paid com crédito Free Tier, domínio,
    captcha, token Mercado Pago, backup fora da VM e alerta) — passo a passo

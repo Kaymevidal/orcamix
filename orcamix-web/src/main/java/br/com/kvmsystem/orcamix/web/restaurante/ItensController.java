@@ -4,9 +4,13 @@ import br.com.kvmsystem.orcamix.application.cadastro.CadastroDeItens;
 import br.com.kvmsystem.orcamix.application.cadastro.ItensImportados;
 import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
+import br.com.kvmsystem.orcamix.application.importacao.ImportacaoDePlanilha;
+import br.com.kvmsystem.orcamix.application.importacao.PlanilhaImportada;
 import br.com.kvmsystem.orcamix.domain.item.Item;
 import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import br.com.kvmsystem.orcamix.domain.item.Unidade;
+import br.com.kvmsystem.orcamix.web.apresentacao.AnaliseDePlanilha;
+import br.com.kvmsystem.orcamix.web.apresentacao.LeitorDePlanilha;
 import br.com.kvmsystem.orcamix.web.apresentacao.Numeros;
 import br.com.kvmsystem.orcamix.web.apresentacao.PlanilhaDeItens;
 import br.com.kvmsystem.orcamix.web.seguranca.UsuarioDaSessao;
@@ -19,20 +23,30 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Cadastro dos itens que o restaurante compra. Item nunca é apagado: só desativado. */
 @Controller
 class ItensController {
 
-    private final CadastroDeItens cadastro;
+    /** O mesmo limite do multipart no application.properties; aqui para a mensagem sair em português. */
+    static final long TAMANHO_MAXIMO_DA_PLANILHA = 5L * 1024 * 1024;
 
-    ItensController(CadastroDeItens cadastro) {
+    private final CadastroDeItens cadastro;
+    private final ImportacaoDePlanilha importacao;
+
+    ItensController(CadastroDeItens cadastro, ImportacaoDePlanilha importacao) {
         this.cadastro = cadastro;
+        this.importacao = importacao;
     }
 
     @GetMapping("/itens")
@@ -75,6 +89,40 @@ class ItensController {
                     + String.join(", ", importados.repetidos()) + "."));
         }
         return "redirect:/itens";
+    }
+
+    /** A planilha que o restaurante já usa: o sistema lê, mostra o que entendeu e só cadastra depois da confirmação. */
+    @PostMapping("/itens/planilha")
+    String analisarPlanilha(@AuthenticationPrincipal UsuarioDaSessao usuario, @RequestParam MultipartFile arquivo,
+                            Model modelo) throws IOException {
+        if (arquivo.getSize() > TAMANHO_MAXIMO_DA_PLANILHA) {
+            throw new ErroDeAplicacao(Erro.PLANILHA_GRANDE, arquivo.getSize() + " bytes");
+        }
+        List<List<String>> celulas = LeitorDePlanilha.ler(arquivo.getOriginalFilename(), arquivo.getBytes());
+        Map<String, Unidade> cadastrados = new HashMap<>();
+        cadastro.listarTodos(usuario.restaurante())
+                .forEach(item -> cadastrados.put(ImportacaoDePlanilha.chaveDoNome(item.descricao()), item.unidade()));
+        modelo.addAttribute("analise", AnaliseDePlanilha.analisar(celulas, cadastrados));
+        modelo.addAttribute("nomeDoArquivo", arquivo.getOriginalFilename());
+        modelo.addAttribute("menu", "itens");
+        return "itens-planilha";
+    }
+
+    @PostMapping("/itens/planilha/confirmar")
+    String importarPlanilha(@AuthenticationPrincipal UsuarioDaSessao usuario, @RequestParam String dados,
+                            RedirectAttributes flash) {
+        PlanilhaImportada importada = importacao.importar(usuario.restaurante(),
+                AnaliseDePlanilha.lerConfirmacao(dados), usuario.nome());
+        List<String> partes = new ArrayList<>();
+        partes.add(importada.cadastrados().size() + " item(ns) novo(s) cadastrado(s)");
+        if (importada.quantidadesLancadas() > 0) {
+            partes.add(importada.quantidadesLancadas() + " quantidade(s) lançada(s) na contagem aberta");
+        }
+        flash.addFlashAttribute("sucesso", "Planilha importada: " + String.join(" e ", partes) + ".");
+        if (!importada.avisos().isEmpty()) {
+            flash.addFlashAttribute("avisos", importada.avisos());
+        }
+        return importada.quantidadesLancadas() > 0 ? "redirect:/contagem" : "redirect:/itens";
     }
 
     @GetMapping("/itens/{id}")

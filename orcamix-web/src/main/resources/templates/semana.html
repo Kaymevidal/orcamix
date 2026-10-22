@@ -15,6 +15,36 @@
         </div>
     </div>
 
+    <section class="painel-reais" aria-label="Compras em reais">
+        <a class="quadro quadro-estoque" th:href="@{/contagem}">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('itens')}"></svg>Valor do estoque</span>
+            <span class="valor" th:text="${@fmt.dinheiro(estoque.valor)}">R$ 0,00</span>
+            <span class="suave pequeno" th:if="${dataDoEstoque != null}"
+                  th:text="'Contagem de ' + ${@fmt.data(dataDoEstoque)} + ', pelo último preço pago'
+                           + (${estoque.itensSemPreco > 0} ? ' (' + ${estoque.itensSemPreco} + ' item(ns) ainda sem preço)' : '')">
+                Contagem de 11/10/2026</span>
+            <span class="suave pequeno" th:if="${dataDoEstoque == null}">Aparece depois da primeira contagem.</span>
+        </a>
+        <div class="quadro quadro-economia"
+             th:classappend="${economia != null and economia.economizou()} ? 'positivo' : (${economia != null and economia.pagouAMais()} ? 'negativo' : '')">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('cotacao')}"></svg>
+                <th:block th:text="${economia != null and economia.pagouAMais()} ? 'Pagou a mais' : 'Economia'">Economia</th:block></span>
+            <span class="valor" th:text="${economia != null} ? ${@fmt.dinheiro(economia.valor.abs())} : '—'">R$ 0,00</span>
+            <span class="suave pequeno" th:if="${economia != null}"
+                  th:text="'Sobre a compra anterior, nos ' + ${economia.itensComparados} + ' item(ns) das duas'">
+                Sobre a compra anterior</span>
+            <span class="suave pequeno" th:if="${economia == null}">Sobre a compra anterior: aparece a partir da segunda compra.</span>
+        </div>
+        <div class="quadro quadro-compra">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('pedidos')}"></svg>Última compra</span>
+            <span class="valor" th:text="${ultimaCompra != null} ? ${@fmt.dinheiro(ultimaCompra.total)} : '—'">R$ 0,00</span>
+            <span class="suave pequeno" th:if="${ultimaCompra != null}"
+                  th:text="'Pedidos de ' + ${@fmt.data(ultimaCompra.data)} + ', ' + ${ultimaCompra.pedidos} + ' fornecedor(es)'">
+                Pedidos de 14/10/2026</span>
+            <span class="suave pequeno" th:if="${ultimaCompra == null}">Aparece quando a primeira cotação virar pedido.</span>
+        </div>
+    </section>
+
     <div class="indicadores">
         <div class="indicador">
             <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('semana')}"></svg>Etapa atual</span>
@@ -60,8 +90,7 @@
         </div>
     </div>
 
-    <div class="grade duas">
-        <section class="cartao cartao-destaque" aria-labelledby="proximo-passo" th:switch="${etapa}">
+    <section class="cartao cartao-destaque" aria-labelledby="proximo-passo" th:switch="${etapa}">
             <th:block th:case="'SEM_RODADA'">
                 <h2 id="proximo-passo">Comece uma nova semana</h2>
                 <p>Abra a contagem para lançar o estoque. Você pode mandar listas de itens para os funcionários
@@ -108,27 +137,7 @@
                     </form>
                 </div>
             </th:block>
-        </section>
-
-        <section class="cartao" aria-labelledby="atividade-recente">
-            <div class="cartao-titulo">
-                <h2 id="atividade-recente">Atividade recente</h2>
-                <a class="pequeno" th:href="@{/historico}">Ver histórico completo</a>
-            </div>
-            <p class="vazio" th:if="${atividadesRecentes.isEmpty()}">Nada registrado ainda.</p>
-            <ul class="atividades-recentes" th:unless="${atividadesRecentes.isEmpty()}">
-                <li th:each="atividade : ${atividadesRecentes}">
-                    <span class="linha-1">
-                        <strong th:text="${atividade.tipo.descricao}">Cadastrou item</strong>
-                        <span class="suave pequeno" th:text="${atividade.detalhe}">Arroz</span>
-                    </span>
-                    <span class="suave pequeno"
-                          th:text="${atividade.autor.nome} + ' · ' + ${@fmt.momento(atividade.quando, restaurante?.fuso)}">
-                        João · 14/10/2026 10:43:07</span>
-                </li>
-            </ul>
-        </section>
-    </div>
+    </section>
 
     <h2>Os passos da semana</h2>
     <ol class="passos">

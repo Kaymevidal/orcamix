@@ -45,8 +45,10 @@ class LoginEHeadersWebTest extends IntegracaoWeb {
         String semana = web.perform(get("/semana").session(sessao)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(semana).contains("Olá, João", "Restaurante do Login");
-        // a entrada já aparece na atividade recente, em nome de quem entrou
-        assertThat(semana).contains("Entrou no sistema", "Entrou com e-mail e senha");
+        // a entrada já aparece no histórico, em nome de quem entrou
+        String historico = web.perform(get("/historico").session(sessao)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(historico).contains("Entrou no sistema", "Entrou com e-mail e senha");
     }
 
     @Test

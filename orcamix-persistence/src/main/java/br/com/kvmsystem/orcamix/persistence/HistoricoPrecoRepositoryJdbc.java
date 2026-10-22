@@ -8,6 +8,8 @@ import br.com.kvmsystem.orcamix.domain.item.ItemId;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 public final class HistoricoPrecoRepositoryJdbc implements HistoricoPrecoRepository {
@@ -34,6 +36,22 @@ public final class HistoricoPrecoRepositoryJdbc implements HistoricoPrecoReposit
                 .param("fornecedor", fornecedor.valor())
                 .query((resultado, linha) -> resultado.getBigDecimal("preco"))
                 .optional();
+    }
+
+    @Override
+    public Map<ItemId, BigDecimal> findUltimosPrecos(EstabelecimentoId estabelecimento) {
+        Map<ItemId, BigDecimal> precos = new LinkedHashMap<>();
+        jdbc.sql("""
+                        select distinct on (item_id) item_id, preco from historico_preco
+                        where estabelecimento_id = :estabelecimento
+                        order by item_id, data desc, ordem desc
+                        """)
+                .param("estabelecimento", estabelecimento.valor())
+                .query((resultado, linha) -> Map.entry(new ItemId(Colunas.uuid(resultado, "item_id")),
+                        resultado.getBigDecimal("preco")))
+                .list()
+                .forEach(par -> precos.put(par.getKey(), par.getValue()));
+        return precos;
     }
 
     @Override
