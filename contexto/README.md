@@ -15,9 +15,13 @@ vale o `CLAUDE.md`.
 
 ## Em uma frase
 
-**`mvnw clean verify` passa nos 4 módulos** (domain 184 testes, application 123,
-persistence 143, web 55). O MVP está escrito, commitado e a revisão de segurança do
-web foi feita. Falta o deploy gratuito para o João (precisa escolher a hospedagem).
+**`mvnw clean verify` passa nos 4 módulos** (domain 253 testes, application 180,
+persistence 212, web 177; verificado em 2026-10-22, commit `f19e603`). O MVP está
+escrito e commitado, com a revisão de segurança do web feita. A EC2 na AWS já existe
+(ver [02-falta.md](02-falta.md)); falta pôr o app no ar nela.
+
+Atenção: há uma pasta `OrçaMix/` dentro da raiz que é uma cópia inteira do projeto
+(com `.git` próprio). Não está no git; confira e apague se for lixo.
 Para ver rodando: `DesenvolvimentoLocal` (ver [03-ambiente.md](03-ambiente.md)),
 login `dev@orcamix.local` / `senha-de-dev-123`.
 
