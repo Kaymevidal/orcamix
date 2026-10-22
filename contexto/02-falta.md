@@ -77,19 +77,39 @@ IAM Identity Center não foram tocados.
 
 **Pendências da AWS (antes de confiar nos alertas):**
 
-1. **Alertas mudos**: os dois budgets notificam `kayomeiravidal@gmail.com` e
-   `kvmsystemm@gmail.com`, e nenhum e-mail foi verificado. A AWS exige confirmação
-   para destinatários adicionados depois de 30/09/2026. Clicar no link que ela
-   mandou; sem isso nenhum budget avisa nada.
-2. **Budget de US$ 40 sem o filtro de créditos**: o console falhou ao aplicar
-   "ignorar Crédito, reembolso" e o budget foi refeito pelo modelo simplificado.
-   Enquanto os créditos cobrirem o consumo, o custo líquido fica perto de zero e
-   esse alerta provavelmente não dispara. Editar o budget e adicionar o filtro
-   (não precisa recriar).
-3. **Plano pago é inferência**, não um rótulo lido na tela: confirmar na página
-   Billing. Conferir também a divergência de saldo (US$ 120 na página Nível
-   gratuito contra US$ 140 no widget); a página Créditos do Billing dá o número
-   definitivo.
+Conferido no console em 2026-10-22:
+
+1. **PENDENTE — e-mail `kayomeiravidal@gmail.com` não verificado** nos dois budgets
+   (`kvmsystemm@gmail.com` já está verificado). Procurar o e-mail de verificação da
+   AWS nessa caixa e clicar no link. Até lá só o `kvmsystemm` recebe alertas.
+2. Resolvido: os dois budgets já excluem Crédito e reembolso (medem uso bruto);
+   o aviso anterior de que o de US$ 40 ficaria mudo estava errado.
+3. Resolvido: créditos de US$ 140 no total (3 lançamentos: US$ 100 em 16/10, mais
+   US$ 20 em 18/10 e US$ 20 em 21/10, estes por criar o budget), todos expiram em
+   16/10/2027. A "divergência" de US$ 120 contra US$ 140 era o saldo subindo.
+4. A AWS não mostra rótulo de plano ("Paid"/"Free") em nenhuma tela; a conta paga
+   continua sendo inferência pelos sinais indiretos. Não clicar em "Try out the new
+   page" da página Account (cita Organizations).
+5. Security Group `orcamix-sg`: 80 e 443 abertas ao mundo, 22 só para
+   `189.99.167.216/32`. Se o IP residencial mudar, o SSH para de entrar: editar a
+   regra 22 ("Meu IP").
+6. Consumo já começou (US$ 0,13): o alerta de 85% do budget de US$ 1 deve disparar
+   em poucos dias.
+
+Cloudflare, pronto em 2026-10-22:
+
+- Widget Turnstile `orcamix` (Managed), hostname `56-125-210-142.sslip.io`.
+  Site Key (pública): `0x4AAAAAAAFg8is13WcxWI8iy`. A Secret Key está com o Kayo.
+  Ao trocar para domínio próprio, **adicionar** o hostname novo no widget.
+- Bucket R2 `orcamix-backups` (Standard, acesso público desabilitado) e token
+  `orcamix-backups-rw` (Object Read & Write só nesse bucket, sem expiração). Account
+  ID `03ad4d13d31e9a5e55ff76483da4cd25`; endpoint
+  `https://03ad4d13d31e9a5e55ff76483da4cd25.r2.cloudflarestorage.com`. Access Key e
+  Secret ficam só com o Kayo e no `rclone.conf` do servidor, nunca no repositório.
+- O backup do projeto usa **rclone com crypt**, não restic: no `.env`,
+  `ORCAMIX_BACKUP_REMOTO=r2-cripto:orcamix`. Remoto `r2` (S3/Cloudflare, bucket
+  `orcamix-backups`) e `r2-cripto` (crypt por cima). A senha do crypt vai para o
+  gerenciador de senhas; sem ela o backup não abre.
 Domínio sslip.io para o MVP: `56-125-210-142.sslip.io`. Conferir no Security Group
 que o SSH (22) está restrito ao IP do Kayo e que 80/443 estão abertos.
 
