@@ -28,7 +28,7 @@ if command -v netfilter-persistent > /dev/null; then
 	sudo netfilter-persistent save
 fi
 
-chmod +x backup.sh atualizar.sh conta.sh
+chmod +x backup.sh atualizar.sh conta.sh deploy-automatico.sh ativar-deploy-automatico.sh
 linha="0 3 * * * $(pwd)/backup.sh >> $(pwd)/backups/backup.log 2>&1"
 mkdir -p backups
 chmod 700 backups

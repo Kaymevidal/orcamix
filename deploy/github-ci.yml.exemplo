@@ -1,0 +1,20 @@
+name: CI
+
+# Roda o mesmo build que o CLAUDE.md exige antes de qualquer commit.
+# O deploy não depende deste fluxo: o servidor puxa o main sozinho (deploy/deploy-automatico.sh).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: ./mvnw -B clean verify
