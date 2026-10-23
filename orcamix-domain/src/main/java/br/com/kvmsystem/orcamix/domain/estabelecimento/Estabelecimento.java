@@ -8,7 +8,7 @@ import java.time.ZoneId;
 import java.util.Objects;
 
 /**
- * O restaurante que usa o OrçaMix — a conta. Todo item, fornecedor,
+ * O restaurante que usa o OrçaFood — a conta. Todo item, fornecedor,
  * funcionário, contagem, cotação e pedido pertence a um estabelecimento, e um
  * estabelecimento nunca vê dado de outro.
  *

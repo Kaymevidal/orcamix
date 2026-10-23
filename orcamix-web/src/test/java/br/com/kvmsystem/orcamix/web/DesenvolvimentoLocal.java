@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import java.time.ZoneId;
 
 /**
- * Sobe o OrçaMix na máquina de desenvolvimento, sem instalar nada: um PostgreSQL
+ * Sobe o OrçaFood na máquina de desenvolvimento, sem instalar nada: um PostgreSQL
  * embutido com os dados em {@code .dev-data/} (sobrevivem entre execuções), captcha
  * desligado, cookie sem HTTPS e uma conta de dev. Fica nos testes, fora do jar.
  *

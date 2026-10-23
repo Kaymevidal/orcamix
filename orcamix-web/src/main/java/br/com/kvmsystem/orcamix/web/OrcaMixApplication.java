@@ -11,7 +11,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import java.util.Arrays;
 
 /**
- * Sobe o OrçaMix. Com {@code --orcamix.admin.comando=...} roda um comando de
+ * Sobe o OrçaFood. Com {@code --orcamix.admin.comando=...} roda um comando de
  * administração (criar conta, redefinir senha) e sai, sem abrir o servidor web.
  */
 @SpringBootApplication

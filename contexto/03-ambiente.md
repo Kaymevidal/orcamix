@@ -17,7 +17,7 @@
   *Settings → Build Tools → Maven → Runner → JRE* = JDK 21.
 - VS Code: extensão *Extension Pack for Java*; apontar `java.configuration.runtimes`
   para o JDK 21.
-- Encoding: **UTF-8**. O caminho da pasta tem `ç` (`OrçaMix`); funciona, mas se a IDE
+- Encoding: **UTF-8**. O caminho da pasta tem `ç` (`OrçaMix`, nome antigo do projeto); funciona, mas se a IDE
   ou alguma ferramenta engasgar com o caminho, clone/mova para uma pasta sem acento.
 
 ## Comandos

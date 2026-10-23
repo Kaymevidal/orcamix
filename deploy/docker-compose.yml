@@ -1,4 +1,4 @@
-# OrçaMix no servidor: PostgreSQL, aplicação e o proxy com HTTPS automático.
+# OrçaFood no servidor: PostgreSQL, aplicação e o proxy com HTTPS automático.
 # Uso: na pasta deploy/, com o arquivo .env preenchido (ver .env.exemplo):
 #   docker compose up -d --build
 # Só o proxy fica exposto (portas 80 e 443). Banco e aplicação ficam na rede interna.

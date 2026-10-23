@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>orcamix-persistence</artifactId>
-    <name>OrçaMix :: Persistence</name>
+    <name>OrçaFood :: Persistence</name>
     <description>PostgreSQL com Flyway. Implementa as portas de repositório dos casos de uso.</description>
 
     <dependencies>

@@ -126,9 +126,9 @@ Conferido no console em 2026-10-22:
   o escopo `workflow`. Rodar `gh auth refresh -s workflow` (abre o navegador) e mover
   o arquivo para `.github/workflows/ci.yml`.
 - Ver o app local: `DesenvolvimentoLocal` (ver `03-ambiente.md`). A porta 8080 estava
-  ocupada por outro processo do OrçaMix (PID 9400, da outra IDE); o meu rodou na 8081
+  ocupada por outro processo do OrçaFood (PID 9400, da outra IDE); o meu rodou na 8081
   com `--server.port=8081`.
-- Não existe `package.json` no OrçaMix: a landing é uma página Thymeleaf do próprio
+- Não existe `package.json` no OrçaFood: a landing é uma página Thymeleaf do próprio
   `orcamix-web` (`/`), então não há `npm` a rodar nela.
 
 Cloudflare, pronto em 2026-10-22:

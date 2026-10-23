@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="light">
     <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
     <meta name="csrf-token" th:if="${_csrf != null}" th:content="${_csrf.token}">
-    <title th:text="${titulo} + ' · OrçaMix'">OrçaMix</title>
+    <title th:text="${titulo} + ' · OrçaFood'">OrçaFood</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/img/marca.svg}">
     <link rel="stylesheet" th:href="@{/css/orcamix.css}">
     <script th:src="@{/js/tema.js}"></script>
@@ -26,7 +26,7 @@
     <aside class="lateral" id="menu-lateral" aria-label="Menu do sistema">
         <div class="lateral-topo">
             <a class="marca" th:href="@{/semana}">
-                <img th:src="@{/img/marca.svg}" alt="" width="32" height="32"><span>OrçaMix</span>
+                <img th:src="@{/img/marca.svg}" alt="" width="32" height="32"><span>OrçaFood</span>
             </a>
             <button class="botao-icone so-celular" type="button" data-fechar-menu aria-label="Fechar o menu">
                 <svg th:replace="~{icones :: icone('fechar')}"></svg>
@@ -105,7 +105,7 @@
 
     <header class="topo-publico" th:unless="${app}">
         <span class="marca">
-            <img th:src="@{/img/marca.svg}" alt="" width="28" height="28"><span>OrçaMix</span>
+            <img th:src="@{/img/marca.svg}" alt="" width="28" height="28"><span>OrçaFood</span>
         </span>
     </header>
 
@@ -135,14 +135,14 @@
     </div>
 
     <footer class="rodape" th:if="${app}">
-        <span>OrçaMix</span>
+        <span>OrçaFood</span>
         <span aria-hidden="true">·</span>
         <span>Os dados deste estabelecimento são isolados e cada alteração fica registrada no
             <a th:href="@{/historico}">histórico</a>.</span>
     </footer>
     <footer class="rodape" th:unless="${app}">
         <svg th:replace="~{icones :: icone('cadeado')}"></svg>
-        <span>Conexão protegida · OrçaMix</span>
+        <span>Conexão protegida · OrçaFood</span>
     </footer>
 </div>
 </body>

@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>orcamix-web</artifactId>
-    <name>OrçaMix :: Web</name>
+    <name>OrçaFood :: Web</name>
     <description>Telas do restaurante, páginas por link e login. Monta tudo num jar executável.</description>
 
     <properties>

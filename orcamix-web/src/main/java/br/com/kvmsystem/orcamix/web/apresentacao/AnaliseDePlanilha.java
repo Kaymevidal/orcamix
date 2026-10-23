@@ -233,7 +233,7 @@ public final class AnaliseDePlanilha {
             if (unidade == null) {
                 String fora = normalizar(unidadeDigitada).replace(" ", "");
                 return problema(numero, nome, local, categoria, UNIDADES_FORA.contains(fora)
-                        ? "A unidade \"" + unidadeDigitada + "\" não existe no OrçaMix. Converta para kg, L ou un "
+                        ? "A unidade \"" + unidadeDigitada + "\" não existe no OrçaFood. Converta para kg, L ou un "
                         + "(500 g = 0,5 kg)."
                         : "A unidade \"" + unidadeDigitada + "\" não foi entendida. Use kg, un, cx, L ou maço.");
             }

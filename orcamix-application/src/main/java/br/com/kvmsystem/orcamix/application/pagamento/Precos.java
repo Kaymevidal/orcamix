@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * Preços do OrçaMix: mensal R$ 149; anual = 10 meses (R$ 1.490), equivalente a
+ * Preços do OrçaFood: mensal R$ 149; anual = 10 meses (R$ 1.490), equivalente a
  * R$ 124,17/mês (1.490 ÷ 12) — dois meses grátis.
  */
 public final class Precos {

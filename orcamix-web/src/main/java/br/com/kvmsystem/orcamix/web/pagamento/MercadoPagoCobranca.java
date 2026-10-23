@@ -59,7 +59,7 @@ public final class MercadoPagoCobranca implements Cobranca {
                   }
                 }
                 """.formatted(
-                jsonString("OrçaMix — plano " + pedido.plano().name().toLowerCase(Locale.ROOT)),
+                jsonString("OrçaFood — plano " + pedido.plano().name().toLowerCase(Locale.ROOT)),
                 jsonString(pedido.estabelecimento().valor().toString()),
                 jsonString(pedido.emailDoPagador()),
                 jsonString(pedido.urlDeRetorno().toString()),

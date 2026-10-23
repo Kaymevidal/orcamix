@@ -4,7 +4,7 @@ Instruções de projeto. Leia antes de escrever qualquer código.
 
 ## O que é
 
-**OrçaMix**: SaaS de compras e cotação que conecta restaurante e fornecedor.
+**OrçaFood**: SaaS de compras e cotação que conecta restaurante e fornecedor.
 Sistema web, na nuvem. O restaurante usa pelo navegador, no PC ou no
 celular, com e-mail e senha. Funcionário e fornecedor entram por um link
 enviado no WhatsApp, sem cadastro e sem login.
@@ -57,6 +57,13 @@ sabe que existe tabela. Sempre.
 ## Estrutura
 
 Maven multi-módulo. Grupo: `br.com.kvmsystem.orcamix`.
+
+**Nome.** O produto se chama **OrçaFood** (antes OrçaMix). O nome novo vale para tudo
+que o usuário lê: landing, telas, mensagens, cobrança, documentação. Os
+identificadores técnicos seguem `orcamix` (pacote, módulos, variáveis `ORCAMIX_*`,
+banco, containers, chave `orcamix-tema` do navegador) para não quebrar o servidor
+nem o banco já migrados. Os comentários das migrations do Flyway também ficam como
+estão: mudar o arquivo muda o checksum e o Flyway recusa subir.
 
 ```
 orcamix-parent
@@ -285,7 +292,7 @@ produção.
 - token de link sequencial ou previsível
 - guardar senha em texto, ou login e cadastro sem captcha e sem limite de
   tentativas
-- usar recurso exclusivo de um provedor (da AWS inclusive): o OrçaMix tem
+- usar recurso exclusivo de um provedor (da AWS inclusive): o OrçaFood tem
   que subir em outro lugar só trocando a configuração
 - mostrar ao funcionário, depois do envio, a lista ou o que ele contou
 - mostrar stacktrace para o usuário

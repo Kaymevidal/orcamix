@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>orcamix-domain</artifactId>
-    <name>OrçaMix :: Domain</name>
+    <name>OrçaFood :: Domain</name>
     <description>Entidades e regras de negócio. Java puro, zero dependência de framework.</description>
 
     <dependencies>

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/** Landing page pública do OrçaMix (KVM System). */
+/** Landing page pública do OrçaFood (KVM System). */
 @Controller
 class LandingController {
 

@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>orcamix-application</artifactId>
-    <name>OrçaMix :: Application</name>
+    <name>OrçaFood :: Application</name>
     <description>Casos de uso e portas. Orquestra o fluxo da semana; depende só do domínio.</description>
 
     <dependencies>

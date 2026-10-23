@@ -1,5 +1,5 @@
 /*
- * Landing OrçaMix — SaaS premium nas cores do produto (orcamix.css).
+ * Landing OrçaFood — SaaS premium nas cores do produto (orcamix.css).
  */
 
 :root {
@@ -438,7 +438,7 @@ a:hover { color: var(--lp-marca-escura); }
     background: var(--lp-whatsapp);
 }
 
-/* Telas do OrçaMix em miniatura, com as mesmas cores e componentes do orcamix.css */
+/* Telas do OrçaFood em miniatura, com as mesmas cores e componentes do orcamix.css */
 .mk-tela {
     font: 11px/1.4 var(--fonte-corpo);
     color: var(--lp-texto);

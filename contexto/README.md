@@ -1,4 +1,4 @@
-# Pasta de contexto — OrçaMix
+# Pasta de contexto — OrçaFood
 
 Retrato do projeto em 2026-10-14. Serve para retomar o trabalho em
 outra IDE, ou com outra pessoa/ferramenta, sem reler nenhuma conversa.
@@ -20,14 +20,12 @@ persistence 212, web 177; verificado em 2026-10-22, commit `f19e603`). O MVP est
 escrito e commitado, com a revisão de segurança do web feita. A EC2 na AWS já existe
 (ver [02-falta.md](02-falta.md)); falta pôr o app no ar nela.
 
-Atenção: há uma pasta `OrçaMix/` dentro da raiz que é uma cópia inteira do projeto
-(com `.git` próprio). Não está no git; confira e apague se for lixo.
 Para ver rodando: `DesenvolvimentoLocal` (ver [03-ambiente.md](03-ambiente.md)),
 login `dev@orcamix.local` / `senha-de-dev-123`.
 
 ## Primeira coisa a fazer na IDE nova
 
-1. Abrir a **raiz** `OrçaMix` como projeto Maven (importar o `pom.xml` raiz, não um módulo).
+1. Abrir a **raiz** do repositório (a pasta ainda se chama `OrçaMix`) como projeto Maven (importar o `pom.xml` raiz, não um módulo).
 2. Configurar o SDK do projeto para **JDK 21** (ver [03-ambiente.md](03-ambiente.md)).
 3. Ativar **processamento de anotações / flag `-parameters`**: já vem do `pom.xml`,
    mas a IDE precisa importar o Maven para respeitar.
