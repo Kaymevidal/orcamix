@@ -34,9 +34,48 @@ class LandingEAssinarWebTest extends IntegracaoWeb {
                         .param("nome", "Ana")
                         .param("email", "ana.landing." + System.nanoTime() + "@teste.com.br")
                         .param("senha", "senha-de-teste-123")
-                        .param("plano", "MENSAL"))
+                        .param("plano", "MENSAL")
+                        .param("aceite", "sim"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/assinar/obrigado*"));
+    }
+
+    @Test
+    void cadastroSemAceitarOsTermosVoltaParaOFormularioSemCriarConta() throws Exception {
+        String email = "ana.sem.aceite." + System.nanoTime() + "@teste.com.br";
+
+        web.perform(post("/assinar")
+                        .with(csrf())
+                        .param("restaurante", "Bistrô Sem Aceite")
+                        .param("nome", "Ana")
+                        .param("email", email)
+                        .param("senha", "senha-de-teste-123")
+                        .param("plano", "MENSAL"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/assinar?plano=")));
+
+        // a conta não foi criada: o mesmo e-mail ainda pode se cadastrar
+        web.perform(post("/assinar")
+                        .with(csrf())
+                        .param("restaurante", "Bistrô Com Aceite")
+                        .param("nome", "Ana")
+                        .param("email", email)
+                        .param("senha", "senha-de-teste-123")
+                        .param("plano", "MENSAL")
+                        .param("aceite", "sim"))
+                .andExpect(redirectedUrlPattern("**/assinar/obrigado*"));
+    }
+
+    @Test
+    void politicasSaoPublicasETemOContatoEOsPrecos() throws Exception {
+        String privacidade = web.perform(get("/privacidade")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String termos = web.perform(get("/termos")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        org.assertj.core.api.Assertions.assertThat(privacidade).contains("Política de privacidade", "LGPD",
+                "kvmsystemm@gmail.com");
+        org.assertj.core.api.Assertions.assertThat(termos).contains("Termos de uso", "149,00", "1.490,00");
     }
 
     @Test

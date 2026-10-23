@@ -96,6 +96,18 @@ Conferido no console em 2026-10-22:
 6. Consumo já começou (US$ 0,13): o alerta de 85% do budget de US$ 1 deve disparar
    em poucos dias.
 
+**Lacunas de publicação (2026-10-23):**
+
+| # | Lacuna | Situação |
+| --- | --- | --- |
+| 1 | App rodando de verdade na nuvem (build Docker, HTTPS, Turnstile, cookie `Secure`, rollback do `atualizar.sh`) | **aberta**: falta `.env` completo e `docker compose up` no servidor |
+| 2 | Restaurar um backup da R2 com `pg_restore` | **aberta**: testar depois que o app estiver no ar |
+| 3 | Política de privacidade e termos | **feita**: `/privacidade`, `/termos`, aceite obrigatório no cadastro. **Texto escrito por mim, sem CNPJ/endereço da KVM System: revisar com advogado antes de abrir ao público** |
+| 4 | Assinatura bloqueia o uso | **feita**: `AcessoDaConta`, `FiltroDeAssinatura`, `/conta-inativa` |
+| 5 | Confirmação de e-mail e "esqueci minha senha" | **adiada de propósito**: só antes de abrir ao público, depois do João; exige conta Resend e domínio próprio |
+| 6 | Alerta de queda | **feita no código**: `deploy/monitorar.sh`; falta criar o check no healthchecks.io e pôr `ORCAMIX_ALERTA_SITE` no `.env` |
+| 7 | Deploy automático sem teste / CI | **parcial**: CI em `deploy/github-ci.yml.exemplo`, falta `gh auth refresh -s workflow` |
+
 **Estado do deploy na EC2 (2026-10-22):**
 
 - Feito no servidor (2026-10-22): `preparar-servidor.sh` completo (Docker 2.40 compose,

@@ -70,6 +70,13 @@
                     <label for="senha">Senha (mínimo 8 caracteres)</label>
                     <input id="senha" name="senha" type="password" required minlength="8" maxlength="200" autocomplete="new-password">
                 </div>
+                <div class="campo campo-aceite">
+                    <label for="aceite">
+                        <input id="aceite" name="aceite" type="checkbox" value="sim" required>
+                        <span>Li e aceito os <a th:href="@{/termos}" target="_blank" rel="noopener">termos de uso</a>
+                            e a <a th:href="@{/privacidade}" target="_blank" rel="noopener">política de privacidade</a>.</span>
+                    </label>
+                </div>
                 <div class="campo" th:if="${captchaAtivo}">
                     <div class="cf-turnstile" th:attr="data-sitekey=${chaveDoCaptcha}"></div>
                 </div>

@@ -115,7 +115,14 @@ public enum Erro {
     ASSINATURA_NAO_ENCONTRADA("PAG-02", "Assinatura não encontrada.",
             "Confira o e-mail da conta ou fale com o suporte."),
     PLANO_INVALIDO("PAG-03", "O plano escolhido não é válido.",
-            "Escolha mensal ou anual e tente de novo.");
+            "Escolha mensal ou anual e tente de novo."),
+    PAGAMENTO_NAO_CONFIRMADO("PAG-04", "Ainda não recebemos a confirmação do pagamento.",
+            "Se você já concluiu no Mercado Pago, aguarde alguns minutos e atualize esta página. "
+                    + "Se não concluiu, fale com o suporte para receber um novo link."),
+    ASSINATURA_PAUSADA("PAG-05", "Sua assinatura está pausada.",
+            "Regularize o pagamento no Mercado Pago ou fale com o suporte. Seus dados não foram apagados."),
+    ASSINATURA_CANCELADA("PAG-06", "Sua assinatura foi cancelada.",
+            "Para voltar a usar o OrçaFood, fale com o suporte. Seus dados não foram apagados.");
 
     private final String codigo;
     private final String mensagem;

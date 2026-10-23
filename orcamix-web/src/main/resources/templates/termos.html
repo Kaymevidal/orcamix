@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Termos de uso · OrçaFood</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/marca.svg}">
+    <link rel="stylesheet" th:href="@{/css/landing.css}">
+</head>
+<body class="assinar-pagina">
+<div class="assinar-envolve assinar-estreito politica">
+    <div class="assinar-topo">
+        <a th:href="@{/}">
+            <img th:src="@{/img/marca.svg}" alt="" width="28" height="28">
+            OrçaFood
+        </a>
+        <a th:href="@{/privacidade}">Política de privacidade</a>
+    </div>
+    <div class="assinar-painel">
+        <h1>Termos de uso</h1>
+        <p class="assinar-nota">Atualizados em 23 de outubro de 2026.</p>
+
+        <p>Estes termos valem para quem cria uma conta no OrçaFood, um produto da <strong>KVM System</strong>.
+            Ao criar a conta, você declara que leu e aceita estes termos e a
+            <a th:href="@{/privacidade}">política de privacidade</a>.</p>
+
+        <h2>1. O que o OrçaFood faz</h2>
+        <p>Ajuda o restaurante a contar o estoque, calcular a necessidade de compra, pedir cotações a
+            fornecedores por link, comparar preços e preparar os pedidos. As mensagens de WhatsApp são enviadas
+            por você, a partir do seu aparelho.</p>
+
+        <h2>2. Sua conta</h2>
+        <ul>
+            <li>Você informa dados verdadeiros e mantém a senha em segredo. O que for feito com a sua senha é
+                responsabilidade da conta.</li>
+            <li>Cada conta pertence a um estabelecimento. Você é responsável por quem recebe acesso.</li>
+            <li>Funcionários e fornecedores entram por link, sem conta. Cuide para enviar cada link só à pessoa certa.</li>
+        </ul>
+
+        <h2>3. Planos, preço e cobrança</h2>
+        <ul>
+            <li>Plano mensal: R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.mensal(), 1, 'POINT', 2, 'COMMA')}">149,00</span> por mês.</li>
+            <li>Plano anual: R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.anual(), 1, 'POINT', 2, 'COMMA')}">1.490,00</span> por ano
+                (dez meses pagos, equivalente a R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.mensalEquivalenteAnual(), 1, 'POINT', 2, 'COMMA')}">124,17</span> por mês).</li>
+            <li>Os primeiros <span th:text="${precos.diasDeTeste()}">30</span> dias são grátis. A cobrança começa
+                depois do teste, no plano escolhido, e se renova até você cancelar.</li>
+            <li>O pagamento é processado pelo Mercado Pago, que também controla a forma de pagamento. Você pode
+                cancelar a assinatura quando quiser; o cancelamento vale para as próximas cobranças.</li>
+            <li>Se você contratou pela internet, tem 7 dias a partir da contratação para desistir e receber de volta
+                o que pagou (art. 49 do Código de Defesa do Consumidor), pedindo pelo e-mail de contato abaixo.</li>
+            <li>Podemos mudar os preços. A mudança só vale para cobranças futuras e avisamos antes.</li>
+        </ul>
+
+        <h2>4. Pagamento não confirmado, pausa e cancelamento</h2>
+        <p>Se o pagamento não for confirmado, ou se a assinatura for pausada ou cancelada, o acesso às telas
+            do sistema fica bloqueado até a regularização. Nesse período seus dados <strong>não são apagados</strong>.
+            Os links já enviados a funcionários e fornecedores continuam funcionando.</p>
+
+        <h2>5. Uso aceitável</h2>
+        <ul>
+            <li>Não usar o sistema para fins ilegais, nem tentar acessar dados de outros restaurantes.</li>
+            <li>Não sobrecarregar o serviço, nem usar robôs para criar contas ou testar senhas.</li>
+            <li>Cadastrar telefones de funcionários e fornecedores somente com autorização deles, para os fins do
+                trabalho. Você é o responsável por esses dados perante a LGPD.</li>
+        </ul>
+
+        <h2>6. Suas decisões de compra</h2>
+        <p>O OrçaFood calcula e compara com base nos números que você, seus funcionários e seus fornecedores
+            informam. Confira quantidades, preços, prazos e totais antes de fechar um pedido. A escolha do
+            fornecedor e a compra são sempre decisões suas, e o sistema nunca faz um pedido sozinho.</p>
+
+        <h2>7. Disponibilidade e cópias de segurança</h2>
+        <p>Trabalhamos para manter o serviço no ar, mas não prometemos funcionamento ininterrupto: pode haver
+            manutenção e falhas. Fazemos cópias de segurança diárias, mantidas por 30 dias. Recomendamos exportar o
+            que for crítico para você.</p>
+
+        <h2>8. Limite de responsabilidade</h2>
+        <p>Na extensão permitida em lei, a KVM System não responde por prejuízos indiretos, lucros cessantes ou
+            decisões tomadas com base em dados incorretos informados por terceiros. Nossa responsabilidade total
+            fica limitada ao valor que você pagou nos 12 meses anteriores ao fato.</p>
+
+        <h2>9. Propriedade intelectual</h2>
+        <p>O sistema, a marca OrçaFood e o conteúdo são da KVM System. Você mantém a titularidade dos seus dados
+            e nos autoriza a tratá-los apenas para prestar o serviço.</p>
+
+        <h2>10. Encerramento</h2>
+        <p>Você pode encerrar a conta quando quiser e pedir a exclusão dos seus dados. Podemos suspender ou
+            encerrar contas que violem estes termos, avisando sempre que possível.</p>
+
+        <h2>11. Mudanças e foro</h2>
+        <p>Podemos atualizar estes termos; as mudanças relevantes são avisadas no sistema e a data fica no topo.
+            Fica eleito o foro do domicílio do consumidor, ou, se a contratação não for de consumo, o da comarca
+            da sede da KVM System, para resolver qualquer questão.</p>
+
+        <h2>12. Contato</h2>
+        <p><a href="mailto:kvmsystemm@gmail.com">kvmsystemm@gmail.com</a></p>
+
+        <p class="assinar-nota">© KVM System</p>
+    </div>
+</div>
+</body>
+</html>

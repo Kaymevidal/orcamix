@@ -44,8 +44,13 @@ class AssinarController {
     @PostMapping("/assinar")
     String iniciar(@RequestParam String restaurante, @RequestParam String nome, @RequestParam String email,
                    @RequestParam String senha, @RequestParam String plano,
+                   @RequestParam(required = false) String aceite,
                    @RequestParam(name = FiltroDeLogin.CAMPO_DO_CAPTCHA, required = false) String respostaCaptcha,
                    HttpServletRequest requisicao, RedirectAttributes flash) {
+        if (!"sim".equals(aceite)) {
+            flash.addFlashAttribute("erro", "Para criar a conta, aceite os termos de uso e a política de privacidade.");
+            return "redirect:/assinar?plano=" + plano;
+        }
         if (!captcha.confere(respostaCaptcha, requisicao.getRemoteAddr())) {
             flash.addFlashAttribute("erro", "Não foi possível confirmar que você não é um robô. Tente de novo.");
             return "redirect:/assinar?plano=" + plano;

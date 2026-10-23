@@ -1,6 +1,7 @@
 package br.com.kvmsystem.orcamix.web.seguranca;
 
 import br.com.kvmsystem.orcamix.application.conta.Autenticacao;
+import br.com.kvmsystem.orcamix.application.pagamento.AcessoDaConta;
 import br.com.kvmsystem.orcamix.web.config.PropriedadesOrcaMix;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -79,7 +80,8 @@ class SegurancaConfig {
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     SecurityFilterChain cadeiaDeSeguranca(HttpSecurity http, AuthenticationProvider autenticador,
                                           VerificadorDeCaptcha captcha, Clock relogio,
-                                          PropriedadesOrcaMix propriedades, Autenticacao contas)
+                                          PropriedadesOrcaMix propriedades, Autenticacao contas,
+                                          AcessoDaConta acesso)
             throws Exception {
         PropriedadesOrcaMix.Limites limites = propriedades.limites();
         FiltroDeLogin filtroDeLogin = new FiltroDeLogin(
@@ -93,7 +95,7 @@ class SegurancaConfig {
                 .authenticationProvider(autenticador)
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers("/", "/assinar", "/assinar/**", "/webhooks/mercadopago",
-                                "/entrar", "/saude", "/error", "/l/**", "/c/**",
+                                "/entrar", "/saude", "/privacidade", "/termos", "/error", "/l/**", "/c/**",
                                 "/css/**", "/js/**", "/fonts/**", "/img/**", "/favicon.ico").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(login -> login
@@ -128,7 +130,8 @@ class SegurancaConfig {
                         .addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin")))
                 .addFilterBefore(filtroDeLinks, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(filtroDeLogin, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(new FiltroDeSessaoValida(contas), AuthorizationFilter.class);
+                .addFilterBefore(new FiltroDeSessaoValida(contas), AuthorizationFilter.class)
+                .addFilterBefore(new FiltroDeAssinatura(acesso), AuthorizationFilter.class);
         return http.build();
     }
 

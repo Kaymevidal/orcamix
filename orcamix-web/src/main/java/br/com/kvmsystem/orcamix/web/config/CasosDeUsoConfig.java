@@ -13,6 +13,7 @@ import br.com.kvmsystem.orcamix.application.contagem.PaginaDeContagem;
 import br.com.kvmsystem.orcamix.application.cotacao.PaginaDeCotacao;
 import br.com.kvmsystem.orcamix.application.cotacao.PainelDeComparacao;
 import br.com.kvmsystem.orcamix.application.cotacao.RodadaDeCotacao;
+import br.com.kvmsystem.orcamix.application.pagamento.AcessoDaConta;
 import br.com.kvmsystem.orcamix.application.pagamento.Assinaturas;
 import br.com.kvmsystem.orcamix.application.pedido.FechamentoDePedidos;
 import br.com.kvmsystem.orcamix.application.port.Cobranca;
@@ -195,5 +196,10 @@ class CasosDeUsoConfig {
                             TransactionRunner transacao, Clock relogio, PropriedadesOrcaMix propriedades) {
         return new Assinaturas(contas, p.assinaturas(), cobranca, transacao, relogio,
                 URI.create(propriedades.urlPublica()));
+    }
+
+    @Bean
+    AcessoDaConta acessoDaConta(PersistenciaJdbc p, Clock relogio) {
+        return new AcessoDaConta(p.assinaturas(), relogio);
     }
 }

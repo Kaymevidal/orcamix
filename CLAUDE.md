@@ -369,6 +369,14 @@ com cópia criptografada fora da VM e alerta se falhar.
 Landing pública (`/`), cadastro e checkout Mercado Pago (`/assinar`), webhook
 e `V4__assinatura.sql`. Conta do comando de administração segue sem assinatura.
 
+Acesso pela assinatura: `AcessoDaConta` (application) decide se o restaurante usa as
+telas; `FiltroDeAssinatura` (web) manda quem está bloqueado para `/conta-inativa`
+(PAG-04 a PAG-06). Conta sem assinatura (a do João, criada por comando) e assinatura
+autorizada passam; pendente passa por 2 dias; pausada e cancelada ficam de fora.
+Nada é apagado e os links de funcionário e fornecedor seguem valendo. `/termos` e
+`/privacidade` são públicos, e o cadastro exige o aceite. `deploy/monitorar.sh` avisa
+(healthchecks.io) quando o site cai.
+
 Tela inicial com os números em reais (`IndicadoresDaSemana`, regra em
 `orcamix-domain/.../indicadores`): valor do estoque (última contagem × último
 preço praticado), economia sobre a compra anterior (só os mesmos itens, pela
