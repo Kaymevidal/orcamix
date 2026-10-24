@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Cadastro em breve · OrçaFood</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/marca.svg}">
+    <link rel="stylesheet" th:href="@{/css/landing.css}">
+</head>
+<body class="assinar-pagina">
+<a class="pular" href="#principal">Pular para o conteúdo</a>
+<div class="assinar-envolve assinar-estreito">
+    <header class="assinar-topo">
+        <a th:href="@{/}">
+            <img th:src="@{/img/marca.svg}" alt="" width="28" height="28">
+            OrçaFood
+        </a>
+        <a th:href="@{/entrar}">Já tenho conta</a>
+    </header>
+    <main id="principal" class="assinar-painel">
+        <h1>O cadastro abre em breve</h1>
+        <p class="assinar-apoio">
+            O OrçaFood está em fase de testes com restaurantes convidados. Se quiser participar ou ser avisado
+            quando abrirmos, escreva para
+            <a th:href="'mailto:' + ${empresa.email()}" th:text="${empresa.email()}">contato</a>.
+        </p>
+        <p class="assinar-acoes">
+            <a class="lp-botao lp-botao-marca" th:href="@{/}">Voltar ao início</a>
+        </p>
+    </main>
+    <th:block th:replace="~{legal :: rodape}"></th:block>
+</div>
+</body>
+</html>

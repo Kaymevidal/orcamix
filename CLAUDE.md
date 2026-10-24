@@ -374,8 +374,14 @@ telas; `FiltroDeAssinatura` (web) manda quem está bloqueado para `/conta-inativ
 (PAG-04 a PAG-06). Conta sem assinatura (a do João, criada por comando) e assinatura
 autorizada passam; pendente passa por 2 dias; pausada e cancelada ficam de fora.
 Nada é apagado e os links de funcionário e fornecedor seguem valendo. `/termos` e
-`/privacidade` são públicos, e o cadastro exige o aceite. `deploy/monitorar.sh` avisa
-(healthchecks.io) quando o site cai.
+`/privacidade` e `/reembolso` são públicos, e o cadastro exige o aceite, gravado em
+`assinatura` com a data e a versão dos textos (`TextosLegais`: mudou um dos três textos,
+mude a data lá). Quem vende vem de `orcamix.empresa.*` (razão social, CNPJ, endereço,
+encarregado): **sem os três primeiros o cadastro público `/assinar` fica fechado** e as
+páginas mostram só a KVM System; com eles preenchidos e sem token do Mercado Pago a
+aplicação não sobe. `deploy/monitorar.sh` avisa (healthchecks.io) quando o site cai.
+Acessibilidade revisada em 24/10/2026 (WCAG 2.1 AA): foco visível, contraste, landmarks,
+grupos com legenda nas páginas por link, anúncio das trocas do htmx.
 
 Tela inicial com os números em reais (`IndicadoresDaSemana`, regra em
 `orcamix-domain/.../indicadores`): valor do estoque (última contagem × último

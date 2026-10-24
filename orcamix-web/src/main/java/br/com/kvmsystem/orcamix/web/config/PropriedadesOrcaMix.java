@@ -18,7 +18,29 @@ public record PropriedadesOrcaMix(
         @DefaultValue("http://localhost:8080") String urlPublica,
         @DefaultValue("") String mercadopagoAccessToken,
         @DefaultValue Captcha captcha,
-        @DefaultValue Limites limites) {
+        @DefaultValue Limites limites,
+        @DefaultValue Empresa empresa) {
+
+    /**
+     * Quem vende o OrçaFood, como a lei exige mostrar ao cliente (Decreto 7.962/2013, art. 2º; CDC, art. 31).
+     * Tudo vem de configuração, nunca do código: o CNPJ ainda está sendo aberto. Enquanto faltar razão social,
+     * CNPJ ou endereço, o cadastro público com cobrança fica fechado ({@link #completa()}).
+     *
+     * @param email      canal de atendimento e do titular dos dados
+     * @param encarregado nome de quem responde pelos dados pessoais (LGPD, art. 41); pode ficar vazio
+     */
+    public record Empresa(@DefaultValue("") String razaoSocial, @DefaultValue("") String cnpj,
+                          @DefaultValue("") String endereco, @DefaultValue("") String encarregado,
+                          @DefaultValue("kvmsystemm@gmail.com") String email) {
+
+        public boolean completa() {
+            return !razaoSocial.isBlank() && !cnpj.isBlank() && !endereco.isBlank();
+        }
+
+        public boolean temEncarregado() {
+            return !encarregado.isBlank();
+        }
+    }
 
     /**
      * @param modo     {@code turnstile} (Cloudflare Turnstile, o normal) ou {@code desligado}

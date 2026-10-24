@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Quem vende o OrçaFood e os três textos legais. Vem de orcamix.empresa.* (Decreto 7.962/2013, art. 2º). */-->
+<footer th:fragment="rodape" class="rodape-legal">
+    <p>
+        <strong th:text="${empresa.completa()} ? ${empresa.razaoSocial()} : 'KVM System'">KVM System</strong>
+        <span th:if="${empresa.completa()}">
+            · CNPJ <span th:text="${empresa.cnpj()}">00.000.000/0001-00</span>
+            · <span th:text="${empresa.endereco()}">Endereço</span>
+        </span>
+    </p>
+    <p>
+        Atendimento: <a th:href="'mailto:' + ${empresa.email()}" th:text="${empresa.email()}">contato</a>
+        <span th:if="${empresa.temEncarregado()}">
+            · Encarregado pelos dados pessoais: <span th:text="${empresa.encarregado()}">Nome</span>
+        </span>
+    </p>
+    <p>
+        <a th:href="@{/termos}">Termos de uso</a> ·
+        <a th:href="@{/privacidade}">Política de privacidade</a> ·
+        <a th:href="@{/reembolso}">Reembolso e cancelamento</a>
+    </p>
+</footer>
+</body>
+</html>

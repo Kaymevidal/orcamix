@@ -8,106 +8,152 @@
     <link rel="stylesheet" th:href="@{/css/landing.css}">
 </head>
 <body class="assinar-pagina">
+<a class="pular" href="#principal">Pular para o conteúdo</a>
 <div class="assinar-envolve assinar-estreito politica">
-    <div class="assinar-topo">
+    <header class="assinar-topo">
         <a th:href="@{/}">
             <img th:src="@{/img/marca.svg}" alt="" width="28" height="28">
             OrçaFood
         </a>
         <a th:href="@{/termos}">Termos de uso</a>
-    </div>
-    <div class="assinar-painel">
+    </header>
+    <main id="principal" class="assinar-painel">
         <h1>Política de privacidade</h1>
-        <p class="assinar-nota">Atualizada em 23 de outubro de 2026.</p>
+        <p class="assinar-nota">Atualizada em <span th:text="${dataDosTextos}">24 de outubro de 2026</span>.</p>
 
-        <p>O OrçaFood é um produto da <strong>KVM System</strong>. Esta página explica quais dados
-            o sistema guarda, para quê, com quem são compartilhados e como você exerce seus direitos
-            pela Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
+        <p>O OrçaFood é um produto de
+            <strong th:text="${empresa.completa()} ? ${empresa.razaoSocial()} : 'KVM System'">KVM System</strong>
+            <span th:if="${empresa.completa()}">(CNPJ <span th:text="${empresa.cnpj()}">00.000.000/0001-00</span>,
+                <span th:text="${empresa.endereco()}">endereço</span>)</span>.
+            Esta página explica quais dados o sistema guarda, para quê, com quem são compartilhados e como você
+            exerce seus direitos pela Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
 
         <h2>1. Quem é quem</h2>
         <ul>
-            <li><strong>Restaurante (cliente):</strong> decide quais dados de funcionários e fornecedores
-                entram no sistema. Para esses dados, o restaurante é o <em>controlador</em>.</li>
-            <li><strong>KVM System:</strong> opera o OrçaFood e guarda os dados em nome do restaurante
-                (<em>operadora</em>). Para os dados da conta e do pagamento do próprio cliente, a KVM System
-                é a controladora.</li>
+            <li><strong>O restaurante</strong> é o <em>controlador</em> dos dados dos funcionários e fornecedores que
+                ele mesmo cadastra e de tudo o que escreve no sistema.</li>
+            <li><strong>A empresa responsável pelo OrçaFood</strong> trata esses dados como <em>operadora</em>, só
+                para prestar o serviço e seguindo as instruções do restaurante. Para os dados da conta, do
+                pagamento e da segurança do sistema, ela é a <em>controladora</em>.</li>
         </ul>
 
         <h2>2. Quais dados guardamos</h2>
         <ul>
-            <li><strong>Conta:</strong> nome do restaurante, nome e e-mail de quem usa e a senha. A senha
-                nunca é guardada em texto: guardamos só um resumo irreversível (hash).</li>
-            <li><strong>Operação do restaurante:</strong> itens, locais de estoque, quantidades contadas,
-                consumo semanal, preços, cotações, pedidos e o histórico do que foi feito no sistema.</li>
-            <li><strong>Funcionários e fornecedores cadastrados:</strong> nome e telefone. O telefone serve
-                para montar o link de WhatsApp e para mais nada.</li>
-            <li><strong>Respostas pelos links:</strong> as quantidades que o funcionário envia e os preços que
-                o fornecedor informa. Quem entra pelo link não cria conta nem usa senha.</li>
-            <li><strong>Pagamento:</strong> o pagamento é feito no Mercado Pago. Não recebemos nem guardamos
-                número de cartão. Guardamos o plano, o valor e a situação da assinatura.</li>
-            <li><strong>Dados técnicos:</strong> endereço IP e horário de tentativas de login e de acesso aos
-                links, usados para segurança e para limitar abusos.</li>
+            <li><strong>Conta:</strong> nome do restaurante, seu nome e e-mail e a senha. A senha nunca é guardada
+                em texto: guardamos só um resumo irreversível (hash).</li>
+            <li><strong>Aceite dos termos:</strong> a data e a versão dos termos e desta política que você aceitou no
+                cadastro.</li>
+            <li><strong>Operação do restaurante:</strong> itens, locais de estoque, quantidades contadas, consumo
+                semanal, preços, cotações, pedidos e o histórico do que foi feito no sistema, com o nome de quem fez.</li>
+            <li><strong>Funcionários e fornecedores:</strong> nome e telefone. Para fornecedores, também o e-mail e as
+                observações, se o restaurante preencher. O telefone serve para montar o link de WhatsApp e para mais
+                nada.</li>
+            <li><strong>Respostas pelos links:</strong> as quantidades que o funcionário envia e os preços que o
+                fornecedor informa. Quem entra pelo link não cria conta nem usa senha.</li>
+            <li><strong>Pagamento:</strong> é feito no Mercado Pago. Não recebemos nem guardamos número de cartão.
+                Guardamos o plano, o valor e a situação da assinatura. O Mercado Pago recebe o seu e-mail e um
+                identificador interno do seu cadastro para vincular a cobrança.</li>
+            <li><strong>Segurança:</strong> o endereço IP é usado na memória do servidor para limitar tentativas de login
+                e de acesso aos links, e é enviado à Cloudflare para a verificação de robôs. Os registros técnicos do
+                servidor são mantidos por tempo limitado, com rodízio automático dos arquivos.</li>
         </ul>
+        <p>Não coletamos dados de crianças e adolescentes, e o serviço não é voltado a eles.</p>
 
-        <h2>3. Para que usamos</h2>
+        <h2>3. Para que usamos e com qual base legal</h2>
         <ul>
-            <li>Prestar o serviço contratado: contar estoque, calcular necessidade, cotar, comparar e gerar pedidos.</li>
-            <li>Cobrar a assinatura e manter o acesso liberado ou bloqueado conforme o pagamento.</li>
-            <li>Proteger o sistema contra acesso indevido e robôs (limite de tentativas, captcha).</li>
+            <li>Prestar o serviço contratado (contar estoque, calcular a necessidade, cotar, comparar e gerar pedidos):
+                execução de contrato (art. 7º, V, da LGPD).</li>
+            <li>Cobrar a assinatura e liberar ou bloquear o acesso conforme o pagamento: execução de contrato e
+                cumprimento de obrigação legal (art. 7º, II e V).</li>
+            <li>Proteger o sistema contra acesso indevido e robôs: legítimo interesse (art. 7º, IX), tratando só o IP e
+                o horário.</li>
+            <li>Dados de funcionários e fornecedores: a base é definida pelo restaurante, que responde por ter
+                autorização para usar esses telefones no trabalho.</li>
             <li>Dar suporte e cumprir obrigações legais.</li>
         </ul>
         <p>Não vendemos dados e não os usamos para publicidade.</p>
 
-        <h2>4. Base legal</h2>
-        <p>Execução do contrato com o restaurante (art. 7º, V), cumprimento de obrigação legal ou regulatória
-            (art. 7º, II) e legítimo interesse para segurança e prevenção a fraude (art. 7º, IX).</p>
-
-        <h2>5. Com quem compartilhamos</h2>
+        <h2>4. Com quem compartilhamos</h2>
         <ul>
-            <li><strong>Amazon Web Services (AWS):</strong> hospedagem do sistema e do banco de dados, na
-                região de São Paulo.</li>
-            <li><strong>Cloudflare:</strong> verificação de robôs no login e no cadastro (Turnstile) e cópia
-                de segurança <em>criptografada</em> dos dados (R2). O conteúdo da cópia só abre com a chave
-                da KVM System.</li>
+            <li><strong>Amazon Web Services (AWS):</strong> hospedagem do sistema e do banco de dados, na região de
+                São Paulo.</li>
+            <li><strong>Cloudflare:</strong> verificação de robôs no login e no cadastro (Turnstile) e cópia de
+                segurança <em>criptografada</em> do banco (R2). O conteúdo da cópia só abre com uma chave que fica
+                conosco.</li>
             <li><strong>Mercado Pago:</strong> processamento do pagamento da assinatura.</li>
-            <li><strong>WhatsApp:</strong> o restaurante envia as mensagens por conta própria, a partir do
-                próprio aparelho. O OrçaFood só prepara o texto e o link.</li>
+            <li><strong>WhatsApp:</strong> o restaurante envia as mensagens por conta própria, do próprio aparelho. O
+                OrçaFood só prepara o texto e o link.</li>
         </ul>
-        <p>Esses fornecedores podem tratar dados fora do Brasil. Nesses casos, o tratamento segue as
-            garantias previstas na LGPD. Também podemos informar dados a autoridades quando a lei exigir.</p>
+        <p>Cloudflare e Mercado Pago podem tratar dados fora do Brasil. Nesses casos, a transferência se apoia nas
+            garantias do art. 33 da LGPD, incluindo as cláusulas contratuais desses fornecedores. Também informamos
+            dados a autoridades quando a lei exigir.</p>
 
-        <h2>6. Cookies e armazenamento no navegador</h2>
-        <p>Usamos um cookie de sessão, necessário para manter você logado, que expira em até duas horas e só é
-            enviado por conexão segura. Guardamos no navegador apenas a sua escolha de tema (claro ou escuro).
-            Não usamos cookies de publicidade nem de rastreamento.</p>
+        <h2>5. Cookies e armazenamento no navegador</h2>
+        <table class="tabela-legal">
+            <caption class="so-leitor">Cookies e armazenamento no navegador</caption>
+            <thead>
+            <tr><th scope="col">Nome</th><th scope="col">Para quê</th><th scope="col">Duração</th></tr>
+            </thead>
+            <tbody>
+            <tr><th scope="row">JSESSIONID (cookie)</th>
+                <td>Manter você logado e proteger formulários contra falsificação. Só trafega por HTTPS e não é lido
+                    por scripts.</td>
+                <td>Termina após 2 horas sem uso, ou ao sair.</td></tr>
+            <tr><th scope="row">orcamix-tema (armazenamento local)</th>
+                <td>Lembrar se você escolheu o tema claro ou escuro.</td>
+                <td>Até você limpar os dados do navegador.</td></tr>
+            <tr><th scope="row">Cloudflare Turnstile</th>
+                <td>Verificação de robôs, só nas telas de entrar e de criar conta. Pode guardar dados técnicos do
+                    navegador.</td>
+                <td>Definida pela Cloudflare.</td></tr>
+            </tbody>
+        </table>
+        <p>São cookies e armazenamentos estritamente necessários ou escolhas suas, por isso não pedimos
+            consentimento. Não usamos cookies de publicidade, estatísticas de terceiros nem rastreamento. Se isso mudar,
+            pediremos o seu consentimento antes.</p>
 
-        <h2>7. Por quanto tempo guardamos</h2>
-        <p>Enquanto a conta existir. Itens, fornecedores e funcionários não são apagados, apenas marcados como
-            inativos, para que contagens, cotações e pedidos antigos continuem corretos. O registro de atividades
-            do sistema é uma trilha que só cresce. As cópias de segurança diárias são mantidas por 30 dias.
-            Ao encerrar a conta, você pode pedir a exclusão dos dados, ressalvado o que a lei nos obrigue a manter.</p>
+        <h2>6. Por quanto tempo guardamos</h2>
+        <ul>
+            <li>Enquanto a conta existir. Itens, fornecedores e funcionários não são apagados, apenas marcados como
+                inativos, para que contagens, cotações e pedidos antigos continuem corretos.</li>
+            <li>O registro de atividades é uma trilha que só cresce: ele guarda o nome de quem fez cada ação, por
+                necessidade de segurança e de auditoria.</li>
+            <li>Cópias de segurança diárias: até 30 dias. Um dado excluído ou anonimizado desaparece delas dentro
+                desse ciclo.</li>
+            <li>Cadastros cujo pagamento nunca foi confirmado ficam bloqueados. Você pode pedir a exclusão a qualquer
+                momento.</li>
+        </ul>
+
+        <h2>7. Excluir ou anonimizar seus dados</h2>
+        <p>Escreva para <a th:href="'mailto:' + ${empresa.email()}" th:text="${empresa.email()}">contato</a>
+            pedindo a exclusão da conta ou de uma pessoa cadastrada. Atendemos em até 15 dias. Fazemos assim: o nome,
+            o e-mail e o telefone são trocados por dados anonimizados e o cadastro é desativado, para o histórico do
+            restaurante não ficar com buracos. O nome de quem aparece na trilha de atividades é mantido pelos motivos
+            da seção 6, e dizemos isso na resposta ao seu pedido. Se você é funcionário ou fornecedor de um
+            restaurante, pode pedir direto a ele ou a nós.</p>
 
         <h2>8. Seus direitos</h2>
-        <p>Você pode pedir confirmação de que tratamos seus dados, acesso, correção, anonimização, portabilidade,
-            informação sobre compartilhamento, exclusão e a revogação de consentimento (art. 18 da LGPD).
-            Funcionários e fornecedores que quiserem saber o que o restaurante guarda sobre eles devem falar
-            primeiro com o restaurante; também atendemos o pedido e o encaminhamos ao restaurante.</p>
+        <p>Pela LGPD (art. 18) você pode pedir confirmação de que tratamos seus dados (resposta imediata), e, em até 15
+            dias, acesso, correção, anonimização, portabilidade, informação sobre com quem compartilhamos, eliminação
+            e a revogação de consentimento, quando ele for a base. Também pode reclamar à Autoridade Nacional de
+            Proteção de Dados (ANPD).</p>
 
         <h2>9. Segurança</h2>
-        <p>Conexão criptografada (HTTPS), senhas com hash forte, limite de tentativas de login, links
-            aleatórios e únicos para funcionários e fornecedores, separação dos dados entre restaurantes e cópias
-            de segurança criptografadas. Nenhum sistema é totalmente imune; se houver um incidente que possa
-            causar risco relevante, avisamos os afetados e a autoridade, como a lei determina.</p>
+        <p>Conexão criptografada (HTTPS), senhas com hash forte, limite de tentativas de login, links aleatórios e
+            únicos para funcionários e fornecedores, separação dos dados entre restaurantes e cópias de segurança
+            criptografadas. Nenhum sistema é totalmente imune. Se houver um incidente que possa causar risco ou dano
+            relevante, avisamos os afetados e a ANPD, como a lei determina.</p>
 
-        <h2>10. Contato</h2>
-        <p>Dúvidas e pedidos sobre seus dados: <a href="mailto:kvmsystemm@gmail.com">kvmsystemm@gmail.com</a>.
-            Respondemos em até 15 dias.</p>
+        <h2>10. Contato e encarregado</h2>
+        <p>Dúvidas e pedidos sobre seus dados:
+            <a th:href="'mailto:' + ${empresa.email()}" th:text="${empresa.email()}">contato</a>.
+            <span th:if="${empresa.temEncarregado()}">Encarregado pelo tratamento de dados pessoais:
+                <strong th:text="${empresa.encarregado()}">Nome</strong>.</span></p>
 
         <h2>11. Mudanças</h2>
         <p>Se esta política mudar de forma relevante, avisamos no sistema. A data de atualização fica no topo.</p>
-
-        <p class="assinar-nota">© KVM System</p>
-    </div>
+    </main>
+    <th:block th:replace="~{legal :: rodape}"></th:block>
 </div>
 </body>
 </html>

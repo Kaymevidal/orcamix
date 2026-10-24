@@ -51,10 +51,11 @@
                         <a class="botao whatsapp pequeno" th:if="${coluna.linkWhatsapp != null}"
                            th:href="${coluna.linkWhatsapp}" target="_blank" rel="noopener noreferrer">
                             <svg th:replace="~{icones :: icone('whatsapp')}"></svg>
-                            <span th:text="${coluna.resumo.respondeu} ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'">Enviar no WhatsApp</span></a>
+                            <span th:text="${coluna.resumo.respondeu} ? 'Reenviar no WhatsApp' : 'Enviar no WhatsApp'">Enviar no WhatsApp</span><span class="so-leitor"> para <span th:text="${coluna.nome}">fornecedor</span> (abre em nova janela)</span></a>
                         <a class="botao secundario pequeno"
                            th:href="@{/cotacao/{id}/fornecedores/{f}/precos(id=${painel.cotacao.valor},f=${coluna.id.valor})}"
-                           th:title="'Lançar os preços que ' + ${coluna.nome} + ' mandou pelo WhatsApp ou telefone'">
+                           th:title="'Lançar os preços que ' + ${coluna.nome} + ' mandou pelo WhatsApp ou telefone'"
+                           th:attr="aria-label='Lançar preços de ' + ${coluna.nome}">
                             Lançar preços</a>
                     </td>
                 </tr>
@@ -118,11 +119,12 @@
                 fornecedor vende (a embalagem dele pode obrigar a levar mais). Toque em "Usar este" para trocar.</p>
             <div class="rolagem">
                 <table>
+                    <caption class="so-leitor">Comparação de preços por item e fornecedor</caption>
                     <thead>
                     <tr>
-                        <th>Item</th>
-                        <th th:each="coluna : ${colunas}" th:text="${coluna.nome}">Fornecedor</th>
-                        <th>Escolha atual</th>
+                        <th scope="col">Item</th>
+                        <th scope="col" th:each="coluna : ${colunas}" th:text="${coluna.nome}">Fornecedor</th>
+                        <th scope="col">Escolha atual</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -132,8 +134,10 @@
                             <div class="suave pequeno" th:text="'em ' + ${linha.item.unidade.sigla}">em kg</div>
                         </td>
 
-                        <td th:each="celula : ${linha.celulas}" class="oferta"
+                        <td th:each="celula, posicao : ${linha.celulas}" class="oferta"
                             th:classappend="(${celula.escolhida} ? 'escolhida ' : '') + (${celula.melhorPreco} ? 'melhor' : '')">
+                            <span class="so-leitor" th:if="${celula.melhorPreco}">Menor preço por unidade. </span>
+                            <span class="so-leitor" th:if="${celula.escolhida}">Opção escolhida. </span>
                             <span class="suave" th:unless="${celula.vende}">não vende</span>
                             <th:block th:if="${celula.cotada or celula.estimada}">
                                 <div class="preco" th:text="${@fmt.precoUnitario(celula.oferta.precoUnitario)}">R$ 5,00</div>
@@ -145,10 +149,12 @@
                             <span class="suave" th:if="${celula.semResposta}">aguardando</span>
                             <form class="em-linha" th:if="${celula.podeEscolher}"
                                   th:action="@{/cotacao/{id}/troca(id=${painel.cotacao.valor})}" method="post"
-                                  th:attr="hx-post=@{/cotacao/{id}/troca(id=${painel.cotacao.valor})},hx-target='#painel',hx-swap='outerHTML'">
+                                  th:attr="hx-post=@{/cotacao/{id}/troca(id=${painel.cotacao.valor})},hx-target='#painel',hx-swap='outerHTML',data-anuncio='Troca feita. Totais recalculados.'">
                                 <input type="hidden" name="item" th:value="${linha.item.id.valor}">
                                 <input type="hidden" name="fornecedor" th:value="${celula.fornecedor.valor}">
-                                <button class="secundario pequeno" type="submit">Usar este</button>
+                                <button class="secundario pequeno" type="submit"
+                                        th:id="'usar-' + ${linha.item.id.valor} + '-' + ${celula.fornecedor.valor}"
+                                        th:attr="aria-label='Usar ' + ${colunas[posicao.index].nome} + ' para ' + ${linha.item.descricao}">Usar este</button>
                             </form>
                         </td>
 
@@ -162,9 +168,11 @@
                                     <span class="pequeno" th:text="${@fmt.diferenca(linha.diferencaParaSugestao)}">+ R$ 2,00</span>
                                     <form class="em-linha"
                                           th:action="@{/cotacao/{id}/troca/desfazer(id=${painel.cotacao.valor})}" method="post"
-                                          th:attr="hx-post=@{/cotacao/{id}/troca/desfazer(id=${painel.cotacao.valor})},hx-target='#painel',hx-swap='outerHTML'">
+                                          th:attr="hx-post=@{/cotacao/{id}/troca/desfazer(id=${painel.cotacao.valor})},hx-target='#painel',hx-swap='outerHTML',data-anuncio='Voltou à sugestão. Totais recalculados.'">
                                         <input type="hidden" name="item" th:value="${linha.item.id.valor}">
-                                        <button class="secundario pequeno" type="submit">Voltar à sugestão</button>
+                                        <button class="secundario pequeno" type="submit"
+                                                th:id="'voltar-' + ${linha.item.id.valor}"
+                                                th:attr="aria-label='Voltar à sugestão de ' + ${linha.item.descricao}">Voltar à sugestão</button>
                                     </form>
                                 </div>
                                 <span class="selo" th:if="${linha.escolha.estimada()}">estimado</span>
@@ -174,7 +182,7 @@
                     </tbody>
                     <tfoot>
                     <tr>
-                        <th>Total da resposta</th>
+                        <th scope="row">Total da resposta</th>
                         <td th:each="coluna : ${colunas}">
                             <strong th:text="${@fmt.dinheiro(coluna.resumo.totalCotado)}">R$ 0,00</strong>
                             <div class="suave pequeno" th:if="${coluna.resumo.acimaDoMelhorPreco.signum() > 0}"
@@ -183,7 +191,7 @@
                         <td></td>
                     </tr>
                     <tr>
-                        <th>Pedido que vai para ele</th>
+                        <th scope="row">Pedido que vai para ele</th>
                         <td th:each="coluna : ${colunas}">
                             <strong th:text="${@fmt.dinheiro(coluna.resumo.totalEscolhido)}">R$ 0,00</strong>
                             <div class="suave pequeno"

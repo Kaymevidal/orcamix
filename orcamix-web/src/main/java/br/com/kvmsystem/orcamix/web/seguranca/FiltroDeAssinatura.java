@@ -23,7 +23,7 @@ public final class FiltroDeAssinatura extends OncePerRequestFilter {
 
     /** Caminhos que continuam abertos a quem está bloqueado (sair, ler as políticas, arquivos da página). */
     private static final List<String> LIBERADOS = List.of(
-            TELA_DE_CONTA_INATIVA, "/sair", "/saude", "/privacidade", "/termos", "/error",
+            TELA_DE_CONTA_INATIVA, "/sair", "/saude", "/privacidade", "/termos", "/reembolso", "/error",
             "/l/", "/c/", "/webhooks/", "/css/", "/js/", "/img/", "/fonts/", "/favicon.ico");
 
     private final AcessoDaConta acesso;

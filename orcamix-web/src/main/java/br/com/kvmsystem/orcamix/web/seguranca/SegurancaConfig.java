@@ -95,7 +95,7 @@ class SegurancaConfig {
                 .authenticationProvider(autenticador)
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers("/", "/assinar", "/assinar/**", "/webhooks/mercadopago",
-                                "/entrar", "/saude", "/privacidade", "/termos", "/error", "/l/**", "/c/**",
+                                "/entrar", "/saude", "/privacidade", "/termos", "/reembolso", "/error", "/l/**", "/c/**",
                                 "/css/**", "/js/**", "/fonts/**", "/img/**", "/favicon.ico").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(login -> login

@@ -1,6 +1,7 @@
 package br.com.kvmsystem.orcamix.web.pagamento;
 
 import br.com.kvmsystem.orcamix.application.pagamento.Plano;
+import br.com.kvmsystem.orcamix.application.pagamento.Precos;
 import br.com.kvmsystem.orcamix.application.pagamento.StatusDaAssinatura;
 import br.com.kvmsystem.orcamix.application.port.Cobranca;
 
@@ -55,7 +56,7 @@ public final class MercadoPagoCobranca implements Cobranca {
                     "frequency_type": %s,
                     "transaction_amount": %s,
                     "currency_id": "BRL",
-                    "free_trial": { "frequency": 1, "frequency_type": "months" }
+                    "free_trial": { "frequency": %d, "frequency_type": "days" }
                   }
                 }
                 """.formatted(
@@ -64,7 +65,9 @@ public final class MercadoPagoCobranca implements Cobranca {
                 jsonString(pedido.emailDoPagador()),
                 jsonString(pedido.urlDeRetorno().toString()),
                 jsonString(frequencia),
-                valorJson(pedido.valor()));
+                valorJson(pedido.valor()),
+                // o mesmo número que a página de assinatura promete, e não "1 mês" (28 a 31 dias)
+                Precos.DIAS_DE_TESTE);
 
         String resposta = post("/preapproval", corpo);
         String id = campo(resposta, "id");

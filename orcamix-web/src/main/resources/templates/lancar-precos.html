@@ -13,7 +13,7 @@
         </div>
     </div>
 
-    <div class="aviso erro" role="alert" th:if="${erro != null}">
+    <div class="aviso erro" role="alert" tabindex="-1" data-foco-aviso th:if="${erro != null}">
         <svg th:replace="~{icones :: icone('erro')}"></svg>
         <div>
             <strong th:text="${erro.mensagem}">O que aconteceu</strong>
@@ -24,8 +24,8 @@
 
     <form class="cartao" th:action="@{/cotacao/{id}/fornecedores/{f}/precos(id=${cotacaoId},f=${fornecedorId})}"
           method="post">
-        <div class="item-link" th:each="item : ${formulario.itens}">
-            <div class="nome" th:text="${item.descricao}">Arroz</div>
+        <fieldset class="item-link" th:each="item : ${formulario.itens}">
+            <legend class="nome" th:text="${item.descricao}">Arroz</legend>
             <div class="suave"
                  th:text="'Quantidade: ' + ${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidade.sigla}">
                 Quantidade: 10 kg</div>
@@ -46,7 +46,7 @@
                        th:name="'obs_' + ${item.item.valor}"
                        th:aria-label="'Observação sobre ' + ${item.descricao}"
                        th:value="${digitado.isEmpty()} ? ${item.observacao} : ${digitado['obs_' + item.item.valor]}">
-            </div>
+            </fieldset>
         </div>
         <button class="grande" type="submit">Lançar os preços</button>
     </form>

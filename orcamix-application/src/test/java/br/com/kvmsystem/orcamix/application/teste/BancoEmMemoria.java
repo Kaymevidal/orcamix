@@ -467,7 +467,7 @@ public final class BancoEmMemoria {
 
         private static Assinatura copia(Assinatura a) {
             return new Assinatura(a.estabelecimento(), a.plano(), a.status(), a.valor(), a.idExterno(),
-                    a.criadoEm(), a.atualizadoEm());
+                    a.criadoEm(), a.atualizadoEm(), a.termosAceitosEm(), a.versaoDosTermos());
         }
     }
 

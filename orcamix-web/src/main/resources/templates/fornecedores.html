@@ -33,8 +33,12 @@
             <div class="campo">
                 <label for="observacoes">Observações (opcional)</label>
                 <input id="observacoes" name="observacoes" type="text" maxlength="200"
-                       placeholder="Ex.: entrega às terças, pedido mínimo R$ 200">
+                       placeholder="Ex.: entrega às terças, pedido mínimo R$ 200" aria-describedby="aviso-dados">
             </div>
+            <p class="ajuda" id="aviso-dados">Cadastre só quem autorizou o uso do contato para receber pedidos. O
+                telefone e o e-mail são usados apenas para o trabalho com o restaurante (WhatsApp e cotação), e você
+                é o responsável por esses dados (LGPD). Não escreva nas observações dados pessoais além do necessário.
+                <a th:href="@{/privacidade}">Política de privacidade</a></p>
             <button type="submit"><svg th:replace="~{icones :: icone('mais')}"></svg>Cadastrar fornecedor</button>
         </form>
     </section>

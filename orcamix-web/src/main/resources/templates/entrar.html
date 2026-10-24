@@ -8,7 +8,7 @@
         <h1>Entrar</h1>
         <p class="suave">Compras e cotação do seu restaurante.</p>
 
-        <div class="aviso erro" role="alert" th:if="${mensagemDeErro != null}">
+        <div class="aviso erro" role="alert" tabindex="-1" data-foco-aviso th:if="${mensagemDeErro != null}">
             <svg th:replace="~{icones :: icone('erro')}"></svg>
             <div th:text="${mensagemDeErro}">Erro</div>
         </div>
@@ -20,7 +20,7 @@
         <form th:action="@{/entrar}" method="post">
             <div class="campo">
                 <label for="email">E-mail</label>
-                <input id="email" name="email" type="email" autocomplete="username" required autofocus
+                <input id="email" name="email" type="email" autocomplete="username" required
                        maxlength="254" spellcheck="false" autocapitalize="none">
             </div>
             <div class="campo">
@@ -29,12 +29,13 @@
                        maxlength="200">
             </div>
             <div class="campo" th:if="${captchaAtivo}">
-                <div class="cf-turnstile" th:attr="data-sitekey=${chaveDoCaptcha}"></div>
+                <div class="cf-turnstile" data-language="pt-br" th:attr="data-sitekey=${chaveDoCaptcha}"></div>
             </div>
             <button class="grande largo" type="submit">Entrar</button>
         </form>
         <p class="ajuda centro">Ainda não tem conta? <a th:href="@{/assinar}">Criar conta</a></p>
         <p class="ajuda centro">Esqueceu a senha? Fale com o suporte do OrçaFood.</p>
+        <p class="ajuda centro"><a th:href="@{/termos}">Termos de uso</a> · <a th:href="@{/privacidade}">Política de privacidade</a></p>
         <p class="nota-segura centro">
             <svg th:replace="~{icones :: icone('cadeado')}"></svg>
             <span>Por segurança, depois de várias tentativas erradas o acesso fica bloqueado por alguns minutos.</span>

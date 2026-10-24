@@ -34,7 +34,11 @@ import java.util.function.Supplier;
         "orcamix.captcha.modo=desligado",
         "orcamix.url-publica=https://orcamix.teste",
         "orcamix.limites.login-por-ip=10000",
-        "server.servlet.session.cookie.secure=false"
+        "server.servlet.session.cookie.secure=false",
+        "orcamix.empresa.razao-social=Empresa de Teste Ltda",
+        "orcamix.empresa.cnpj=00.000.000/0001-00",
+        "orcamix.empresa.endereco=Rua de Teste, 1, São Paulo/SP",
+        "orcamix.empresa.encarregado=Fulana de Tal"
 })
 @AutoConfigureMockMvc
 abstract class IntegracaoWeb {

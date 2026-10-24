@@ -4,6 +4,8 @@ import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.application.pagamento.Assinaturas;
 import br.com.kvmsystem.orcamix.application.pagamento.CheckoutIniciado;
 import br.com.kvmsystem.orcamix.application.pagamento.Plano;
+import br.com.kvmsystem.orcamix.application.pagamento.TextosLegais;
+import br.com.kvmsystem.orcamix.web.config.PropriedadesOrcaMix;
 import br.com.kvmsystem.orcamix.web.seguranca.FiltroDeLogin;
 import br.com.kvmsystem.orcamix.web.seguranca.UsuarioDaSessao;
 import br.com.kvmsystem.orcamix.web.seguranca.VerificadorDeCaptcha;
@@ -22,10 +24,12 @@ class AssinarController {
 
     private final Assinaturas assinaturas;
     private final VerificadorDeCaptcha captcha;
+    private final PropriedadesOrcaMix.Empresa empresa;
 
-    AssinarController(Assinaturas assinaturas, VerificadorDeCaptcha captcha) {
+    AssinarController(Assinaturas assinaturas, VerificadorDeCaptcha captcha, PropriedadesOrcaMix propriedades) {
         this.assinaturas = assinaturas;
         this.captcha = captcha;
+        this.empresa = propriedades.empresa();
     }
 
     @GetMapping("/assinar")
@@ -33,6 +37,10 @@ class AssinarController {
                       @RequestParam(required = false) String plano, Model modelo) {
         if (usuario != null) {
             return "redirect:/semana";
+        }
+        if (!empresa.completa()) {
+            // sem razão social, CNPJ e endereço não se vende: o decreto 7.962/2013 exige mostrar quem vende
+            return "assinar-fechado";
         }
         modelo.addAttribute("precos", assinaturas.resumo());
         modelo.addAttribute("plano", "ANUAL".equalsIgnoreCase(plano) ? "ANUAL" : "MENSAL");
@@ -47,6 +55,9 @@ class AssinarController {
                    @RequestParam(required = false) String aceite,
                    @RequestParam(name = FiltroDeLogin.CAMPO_DO_CAPTCHA, required = false) String respostaCaptcha,
                    HttpServletRequest requisicao, RedirectAttributes flash) {
+        if (!empresa.completa()) {
+            return "redirect:/assinar";
+        }
         if (!"sim".equals(aceite)) {
             flash.addFlashAttribute("erro", "Para criar a conta, aceite os termos de uso e a política de privacidade.");
             return "redirect:/assinar?plano=" + plano;
@@ -63,7 +74,8 @@ class AssinarController {
             return "redirect:/assinar";
         }
         try {
-            CheckoutIniciado checkout = assinaturas.iniciar(restaurante, nome, email, senha, escolhido);
+            CheckoutIniciado checkout = assinaturas.iniciar(restaurante, nome, email, senha, escolhido,
+                    TextosLegais.VERSAO);
             return "redirect:" + checkout.urlDoCheckout();
         } catch (ErroDeAplicacao e) {
             flash.addFlashAttribute("erro", e.erro().mensagem() + " " + e.erro().comoResolver());

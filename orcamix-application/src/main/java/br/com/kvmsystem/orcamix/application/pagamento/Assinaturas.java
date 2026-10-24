@@ -48,12 +48,16 @@ public final class Assinaturas {
     /**
      * Cria a conta do restaurante, grava a assinatura pendente e devolve a URL
      * do checkout. O HTTP do provedor fica fora da transação do banco.
+     *
+     * @param versaoDosTermos a versão dos textos legais que a pessoa aceitou ({@link TextosLegais#VERSAO});
+     *                        fica gravada com a data do aceite
      */
     public CheckoutIniciado iniciar(String nomeDoRestaurante, String nomeDoUsuario, String email, String senha,
-                                    Plano plano) {
+                                    Plano plano, String versaoDosTermos) {
         if (plano == null) {
             throw new ErroDeAplicacao(Erro.PLANO_INVALIDO, null);
         }
+        Objects.requireNonNull(versaoDosTermos, "versaoDosTermos");
         BigDecimal valor = Precos.valorDo(plano);
 
         EstabelecimentoId restaurante = contas.criarConta(
@@ -68,7 +72,8 @@ public final class Assinaturas {
         }
 
         transacao.runInTransaction(() -> assinaturas.save(
-                Assinatura.pendente(restaurante, plano, valor, checkout.idExterno(), relogio.instant())));
+                Assinatura.pendente(restaurante, plano, valor, checkout.idExterno(), relogio.instant(),
+                        versaoDosTermos)));
 
         return new CheckoutIniciado(restaurante, plano, valor, checkout.url());
     }

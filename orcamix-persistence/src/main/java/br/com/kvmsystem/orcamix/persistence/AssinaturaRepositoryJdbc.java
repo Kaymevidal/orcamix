@@ -21,9 +21,11 @@ public final class AssinaturaRepositoryJdbc implements AssinaturaRepository {
     public void save(Assinatura assinatura) {
         jdbc.sql("""
                         insert into assinatura
-                            (estabelecimento_id, plano, status, valor, id_externo, criado_em, atualizado_em)
+                            (estabelecimento_id, plano, status, valor, id_externo, criado_em, atualizado_em,
+                             termos_aceitos_em, versao_dos_termos)
                         values
-                            (:estabelecimento, :plano, :status, :valor, :idExterno, :criadoEm, :atualizadoEm)
+                            (:estabelecimento, :plano, :status, :valor, :idExterno, :criadoEm, :atualizadoEm,
+                             :termosAceitosEm, :versaoDosTermos)
                         on conflict (estabelecimento_id) do update set
                             plano = excluded.plano,
                             status = excluded.status,
@@ -38,13 +40,18 @@ public final class AssinaturaRepositoryJdbc implements AssinaturaRepository {
                 .param("idExterno", assinatura.idExterno())
                 .param("criadoEm", Colunas.paraBanco(assinatura.criadoEm()))
                 .param("atualizadoEm", Colunas.paraBanco(assinatura.atualizadoEm()))
+                // o aceite é gravado uma vez, no cadastro: o "on conflict" acima nunca o reescreve
+                .param("termosAceitosEm", assinatura.termosAceitosEm() == null
+                        ? null : Colunas.paraBanco(assinatura.termosAceitosEm()))
+                .param("versaoDosTermos", assinatura.versaoDosTermos())
                 .update();
     }
 
     @Override
     public Optional<Assinatura> findByEstabelecimento(EstabelecimentoId estabelecimento) {
         return jdbc.sql("""
-                        select estabelecimento_id, plano, status, valor, id_externo, criado_em, atualizado_em
+                        select estabelecimento_id, plano, status, valor, id_externo, criado_em, atualizado_em,
+                               termos_aceitos_em, versao_dos_termos
                         from assinatura where estabelecimento_id = :id
                         """)
                 .param("id", estabelecimento.valor())
@@ -55,7 +62,8 @@ public final class AssinaturaRepositoryJdbc implements AssinaturaRepository {
     @Override
     public Optional<Assinatura> findByIdExterno(String idExterno) {
         return jdbc.sql("""
-                        select estabelecimento_id, plano, status, valor, id_externo, criado_em, atualizado_em
+                        select estabelecimento_id, plano, status, valor, id_externo, criado_em, atualizado_em,
+                               termos_aceitos_em, versao_dos_termos
                         from assinatura where id_externo = :id
                         """)
                 .param("id", idExterno)
@@ -79,6 +87,9 @@ public final class AssinaturaRepositoryJdbc implements AssinaturaRepository {
                 resultado.getBigDecimal("valor"),
                 resultado.getString("id_externo"),
                 Colunas.instante(resultado, "criado_em"),
-                Colunas.instante(resultado, "atualizado_em"));
+                Colunas.instante(resultado, "atualizado_em"),
+                resultado.getTimestamp("termos_aceitos_em") == null ? null
+                        : Colunas.instante(resultado, "termos_aceitos_em"),
+                resultado.getString("versao_dos_termos"));
     }
 }

@@ -19,9 +19,23 @@ public final class Assinatura {
     private final String idExterno;
     private final Instant criadoEm;
     private Instant atualizadoEm;
+    private final Instant termosAceitosEm;
+    private final String versaoDosTermos;
 
+    /** Assinatura sem registro de aceite: as criadas antes de o aceite ser guardado. */
     public Assinatura(EstabelecimentoId estabelecimento, Plano plano, StatusDaAssinatura status,
                       BigDecimal valor, String idExterno, Instant criadoEm, Instant atualizadoEm) {
+        this(estabelecimento, plano, status, valor, idExterno, criadoEm, atualizadoEm, null, null);
+    }
+
+    public Assinatura(EstabelecimentoId estabelecimento, Plano plano, StatusDaAssinatura status,
+                      BigDecimal valor, String idExterno, Instant criadoEm, Instant atualizadoEm,
+                      Instant termosAceitosEm, String versaoDosTermos) {
+        if ((termosAceitosEm == null) != (versaoDosTermos == null)) {
+            throw new IllegalArgumentException("data e versão do aceite andam juntas");
+        }
+        this.termosAceitosEm = termosAceitosEm;
+        this.versaoDosTermos = versaoDosTermos;
         this.estabelecimento = Objects.requireNonNull(estabelecimento, "estabelecimento");
         this.plano = Objects.requireNonNull(plano, "plano");
         this.status = Objects.requireNonNull(status, "status");
@@ -37,9 +51,12 @@ public final class Assinatura {
         this.atualizadoEm = Objects.requireNonNull(atualizadoEm, "atualizadoEm");
     }
 
+    /** Assinatura nova, com o aceite dos termos e da política de privacidade feito agora. */
     public static Assinatura pendente(EstabelecimentoId estabelecimento, Plano plano, BigDecimal valor,
-                                      String idExterno, Instant agora) {
-        return new Assinatura(estabelecimento, plano, StatusDaAssinatura.PENDENTE, valor, idExterno, agora, agora);
+                                      String idExterno, Instant agora, String versaoDosTermos) {
+        Objects.requireNonNull(versaoDosTermos, "versaoDosTermos");
+        return new Assinatura(estabelecimento, plano, StatusDaAssinatura.PENDENTE, valor, idExterno, agora, agora,
+                agora, versaoDosTermos);
     }
 
     public void atualizarStatus(StatusDaAssinatura novo, Instant agora) {
@@ -73,5 +90,15 @@ public final class Assinatura {
 
     public Instant atualizadoEm() {
         return atualizadoEm;
+    }
+
+    /** Quando o aceite foi feito; nulo nas assinaturas anteriores ao registro do aceite. */
+    public Instant termosAceitosEm() {
+        return termosAceitosEm;
+    }
+
+    /** A versão dos termos e da política aceita (a data do texto); nula como {@link #termosAceitosEm()}. */
+    public String versaoDosTermos() {
+        return versaoDosTermos;
     }
 }

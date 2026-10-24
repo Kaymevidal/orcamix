@@ -22,7 +22,7 @@
                 <div>Você pode corrigir e enviar de novo até o prazo.</div>
             </div>
         </div>
-        <div class="aviso erro" role="alert" th:if="${erro != null}">
+        <div class="aviso erro" role="alert" tabindex="-1" data-foco-aviso th:if="${erro != null}">
             <svg th:replace="~{icones :: icone('erro')}"></svg>
             <div>
                 <strong th:text="${erro.mensagem}">O que aconteceu</strong>
@@ -31,8 +31,8 @@
             </div>
         </div>
         <form th:action="@{/c/{token}(token=${token})}" method="post">
-            <div class="item-link" th:each="item : ${cotacao.itens}">
-                <div class="nome" th:text="${item.descricao}">Arroz</div>
+            <fieldset class="item-link" th:each="item : ${cotacao.itens}">
+                <legend class="nome" th:text="${item.descricao}">Arroz</legend>
                 <div class="suave"
                      th:text="'Quantidade: ' + ${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidade.sigla}">
                     Quantidade: 10 kg</div>
@@ -55,7 +55,7 @@
                            th:aria-label="'Observação sobre ' + ${item.descricao}"
                            th:value="${digitado.isEmpty()} ? ${item.observacao} : ${digitado['obs_' + item.item.valor]}">
                 </div>
-            </div>
+            </fieldset>
             <button class="grande largo" type="submit">Enviar preços</button>
         </form>
 

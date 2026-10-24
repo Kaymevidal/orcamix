@@ -8,6 +8,61 @@ tem teste (`FiltroDeLimiteDeLinksTest`, sem servlet path, para não mascarar o b
 Nota: `FiltroDeLoginTest` ainda chama `setServletPath` — o `LoginEHeadersWebTest`
 cobre o caminho real, mas vale tirar essa chamada do unitário.
 
+## 0.1 Auditoria de publicação (2026-10-24) — dois agentes, LGPD/legal e acessibilidade
+
+**Corrigido em código** (build verde: 253/197/229/198 testes):
+
+- Aceite dos termos gravado (data e versão) em `assinatura` (V5); versão em `TextosLegais`.
+- `orcamix.empresa.*` (razão social, CNPJ, endereço, encarregado, e-mail) alimenta rodapé, política,
+  termos e reembolso. **Sem CNPJ, razão social e endereço o `/assinar` fica fechado**
+  ("O cadastro abre em breve"); contas por comando (o João) não dependem disso.
+- Com a empresa preenchida e sem token do Mercado Pago a aplicação não sobe; o token ficou opcional
+  no compose enquanto o cadastro está fechado.
+- Páginas `/privacidade`, `/termos` e `/reembolso` reescritas: papéis controlador/operador, bases legais,
+  e-mail e observações do fornecedor, tabela de cookies, transferência internacional, retenção real
+  (IP em memória, backup 30 dias), exclusão por pedido, direitos e ANPD, arrependimento de 7 dias a
+  partir da **primeira cobrança**, reajuste com 30 dias de aviso, ressalvas na limitação de responsabilidade.
+- Teste grátis enviado ao Mercado Pago agora é de **30 dias** (antes "1 mês"), igual à página.
+- Avisos de finalidade nos cadastros de funcionário e fornecedor.
+- Acessibilidade: foco visível (inclusive alto contraste), bordas de campo e botão do WhatsApp com
+  contraste, placeholder, `<main>` e link de pular nas páginas públicas, plano em `fieldset`, sem
+  `autofocus`, erro com foco, itens das páginas por link como grupo com legenda, botões da cotação e da
+  contagem com nome completo, `scope`/`caption` na comparação, menu do celular com `inert`, botão de
+  envio sem perder o foco, anúncio das trocas do htmx, `aria-current` nos passos da semana, mockups da
+  landing escondidos do leitor de tela.
+
+**Decisões suas** (a política está escrita com o padrão abaixo; mude o texto se discordar):
+
+1. Reembolso: 7 dias a partir da 1ª cobrança, estorno em até 10 dias úteis; **plano anual sem devolução
+   proporcional depois dos 7 dias**. É o que está em `/reembolso`.
+2. Quem cancela: pelo Mercado Pago ou por e-mail (2 dias úteis). Ainda **não existe botão de cancelar**
+   no app; o estorno é manual no painel do Mercado Pago.
+3. Encarregado (LGPD): defina um nome em `ORCAMIX_EMPRESA_ENCARREGADO` (pode ser um sócio).
+4. Marco Civil, art. 15: provedor de aplicação pessoa jurídica pode ter de **guardar IP e horário de acesso
+   por 6 meses**. Hoje o IP vive só em memória. Pergunte ao advogado; se confirmado, vira tabela de logs e
+   texto novo na política.
+5. Anonimização da trilha: hoje o nome em `atividade.autor_nome` não pode ser apagado (gatilho), e a política
+   diz isso. Alternativa: migration que permita anonimizar só esse campo.
+6. Retenção de cadastros com pagamento nunca confirmado (hoje ficam bloqueados para sempre).
+7. Remover o e-mail e as observações do fornecedor (hoje opcionais) para coletar menos.
+8. NFS-e da assinatura (precisa do CNPJ e do município).
+
+**Antes de abrir o `/assinar` ao público** (nada disso bloqueia o João):
+
+- CNPJ aberto e `ORCAMIX_EMPRESA_*` preenchidos, token do Mercado Pago, **advogado revisando os três
+  textos** (escritos por IA, sem validação jurídica), botão ou procedimento de cancelamento e
+  procedimento manual de exclusão/anonimização testado.
+- Confirmação de e-mail e "esqueci minha senha".
+
+**Acessibilidade que só teste manual confirma**: NVDA/VoiceOver/TalkBack nas telas de login, contagem,
+cotação e painel; foco depois das trocas do htmx (Enter na contagem; "Usar este" na cotação); contraste
+do degradê do topo da landing; alto contraste do Windows; zoom 200%/400%; widget do Turnstile; `confirm()`
+dentro do WebView do WhatsApp; queda de rede com htmx (hoje sem aviso). Não corrigido por ser menor:
+`target=_blank` do WhatsApp em contagem/pedidos sem aviso, unidade do campo de contagem em
+`lancar-precos`, `thead`/`caption` na tabela de listas, telefone como `type=text`.
+
+(A tabela "Lacunas de publicação" mais abaixo, de 23/10, está superada por esta seção.)
+
 ## 1. Revisão antes de o João usar
 
 Revisão do web contra "O que nunca fazer" (feita em 2026-10-14):

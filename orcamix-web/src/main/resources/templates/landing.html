@@ -10,6 +10,7 @@
     <link rel="stylesheet" th:href="@{/css/landing.css}">
 </head>
 <body class="landing">
+<a class="pular" href="#principal">Pular para o conteúdo</a>
 <header class="lp-topo">
     <a class="lp-topo-marca" th:href="@{/}">
         <img th:src="@{/img/marca.svg}" alt="" width="32" height="32">
@@ -21,6 +22,7 @@
     </nav>
 </header>
 
+<main id="principal">
 <section class="lp-hero">
     <div class="lp-hero-miolo">
         <div class="lp-hero-texto">
@@ -197,7 +199,7 @@
             <article class="lp-moldura grande">
                 <p class="lp-moldura-rotulo">Comparação</p>
                 <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
-                <div class="lp-moldura-corpo">
+                <div class="lp-moldura-corpo" aria-hidden="true">
                     <h3>Painel de preços</h3>
                     <p>Menor unitário em destaque; total da linha ao lado.</p>
                     <div class="lp-fake">
@@ -211,7 +213,7 @@
             <article class="lp-moldura">
                 <p class="lp-moldura-rotulo">Pedido</p>
                 <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
-                <div class="lp-moldura-corpo">
+                <div class="lp-moldura-corpo" aria-hidden="true">
                     <h3>Pronto para o WhatsApp</h3>
                     <div class="lp-fake">
                         <div class="linha"><span>Hortifruti Silva</span><span>R$ 620</span></div>
@@ -223,7 +225,7 @@
             <article class="lp-moldura">
                 <p class="lp-moldura-rotulo">Link encerrado</p>
                 <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
-                <div class="lp-moldura-corpo">
+                <div class="lp-moldura-corpo" aria-hidden="true">
                     <h3>Depois do envio</h3>
                     <div class="lp-fake">
                         <div class="linha"><span>Obrigado.</span></div>
@@ -235,7 +237,7 @@
             <article class="lp-moldura">
                 <p class="lp-moldura-rotulo">Revisão</p>
                 <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
-                <div class="lp-moldura-corpo">
+                <div class="lp-moldura-corpo" aria-hidden="true">
                     <h3>Aceitar contagem</h3>
                     <div class="lp-fake">
                         <div class="linha"><span>Lista da Maria</span><span class="ok">Aceitar</span></div>
@@ -246,7 +248,7 @@
             <article class="lp-moldura">
                 <p class="lp-moldura-rotulo">Totais</p>
                 <div class="lp-moldura-topo"><span></span><span></span><span></span></div>
-                <div class="lp-moldura-corpo">
+                <div class="lp-moldura-corpo" aria-hidden="true">
                     <h3>Por fornecedor</h3>
                     <div class="lp-fake">
                         <div class="barra barra-82"><i></i></div>
@@ -311,12 +313,22 @@
     <h2>Pare de comprar no escuro.</h2>
     <a class="lp-botao lp-botao-marca" th:href="@{/assinar}">Criar conta e assinar</a>
 </section>
+</main>
 
 <footer class="lp-rodape">
-    <strong>© KVM System</strong>
-    <p>OrçaFood é um produto da KVM System.</p>
+    <strong th:text="'© ' + (${empresa.completa()} ? ${empresa.razaoSocial()} : 'KVM System')">© KVM System</strong>
+    <p th:if="${empresa.completa()}">
+        CNPJ <span th:text="${empresa.cnpj()}">00.000.000/0001-00</span> ·
+        <span th:text="${empresa.endereco()}">Endereço</span>
+    </p>
+    <p>OrçaFood é um produto da <span th:text="${empresa.completa()} ? ${empresa.razaoSocial()} : 'KVM System'">KVM System</span>.
+        Atendimento: <a th:href="'mailto:' + ${empresa.email()}" th:text="${empresa.email()}">contato</a></p>
     <p><a th:href="@{/entrar}">Entrar</a> · <a th:href="@{/assinar}">Assinar</a></p>
-    <p><a th:href="@{/termos}">Termos de uso</a> · <a th:href="@{/privacidade}">Política de privacidade</a></p>
+    <p>
+        <a th:href="@{/termos}">Termos de uso</a> ·
+        <a th:href="@{/privacidade}">Política de privacidade</a> ·
+        <a th:href="@{/reembolso}">Reembolso e cancelamento</a>
+    </p>
 </footer>
 </body>
 </html>

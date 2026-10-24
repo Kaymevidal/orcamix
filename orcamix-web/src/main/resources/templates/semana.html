@@ -141,15 +141,19 @@
 
     <h2>Os passos da semana</h2>
     <ol class="passos">
-        <li th:classappend="${passoAtual == 1} ? 'atual' : (${passoAtual > 1} ? 'feito')">
+        <li th:attr="aria-current=${passoAtual == 1} ? 'step'" th:classappend="${passoAtual == 1} ? 'atual' : (${passoAtual > 1} ? 'feito')">
+            <span class="so-leitor" th:if="${passoAtual > 1}">Concluído: </span>
             <span>Contar o estoque <span class="suave pequeno">direto ou pelas listas dos funcionários</span></span></li>
-        <li th:classappend="${passoAtual == 2} ? 'atual' : (${passoAtual > 2} ? 'feito')">
+        <li th:attr="aria-current=${passoAtual == 2} ? 'step'" th:classappend="${passoAtual == 2} ? 'atual' : (${passoAtual > 2} ? 'feito')">
+            <span class="so-leitor" th:if="${passoAtual > 2}">Concluído: </span>
             <span>Gerar a cotação <span class="suave pequeno">um link por fornecedor, pelo WhatsApp</span></span></li>
-        <li th:classappend="${passoAtual == 3} ? 'atual' : (${passoAtual > 3} ? 'feito')">
+        <li th:attr="aria-current=${passoAtual == 3} ? 'step'" th:classappend="${passoAtual == 3} ? 'atual' : (${passoAtual > 3} ? 'feito')">
+            <span class="so-leitor" th:if="${passoAtual > 3}">Concluído: </span>
             <span>Comparar os preços <span class="suave pequeno">por unidade e no total da compra</span></span></li>
-        <li th:classappend="${passoAtual == 4} ? 'atual' : (${passoAtual > 4} ? 'feito')">
+        <li th:attr="aria-current=${passoAtual == 4} ? 'step'" th:classappend="${passoAtual == 4} ? 'atual' : (${passoAtual > 4} ? 'feito')">
+            <span class="so-leitor" th:if="${passoAtual > 4}">Concluído: </span>
             <span>Gerar os pedidos <span class="suave pequeno">um por fornecedor</span></span></li>
-        <li th:classappend="${passoAtual == 5} ? 'atual'">
+        <li th:attr="aria-current=${passoAtual == 5} ? 'step'" th:classappend="${passoAtual == 5} ? 'atual'">
             <span>Enviar os pedidos <span class="suave pequeno">pelo WhatsApp</span></span></li>
     </ol>
 </main>

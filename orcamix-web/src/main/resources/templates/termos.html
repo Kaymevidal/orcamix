@@ -8,33 +8,38 @@
     <link rel="stylesheet" th:href="@{/css/landing.css}">
 </head>
 <body class="assinar-pagina">
+<a class="pular" href="#principal">Pular para o conteúdo</a>
 <div class="assinar-envolve assinar-estreito politica">
-    <div class="assinar-topo">
+    <header class="assinar-topo">
         <a th:href="@{/}">
             <img th:src="@{/img/marca.svg}" alt="" width="28" height="28">
             OrçaFood
         </a>
         <a th:href="@{/privacidade}">Política de privacidade</a>
-    </div>
-    <div class="assinar-painel">
+    </header>
+    <main id="principal" class="assinar-painel">
         <h1>Termos de uso</h1>
-        <p class="assinar-nota">Atualizados em 23 de outubro de 2026.</p>
+        <p class="assinar-nota">Atualizados em <span th:text="${dataDosTextos}">24 de outubro de 2026</span>.</p>
 
-        <p>Estes termos valem para quem cria uma conta no OrçaFood, um produto da <strong>KVM System</strong>.
-            Ao criar a conta, você declara que leu e aceita estes termos e a
-            <a th:href="@{/privacidade}">política de privacidade</a>.</p>
+        <p>Estes termos valem para quem cria uma conta no OrçaFood, um produto de
+            <strong th:text="${empresa.completa()} ? ${empresa.razaoSocial()} : 'KVM System'">KVM System</strong>
+            <span th:if="${empresa.completa()}">(CNPJ <span th:text="${empresa.cnpj()}">00.000.000/0001-00</span>,
+                <span th:text="${empresa.endereco()}">endereço</span>)</span>.
+            Ao criar a conta, você declara que leu e aceita estes termos, a
+            <a th:href="@{/privacidade}">política de privacidade</a> e a
+            <a th:href="@{/reembolso}">política de reembolso e cancelamento</a>.</p>
 
         <h2>1. O que o OrçaFood faz</h2>
-        <p>Ajuda o restaurante a contar o estoque, calcular a necessidade de compra, pedir cotações a
-            fornecedores por link, comparar preços e preparar os pedidos. As mensagens de WhatsApp são enviadas
-            por você, a partir do seu aparelho.</p>
+        <p>Ajuda o restaurante a contar o estoque, calcular a necessidade de compra, pedir cotações a fornecedores
+            por link, comparar preços e preparar os pedidos. As mensagens de WhatsApp são enviadas por você, a partir
+            do seu aparelho.</p>
 
         <h2>2. Sua conta</h2>
         <ul>
             <li>Você informa dados verdadeiros e mantém a senha em segredo. O que for feito com a sua senha é
                 responsabilidade da conta.</li>
             <li>Cada conta pertence a um estabelecimento. Você é responsável por quem recebe acesso.</li>
-            <li>Funcionários e fornecedores entram por link, sem conta. Cuide para enviar cada link só à pessoa certa.</li>
+            <li>Funcionários e fornecedores entram por link, sem conta. Envie cada link só à pessoa certa.</li>
         </ul>
 
         <h2>3. Planos, preço e cobrança</h2>
@@ -42,19 +47,21 @@
             <li>Plano mensal: R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.mensal(), 1, 'POINT', 2, 'COMMA')}">149,00</span> por mês.</li>
             <li>Plano anual: R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.anual(), 1, 'POINT', 2, 'COMMA')}">1.490,00</span> por ano
                 (dez meses pagos, equivalente a R$&nbsp;<span th:text="${#numbers.formatDecimal(precos.mensalEquivalenteAnual(), 1, 'POINT', 2, 'COMMA')}">124,17</span> por mês).</li>
-            <li>Os primeiros <span th:text="${precos.diasDeTeste()}">30</span> dias são grátis. A cobrança começa
-                depois do teste, no plano escolhido, e se renova até você cancelar.</li>
-            <li>O pagamento é processado pelo Mercado Pago, que também controla a forma de pagamento. Você pode
-                cancelar a assinatura quando quiser; o cancelamento vale para as próximas cobranças.</li>
-            <li>Se você contratou pela internet, tem 7 dias a partir da contratação para desistir e receber de volta
-                o que pagou (art. 49 do Código de Defesa do Consumidor), pedindo pelo e-mail de contato abaixo.</li>
-            <li>Podemos mudar os preços. A mudança só vale para cobranças futuras e avisamos antes.</li>
+            <li>Os primeiros <span th:text="${precos.diasDeTeste()}">30</span> dias são grátis. A primeira cobrança
+                acontece depois do teste, no plano escolhido, e a assinatura se renova automaticamente a cada mês ou
+                ano, até você cancelar.</li>
+            <li>O pagamento é processado pelo Mercado Pago, que também controla a forma de pagamento.</li>
+            <li>O passo a passo do cancelamento, do arrependimento e do reembolso está na
+                <a th:href="@{/reembolso}">política de reembolso e cancelamento</a>.</li>
+            <li>Podemos reajustar os preços. Avisamos com pelo menos 30 dias de antecedência e você pode cancelar
+                antes de o novo preço valer, sem custo.</li>
         </ul>
 
         <h2>4. Pagamento não confirmado, pausa e cancelamento</h2>
-        <p>Se o pagamento não for confirmado, ou se a assinatura for pausada ou cancelada, o acesso às telas
-            do sistema fica bloqueado até a regularização. Nesse período seus dados <strong>não são apagados</strong>.
-            Os links já enviados a funcionários e fornecedores continuam funcionando.</p>
+        <p>Se o pagamento não for confirmado em até 2 dias do cadastro, ou se a assinatura for pausada ou cancelada,
+            o acesso às telas do sistema fica bloqueado até a regularização. Nesse período seus dados
+            <strong>não são apagados</strong>, e os links já enviados a funcionários e fornecedores continuam
+            funcionando.</p>
 
         <h2>5. Uso aceitável</h2>
         <ul>
@@ -64,39 +71,47 @@
                 trabalho. Você é o responsável por esses dados perante a LGPD.</li>
         </ul>
 
-        <h2>6. Suas decisões de compra</h2>
-        <p>O OrçaFood calcula e compara com base nos números que você, seus funcionários e seus fornecedores
-            informam. Confira quantidades, preços, prazos e totais antes de fechar um pedido. A escolha do
-            fornecedor e a compra são sempre decisões suas, e o sistema nunca faz um pedido sozinho.</p>
+        <h2>6. Tratamento de dados pessoais</h2>
+        <p>Em relação aos dados de funcionários e fornecedores que você cadastra, o restaurante é o controlador e a
+            empresa responsável pelo OrçaFood é a operadora: tratamos esses dados só para prestar o serviço, por
+            instrução sua, com as medidas de segurança descritas na
+            <a th:href="@{/privacidade}">política de privacidade</a>, e avisamos você de incidentes relevantes em prazo
+            razoável. Usamos os fornecedores listados nessa política para hospedar o sistema e processar pagamentos.</p>
 
-        <h2>7. Disponibilidade e cópias de segurança</h2>
+        <h2>7. Suas decisões de compra</h2>
+        <p>O OrçaFood calcula e compara com base nos números que você, seus funcionários e seus fornecedores
+            informam. Confira quantidades, preços, prazos e totais antes de fechar um pedido. A escolha do fornecedor
+            e a compra são sempre decisões suas, e o sistema nunca faz um pedido sozinho.</p>
+
+        <h2>8. Disponibilidade e cópias de segurança</h2>
         <p>Trabalhamos para manter o serviço no ar, mas não prometemos funcionamento ininterrupto: pode haver
             manutenção e falhas. Fazemos cópias de segurança diárias, mantidas por 30 dias. Recomendamos exportar o
             que for crítico para você.</p>
 
-        <h2>8. Limite de responsabilidade</h2>
-        <p>Na extensão permitida em lei, a KVM System não responde por prejuízos indiretos, lucros cessantes ou
-            decisões tomadas com base em dados incorretos informados por terceiros. Nossa responsabilidade total
-            fica limitada ao valor que você pagou nos 12 meses anteriores ao fato.</p>
+        <h2>9. Limite de responsabilidade</h2>
+        <p>Na extensão permitida em lei, não respondemos por prejuízos indiretos, lucros cessantes ou decisões tomadas
+            com base em dados incorretos informados por terceiros. Nossa responsabilidade total fica limitada ao valor
+            que você pagou nos 12 meses anteriores ao fato. Esse limite não vale para dolo, culpa grave, dano causado
+            por falha de segurança sob nosso controle, nem afasta direitos que a lei garante ao consumidor.</p>
 
-        <h2>9. Propriedade intelectual</h2>
-        <p>O sistema, a marca OrçaFood e o conteúdo são da KVM System. Você mantém a titularidade dos seus dados
-            e nos autoriza a tratá-los apenas para prestar o serviço.</p>
+        <h2>10. Propriedade intelectual</h2>
+        <p>O sistema, a marca OrçaFood e o conteúdo são da empresa responsável pelo OrçaFood. Você mantém a
+            titularidade dos seus dados e nos autoriza a tratá-los apenas para prestar o serviço.</p>
 
-        <h2>10. Encerramento</h2>
-        <p>Você pode encerrar a conta quando quiser e pedir a exclusão dos seus dados. Podemos suspender ou
-            encerrar contas que violem estes termos, avisando sempre que possível.</p>
+        <h2>11. Encerramento</h2>
+        <p>Você pode encerrar a conta quando quiser e pedir a exclusão dos seus dados, como descrito na política de
+            privacidade. Podemos suspender ou encerrar contas que violem estes termos, avisando por e-mail antes sempre
+            que a violação permitir.</p>
 
-        <h2>11. Mudanças e foro</h2>
-        <p>Podemos atualizar estes termos; as mudanças relevantes são avisadas no sistema e a data fica no topo.
-            Fica eleito o foro do domicílio do consumidor, ou, se a contratação não for de consumo, o da comarca
-            da sede da KVM System, para resolver qualquer questão.</p>
+        <h2>12. Mudanças, lei e foro</h2>
+        <p>Podemos atualizar estes termos. As mudanças relevantes são avisadas no sistema e a data fica no topo.
+            Aplica-se a lei brasileira. Fica eleito o foro do domicílio do consumidor, quando a contratação for de
+            consumo; nos demais casos, o foro da comarca da sede indicada no rodapé desta página.</p>
 
-        <h2>12. Contato</h2>
-        <p><a href="mailto:kvmsystemm@gmail.com">kvmsystemm@gmail.com</a></p>
-
-        <p class="assinar-nota">© KVM System</p>
-    </div>
+        <h2>13. Contato</h2>
+        <p><a th:href="'mailto:' + ${empresa.email()}" th:text="${empresa.email()}">contato</a></p>
+    </main>
+    <th:block th:replace="~{legal :: rodape}"></th:block>
 </div>
 </body>
 </html>

@@ -31,8 +31,9 @@
                     <div class="linha-do-campo">
                         <input type="text" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="15"
                                th:id="'q_' + ${item.item.valor}" th:name="'q_' + ${item.item.valor}"
+                               th:attr="aria-describedby='u_' + ${item.item.valor}"
                                th:value="${digitado['q_' + item.item.valor]}">
-                        <span class="unidade" th:text="${item.unidade.sigla}">kg</span>
+                        <span class="unidade" th:id="'u_' + ${item.item.valor}" th:text="${item.unidade.sigla}">kg</span>
                     </div>
                 </div>
                 <button class="grande largo" type="submit">Enviar contagem</button>

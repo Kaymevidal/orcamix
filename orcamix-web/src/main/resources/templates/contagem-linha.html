@@ -16,17 +16,19 @@
             <form class="acoes"
                   th:action="@{/contagem/{c}/itens/{i}(c=${contagem.id.valor}, i=${linha.item.id.valor})}"
                   method="post"
-                  th:attr="hx-post=@{/contagem/{c}/itens/{i}(c=${contagem.id.valor}, i=${linha.item.id.valor})},hx-target='closest tr',hx-swap='outerHTML'">
-                <input type="text" name="quantidade" inputmode="decimal" autocomplete="off"
+                  th:attr="hx-post=@{/contagem/{c}/itens/{i}(c=${contagem.id.valor}, i=${linha.item.id.valor})},hx-target='closest tr',hx-swap='outerHTML',data-anuncio='Quantidade salva.'">
+                <input type="text" name="quantidade" th:id="'q-' + ${linha.item.id.valor}" inputmode="decimal" autocomplete="off"
                        class="campo-numero" th:value="${@fmt.campo(linha.quantidade)}"
                        th:attr="aria-label='Quantidade de ' + ${linha.item.descricao}">
-                <button class="pequeno" type="submit">Salvar</button>
+                <button class="pequeno" type="submit"
+                        th:attr="aria-label='Salvar quantidade de ' + ${linha.item.descricao}">Salvar</button>
             </form>
             <form th:if="${linha.contada}" class="em-linha"
                   th:action="@{/contagem/{c}/itens/{i}/desfazer(c=${contagem.id.valor}, i=${linha.item.id.valor})}"
                   method="post"
-                  th:attr="hx-post=@{/contagem/{c}/itens/{i}/desfazer(c=${contagem.id.valor}, i=${linha.item.id.valor})},hx-target='closest tr',hx-swap='outerHTML'">
-                <button class="secundario pequeno" type="submit">Limpar</button>
+                  th:attr="hx-post=@{/contagem/{c}/itens/{i}/desfazer(c=${contagem.id.valor}, i=${linha.item.id.valor})},hx-target='closest tr',hx-swap='outerHTML',data-anuncio='Quantidade removida.'">
+                <button class="secundario pequeno" type="submit" th:id="'limpar-' + ${linha.item.id.valor}"
+                        th:attr="aria-label='Limpar quantidade de ' + ${linha.item.descricao}">Limpar</button>
             </form>
         </td>
     </tr>

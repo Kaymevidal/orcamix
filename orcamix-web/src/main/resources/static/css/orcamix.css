@@ -536,3 +536,26 @@ tbody tr:hover > td.oferta.escolhida { background: var(--marca-media); }
     body { background: #fff; color: #000; }
     .cartao { box-shadow: none; border-color: #ccc; }
 }
+
+/* ===== Acessibilidade: auditoria de 24/10/2026 ===== */
+/* O foco nunca some: com outline transparente, o modo de alto contraste do Windows desenha o contorno do sistema. */
+input:focus, select:focus, textarea:focus { outline: 2px solid transparent; }
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+input[type="file"]:focus-visible { outline: 2px solid transparent; outline-offset: 2px; }
+/* Borda de campo com pelo menos 3:1 contra o fundo (WCAG 1.4.11). */
+:root { --borda-campo: #8393a7; }
+:root[data-tema="escuro"] { --borda-campo: #66789a; }
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"],
+input[type="number"], input[type="search"], input[type="datetime-local"], select, textarea {
+    border-color: var(--borda-campo);
+}
+input:focus, select:focus, textarea:focus { border-color: var(--marca); }
+/* Texto branco no botão do WhatsApp precisa de 4,5:1. */
+:root { --whatsapp: #0f7a41; --whatsapp-escuro: #0b6334; }
+:root[data-tema="escuro"] { --whatsapp: #15803d; --whatsapp-escuro: #166534; }
+input::placeholder, textarea::placeholder { color: var(--texto-suave); opacity: 1; }
+.voltar { min-height: 24px; display: inline-flex; align-items: center; }
+/* Cada item das páginas por link é um grupo com legenda: o leitor diz o item antes de cada campo. */
+fieldset.item-link { border: 0; margin: 0; min-width: 0; }
+fieldset.item-link > legend.nome { float: none; width: 100%; padding: 0; font-weight: 650;
+    font-size: 1.02rem; margin-bottom: .1rem; }

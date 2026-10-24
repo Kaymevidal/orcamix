@@ -46,6 +46,10 @@ public final class DesenvolvimentoLocal {
         System.setProperty("ORCAMIX_CAPTCHA", "desligado");
         System.setProperty("ORCAMIX_COOKIE_SEGURO", "false");
         System.setProperty("spring.thymeleaf.cache", "false");
+        // empresa de mentira: com ela o cadastro público (/assinar) abre e as páginas mostram o rodapé completo
+        System.setProperty("ORCAMIX_EMPRESA_RAZAO_SOCIAL", "Empresa de Desenvolvimento Ltda");
+        System.setProperty("ORCAMIX_EMPRESA_CNPJ", "00.000.000/0001-00");
+        System.setProperty("ORCAMIX_EMPRESA_ENDERECO", "Rua de Desenvolvimento, 1, São Paulo/SP");
 
         ConfigurableApplicationContext contexto = SpringApplication.run(OrcaMixApplication.class, args);
         try {

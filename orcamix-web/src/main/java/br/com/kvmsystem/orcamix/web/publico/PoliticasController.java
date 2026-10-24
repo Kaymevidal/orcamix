@@ -20,6 +20,12 @@ class PoliticasController {
         return "privacidade";
     }
 
+    @GetMapping("/reembolso")
+    String reembolso(Model modelo) {
+        modelo.addAttribute("precos", assinaturas.resumo());
+        return "reembolso";
+    }
+
     /** Os preços vêm de {@code Precos}, para o texto nunca divergir do que a página de assinatura cobra. */
     @GetMapping("/termos")
     String termos(Model modelo) {

@@ -888,3 +888,29 @@ body.assinar-pagina {
     margin-top: .2rem;
     flex: none;
 }
+/* ===== Acessibilidade: auditoria de 24/10/2026 ===== */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pular { position: absolute; left: 1rem; top: -4rem; z-index: 100; background: #fff; color: #1e3a8a;
+    padding: .6rem 1rem; border-radius: .5rem; font-weight: 600; }
+.pular:focus { top: 1rem; }
+/* Anel duplo (branco por dentro, azul-escuro por fora): aparece no fundo azul do topo e no branco do resto. */
+a:focus-visible, button:focus-visible, summary:focus-visible, .lp-botao:focus-visible {
+    outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #1e3a8a;
+}
+.assinar-painel input[type="text"], .assinar-painel input[type="email"],
+.assinar-painel input[type="password"] { border-color: #8393a7; }
+.assinar-painel input:focus { outline: 2px solid transparent; }
+.lp-chip-wa { color: #0b6b3a; }
+.lp-float { animation-iteration-count: 3; }
+@media (prefers-reduced-motion: reduce) {
+    .lp-hero h1, .lp-hero .apoio, .lp-float { animation: none !important; }
+}
+.rodape-legal { margin: 1.5rem auto 0; padding: 0 1rem 2rem; max-width: 46rem; text-align: center;
+    font-size: .88rem; line-height: 1.5; color: #475569; }
+.rodape-legal a { color: inherit; text-decoration: underline; }
+.assinar-pagina .rodape-legal { margin-top: 1rem; }
+fieldset.planos-escolha { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
+.politica table.tabela-legal { width: 100%; border-collapse: collapse; margin: .6rem 0 1rem; font-size: .92rem; }
+.politica table.tabela-legal th, .politica table.tabela-legal td { text-align: left; vertical-align: top;
+    padding: .5rem .6rem; border-bottom: 1px solid #cbd5e1; }
+.politica table.tabela-legal thead th { border-bottom: 2px solid #94a3b8; }

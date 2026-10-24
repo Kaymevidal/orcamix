@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reembolso e cancelamento · OrçaFood</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/marca.svg}">
+    <link rel="stylesheet" th:href="@{/css/landing.css}">
+</head>
+<body class="assinar-pagina">
+<a class="pular" href="#principal">Pular para o conteúdo</a>
+<div class="assinar-envolve assinar-estreito politica">
+    <header class="assinar-topo">
+        <a th:href="@{/}">
+            <img th:src="@{/img/marca.svg}" alt="" width="28" height="28">
+            OrçaFood
+        </a>
+        <a th:href="@{/termos}">Termos de uso</a>
+    </header>
+    <main id="principal" class="assinar-painel">
+        <h1>Reembolso e cancelamento</h1>
+        <p class="assinar-nota">Atualizada em <span th:text="${dataDosTextos}">24 de outubro de 2026</span>.</p>
+
+        <h2>Teste grátis</h2>
+        <p>Os primeiros <span th:text="${precos.diasDeTeste()}">30</span> dias são grátis. Se você cancelar antes da
+            primeira cobrança, não paga nada.</p>
+
+        <h2>Cancelar</h2>
+        <p>Você pode cancelar a qualquer momento, sem multa. Escolha um destes caminhos:</p>
+        <ul>
+            <li>pelo Mercado Pago, na área de assinaturas da sua conta; ou</li>
+            <li>escrevendo para <a th:href="'mailto:' + ${empresa.email()}" th:text="${empresa.email()}">contato</a>
+                com o e-mail da sua conta. Cancelamos em até 2 dias úteis.</li>
+        </ul>
+        <p>O cancelamento vale para as próximas cobranças. O período já pago continua disponível até o fim.</p>
+
+        <h2>Arrependimento: 7 dias para desistir</h2>
+        <p>Dentro de <strong>7 dias a partir da primeira cobrança</strong> você pode desistir e receber de volta o
+            valor integral pago, sem precisar dar motivo (art. 49 do Código de Defesa do Consumidor). Peça por e-mail,
+            informando o e-mail da conta. O estorno é feito na mesma forma de pagamento, em até 10 dias úteis depois do
+            pedido, conforme o prazo do Mercado Pago e do seu banco ou cartão.</p>
+
+        <h2>Depois dos 7 dias</h2>
+        <ul>
+            <li><strong>Plano mensal:</strong> não há devolução do mês em andamento, mas você pode cancelar para não
+                ser cobrado no seguinte.</li>
+            <li><strong>Plano anual:</strong> não há devolução proporcional do ano em andamento. O acesso segue até o
+                fim do período pago e a renovação não acontece.</li>
+        </ul>
+
+        <h2>Cobrança em duplicidade ou indevida</h2>
+        <p>Se você foi cobrado duas vezes, ou por uma assinatura que cancelou antes da cobrança, devolvemos o valor
+            integral. Escreva para o mesmo e-mail com a data e o valor.</p>
+
+        <h2>E os meus dados?</h2>
+        <p>Cancelar ou receber reembolso não apaga seus dados automaticamente. Para excluí-los, veja a
+            <a th:href="@{/privacidade}">política de privacidade</a>, seção 7.</p>
+    </main>
+    <th:block th:replace="~{legal :: rodape}"></th:block>
+</div>
+</body>
+</html>

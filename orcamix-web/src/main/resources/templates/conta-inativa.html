@@ -9,14 +9,15 @@
     <link rel="stylesheet" th:href="@{/css/landing.css}">
 </head>
 <body class="assinar-pagina">
+<a class="pular" href="#principal">Pular para o conteúdo</a>
 <div class="assinar-envolve assinar-estreito">
-    <div class="assinar-topo">
+    <header class="assinar-topo">
         <a th:href="@{/}">
             <img th:src="@{/img/marca.svg}" alt="" width="28" height="28">
             OrçaFood
         </a>
-    </div>
-    <div class="assinar-painel">
+    </header>
+    <main id="principal" class="assinar-painel">
         <h1 th:text="${erro.mensagem}">Sua assinatura está pausada.</h1>
         <p class="assinar-apoio" th:text="${erro.comoResolver}">O que fazer</p>
         <p class="assinar-nota" th:text="'Código ' + ${erro.codigo}">Código PAG-05</p>
@@ -27,10 +28,8 @@
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
             <button class="lp-botao lp-botao-claro" type="submit">Sair</button>
         </form>
-        <p class="assinar-nota">
-            <a th:href="@{/termos}">Termos de uso</a> · <a th:href="@{/privacidade}">Política de privacidade</a>
-        </p>
-    </div>
+    </main>
+    <th:block th:replace="~{legal :: rodape}"></th:block>
 </div>
 </body>
 </html>

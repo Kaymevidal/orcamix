@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AssinaturasTest {
 
+    private static final String VERSAO = TextosLegais.VERSAO;
+
     private final Cenario c = new Cenario();
     private CobrancaFalsa cobranca;
     private Assinaturas assinaturas;
@@ -39,7 +41,7 @@ class AssinaturasTest {
     @Test
     void iniciarCriaContaAssinaturaPendenteEDevolveUrl() {
         CheckoutIniciado checkout = assinaturas.iniciar("Bistrô Ana", "Ana", "ana@bistro.com", "senha-boa-1",
-                Plano.MENSAL);
+                Plano.MENSAL, VERSAO);
 
         assertThat(checkout.valor()).isEqualByComparingTo("149.00");
         assertThat(checkout.urlDoCheckout()).isEqualTo(URI.create("https://mp.teste/checkout/sub-1"));
@@ -50,35 +52,71 @@ class AssinaturasTest {
     }
 
     @Test
+    void oAceiteDosTermosFicaGravadoComADataEAVersaoDoTexto() {
+        CheckoutIniciado checkout = assinaturas.iniciar("Bistrô Ana", "Ana", "ana@bistro.com", "senha-boa-1",
+                Plano.MENSAL, "2026-10-24");
+
+        Assinatura salva = c.banco.assinaturas.findByEstabelecimento(checkout.estabelecimento()).orElseThrow();
+        assertThat(salva.versaoDosTermos()).isEqualTo("2026-10-24");
+        assertThat(salva.termosAceitosEm()).isEqualTo(c.relogio.instant());
+    }
+
+    @Test
+    void oAceiteSobreviveAAtualizacaoDoStatusPeloWebhook() {
+        CheckoutIniciado checkout = assinaturas.iniciar("Bistrô", "Ana", "ana@bistro.com", "senha-boa-1",
+                Plano.MENSAL, "2026-10-24");
+        c.relogio.avancar(java.time.Duration.ofDays(1));
+        cobranca.status.put("sub-1", StatusDaAssinatura.AUTORIZADA);
+
+        assinaturas.processarNotificacao("sub-1");
+
+        Assinatura salva = c.banco.assinaturas.findByEstabelecimento(checkout.estabelecimento()).orElseThrow();
+        assertThat(salva.status()).isEqualTo(StatusDaAssinatura.AUTORIZADA);
+        assertThat(salva.versaoDosTermos()).isEqualTo("2026-10-24");
+        assertThat(salva.termosAceitosEm()).isBefore(salva.atualizadoEm());
+    }
+
+    @Test
+    void assinaturaAntigaSemAceiteContinuaValida() {
+        Assinatura antiga = new Assinatura(c.restaurante, Plano.MENSAL, StatusDaAssinatura.AUTORIZADA,
+                new java.math.BigDecimal("149.00"), "sub-antiga", c.relogio.instant(), c.relogio.instant());
+        c.banco.assinaturas.save(antiga);
+
+        Assinatura lida = c.banco.assinaturas.findByEstabelecimento(c.restaurante).orElseThrow();
+        assertThat(lida.termosAceitosEm()).isNull();
+        assertThat(lida.versaoDosTermos()).isNull();
+    }
+
+    @Test
     void anualCustaDezMeses() {
-        CheckoutIniciado checkout = assinaturas.iniciar("Rede", "Ana", "ana@rede.com", "senha-boa-1", Plano.ANUAL);
+        CheckoutIniciado checkout = assinaturas.iniciar("Rede", "Ana", "ana@rede.com", "senha-boa-1", Plano.ANUAL, VERSAO);
         assertThat(checkout.valor()).isEqualByComparingTo("1490.00");
     }
 
     @Test
     void emailEmUsoFalhaAntesDoCheckout() {
         falhaCom(Erro.EMAIL_EM_USO, () -> assinaturas.iniciar("Outro", "Ana", "joao@restaurante.com.br",
-                "senha-boa-1", Plano.MENSAL));
+                "senha-boa-1", Plano.MENSAL, VERSAO));
         assertThat(cobranca.pedidos).isEmpty();
     }
 
     @Test
     void planoNuloFalha() {
         falhaCom(Erro.PLANO_INVALIDO, () -> assinaturas.iniciar("Bistrô", "Ana", "ana@bistro.com", "senha-boa-1",
-                null));
+                null, VERSAO));
     }
 
     @Test
     void cobrancaForaDoArViraErroClaro() {
         cobranca.falhar = true;
         falhaCom(Erro.COBRANCA_INDISPONIVEL, () -> assinaturas.iniciar("Bistrô", "Ana", "ana@bistro.com",
-                "senha-boa-1", Plano.MENSAL));
+                "senha-boa-1", Plano.MENSAL, VERSAO));
     }
 
     @Test
     void webhookAtualizaStatus() {
         CheckoutIniciado checkout = assinaturas.iniciar("Bistrô", "Ana", "ana@bistro.com", "senha-boa-1",
-                Plano.MENSAL);
+                Plano.MENSAL, VERSAO);
         cobranca.status.put("sub-1", StatusDaAssinatura.AUTORIZADA);
         assinaturas.processarNotificacao("sub-1");
 
