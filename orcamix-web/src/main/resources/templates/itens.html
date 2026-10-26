@@ -49,6 +49,24 @@
         </form>
     </section>
 
+    <section class="cartao" id="importar" aria-labelledby="titulo-importar">
+        <h2 id="titulo-importar">Importar planilha</h2>
+        <p>Envie a planilha que você já usa, em Excel (.xlsx) ou CSV. O OrçaMix acha as colunas sozinho
+            — nome do produto, unidade (kg, un, cx, L ou maço), quantidade contada, consumo por semana, onde fica
+            e categoria — e mostra o que entendeu antes de cadastrar. As quantidades entram na contagem aberta,
+            para você revisar e fechar.</p>
+        <form th:action="@{/itens/planilha(_csrf=${_csrf.token})}" method="post" enctype="multipart/form-data">
+            <div class="campo">
+                <label for="arquivo">Arquivo da planilha</label>
+                <input id="arquivo" name="arquivo" type="file" required
+                       accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+                <p class="ajuda">Até 5 MB e 500 produtos. Só a primeira aba é lida. Nada é cadastrado antes de
+                    você confirmar.</p>
+            </div>
+            <button type="submit">Analisar a planilha</button>
+        </form>
+    </section>
+
     <section class="cartao" id="planilha" aria-labelledby="titulo-planilha">
         <h2 id="titulo-planilha">Colar da planilha</h2>
         <p>Tem os itens numa planilha? Selecione as linhas no Excel ou no Google Planilhas, copie e cole aqui.

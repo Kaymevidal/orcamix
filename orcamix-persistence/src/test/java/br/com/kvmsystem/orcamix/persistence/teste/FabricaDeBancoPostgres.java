@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -42,6 +43,11 @@ public final class FabricaDeBancoPostgres implements FabricaDeBanco {
         public Optional<BigDecimal> findUltimoPreco(EstabelecimentoId estabelecimento, ItemId item,
                                                     FornecedorId fornecedor) {
             return real.findUltimoPreco(estabelecimento, item, fornecedor);
+        }
+
+        @Override
+        public Map<ItemId, BigDecimal> findUltimosPrecos(EstabelecimentoId estabelecimento) {
+            return real.findUltimosPrecos(estabelecimento);
         }
 
         @Override

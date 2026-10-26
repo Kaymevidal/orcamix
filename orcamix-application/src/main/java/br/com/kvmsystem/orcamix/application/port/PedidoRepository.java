@@ -14,5 +14,12 @@ public interface PedidoRepository {
 
     List<Pedido> findByCotacao(EstabelecimentoId estabelecimento, CotacaoId cotacao);
 
+    /**
+     * Os pedidos das últimas {@code compras} cotações que viraram pedido, da
+     * compra mais recente para a mais antiga. Só para leitura (tela inicial):
+     * não trava as linhas.
+     */
+    List<Pedido> findUltimasCompras(EstabelecimentoId estabelecimento, int compras);
+
     void save(EstabelecimentoId estabelecimento, Pedido pedido);
 }

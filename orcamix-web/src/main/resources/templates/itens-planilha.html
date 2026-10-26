@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: pagina('Conferir a planilha', ~{::main}, 'itens')}">
+<head><title>Conferir a planilha</title></head>
+<body>
+<main class="conteudo">
+    <div class="cabecalho-pagina">
+        <div>
+            <a class="voltar" th:href="@{/itens}"><svg th:replace="~{icones :: icone('voltar')}"></svg>Itens</a>
+            <h1>Conferir a planilha</h1>
+            <p><span th:text="${nomeDoArquivo}">estoque.xlsx</span>. Nada foi cadastrado ainda: confira o que o
+                OrçaMix entendeu e confirme no fim da página.</p>
+        </div>
+    </div>
+
+    <div class="aviso erro" role="alert" th:each="problema : ${analise.problemasGerais}">
+        <svg th:replace="~{icones :: icone('erro')}"></svg>
+        <div th:text="${problema}">A planilha passa de 500 produtos.</div>
+    </div>
+
+    <div class="indicadores">
+        <div class="indicador">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('mais')}"></svg>Itens novos</span>
+            <span class="valor" th:text="${analise.novos()}">0</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('itens')}"></svg>Já cadastrados</span>
+            <span class="valor" th:text="${analise.jaCadastrados()}">0</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('contagem')}"></svg>Com quantidade</span>
+            <span class="valor" th:text="${analise.comQuantidade()}">0</span>
+        </div>
+        <div class="indicador" th:classappend="${analise.comProblema() > 0} ? 'negativo' : ''">
+            <span class="rotulo-indicador"><svg th:replace="~{icones :: icone('atencao')}"></svg>Com problema</span>
+            <span class="valor" th:text="${analise.comProblema()}">0</span>
+        </div>
+    </div>
+
+    <section class="cartao" aria-labelledby="titulo-colunas">
+        <h2 id="titulo-colunas">Colunas encontradas</h2>
+        <p th:if="${analise.semCabecalho}">Não achei um cabeçalho com o nome das colunas. Li na ordem: nome do
+            produto, unidade, consumo por semana, onde fica e categoria. Para lançar a quantidade contada, coloque
+            na primeira linha os títulos, por exemplo "Produto", "Unidade" e "Quantidade".</p>
+        <ul class="colunas-planilha" th:unless="${analise.semCabecalho}">
+            <li th:each="coluna : ${analise.colunas}">
+                <strong th:text="${coluna.cabecalho}">Produto</strong>
+                <svg th:replace="~{icones :: icone('seguir')}"></svg>
+                <span th:if="${coluna.campo.isPresent()}" class="selo" th:text="${coluna.campo.get().descricao()}">nome</span>
+                <span th:unless="${coluna.campo.isPresent()}" class="selo cinza">não usada</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="cartao" aria-labelledby="titulo-produtos">
+        <h2 id="titulo-produtos">Produtos</h2>
+        <div class="rolagem">
+            <table class="empilhar">
+                <thead>
+                <tr>
+                    <th scope="col" class="numero">Linha</th>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Unidade</th>
+                    <th scope="col" class="numero">Quantidade</th>
+                    <th scope="col" class="numero">Consumo/semana</th>
+                    <th scope="col">O que vai acontecer</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="linha : ${analise.linhas}">
+                    <td class="numero suave" data-rotulo="Linha" th:text="${linha.numero}">2</td>
+                    <td>
+                        <strong th:text="${linha.nome != null} ? ${linha.nome} : '(sem nome)'">Arroz</strong>
+                        <div class="suave pequeno" th:if="${linha.local != null or linha.categoria != null}"
+                             th:text="${linha.local != null ? linha.local : ''}
+                                      + (${linha.local != null and linha.categoria != null} ? ' · ' : '')
+                                      + ${linha.categoria != null ? linha.categoria : ''}">Despensa · Grãos</div>
+                    </td>
+                    <td data-rotulo="Unidade" th:text="${linha.unidade != null} ? ${linha.unidade.sigla()} : '—'">kg</td>
+                    <td class="numero" data-rotulo="Quantidade"
+                        th:text="${linha.quantidade != null} ? ${@fmt.quantidade(linha.quantidade)} : '—'">12</td>
+                    <td class="numero" data-rotulo="Consumo/semana"
+                        th:text="${linha.consumo != null} ? ${@fmt.quantidade(linha.consumo)} : '—'">20</td>
+                    <td>
+                        <span class="selo sucesso" th:if="${linha.situacao.name() == 'NOVO'}">Cadastrar</span>
+                        <span class="selo" th:if="${linha.situacao.name() == 'JA_CADASTRADO'}">Já cadastrado</span>
+                        <span class="selo erro" th:if="${linha.situacao.name() == 'COM_PROBLEMA'}">Fica de fora</span>
+                        <div class="pequeno" th:if="${linha.observacao != null}" th:text="${linha.observacao}">
+                            Unidade deduzida do nome.</div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <form class="cartao cartao-destaque" th:if="${analise.podeImportar()}" th:action="@{/itens/planilha/confirmar}"
+          method="post">
+        <textarea name="dados" hidden aria-hidden="true" th:text="${analise.dadosParaConfirmar()}"></textarea>
+        <h2>Confirmar a importação</h2>
+        <p>Os itens novos entram no cadastro. As quantidades entram na contagem aberta (se não houver, uma nova é
+            aberta), para você revisar e fechar.
+            <th:block th:if="${analise.comProblema() > 0}">As linhas marcadas "Fica de fora" não entram: corrija na
+                planilha e envie de novo se quiser.</th:block></p>
+        <div class="acoes">
+            <button class="grande" type="submit">Confirmar a importação</button>
+            <a class="botao secundario grande" th:href="@{/itens#importar}">Escolher outro arquivo</a>
+        </div>
+    </form>
+    <div class="acoes" th:unless="${analise.podeImportar()}">
+        <a class="botao grande" th:href="@{/itens#importar}">Escolher outro arquivo</a>
+    </div>
+</main>
+</body>
+</html>

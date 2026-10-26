@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.web.erro;
 
+import br.com.kvmsystem.orcamix.application.erro.Erro;
 import br.com.kvmsystem.orcamix.application.erro.ErroDeAplicacao;
 import br.com.kvmsystem.orcamix.web.seguranca.UsuarioDaSessao;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.FlashMap;
 import org.springframework.web.servlet.ModelAndView;
@@ -56,6 +58,15 @@ class ErrosDaWeb {
             return new ModelAndView("redirect:" + destino.get());
         }
         return telaDeErro(mensagem, StatusDosErros.de(erro.erro()), paginaPorLink(requisicao));
+    }
+
+    /** A única tela que envia arquivo é a de itens. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ModelAndView arquivoGrandeDemais(MaxUploadSizeExceededException excecao, HttpServletRequest requisicao) {
+        LOG.info("arquivo grande demais em {} {}", requisicao.getMethod(), CaminhoParaLog.de(requisicao));
+        RequestContextUtils.getOutputFlashMap(requisicao).put("erro",
+                MensagemDeErro.de(new ErroDeAplicacao(Erro.PLANILHA_GRANDE, null)));
+        return new ModelAndView("redirect:/itens");
     }
 
     /** Um endereço ou campo que não tem o formato esperado (um id que não é id, uma unidade que não existe). */

@@ -21,7 +21,9 @@ import br.com.kvmsystem.orcamix.application.port.EnderecosPublicos;
 import br.com.kvmsystem.orcamix.application.port.EstabelecimentoRepository;
 import br.com.kvmsystem.orcamix.application.port.GeradorDeToken;
 import br.com.kvmsystem.orcamix.application.port.TransactionRunner;
+import br.com.kvmsystem.orcamix.application.importacao.ImportacaoDePlanilha;
 import br.com.kvmsystem.orcamix.application.semana.AndamentoDaSemana;
+import br.com.kvmsystem.orcamix.application.semana.IndicadoresDaSemana;
 import br.com.kvmsystem.orcamix.application.whatsapp.MensagemWhatsapp;
 import br.com.kvmsystem.orcamix.persistence.PersistenciaJdbc;
 import br.com.kvmsystem.orcamix.web.seguranca.CodificadorBcrypt;
@@ -175,6 +177,17 @@ class CasosDeUsoConfig {
     @Bean
     AndamentoDaSemana andamentoDaSemana(PersistenciaJdbc p) {
         return new AndamentoDaSemana(p.contagens(), p.cotacoes());
+    }
+
+    @Bean
+    IndicadoresDaSemana indicadoresDaSemana(PersistenciaJdbc p) {
+        return new IndicadoresDaSemana(p.pedidos(), p.contagens(), p.historico());
+    }
+
+    @Bean
+    ImportacaoDePlanilha importacaoDePlanilha(PersistenciaJdbc p, TransactionRunner transacao, Clock relogio,
+                                              RegistroDeAtividades registro) {
+        return new ImportacaoDePlanilha(p.itens(), p.contagens(), p.estabelecimentos(), transacao, relogio, registro);
     }
 
     @Bean

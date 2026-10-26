@@ -37,6 +37,10 @@ public enum Erro {
             "Saia e entre de novo no sistema."),
     NUMERO_INVALIDO("CAD-14", "Algum número não foi entendido.",
             "Use vírgula para os centavos, por exemplo 12,50, e escreva mil como 1000, sem ponto."),
+    PLANILHA_ILEGIVEL("CAD-15", "Não foi possível ler a planilha.",
+            "Envie em Excel (.xlsx) ou CSV. Se for .xls antigo, abra no Excel e salve como .xlsx."),
+    PLANILHA_GRANDE("CAD-16", "A planilha é grande demais.",
+            "Envie um arquivo de até 5 MB, ou divida em partes de até 500 produtos."),
 
     CONTAGEM_JA_ABERTA("CNT-01", "Já existe uma contagem aberta.",
             "Continue a contagem aberta ou feche-a antes de começar outra."),

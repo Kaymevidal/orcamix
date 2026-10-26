@@ -39,7 +39,7 @@ public final class TrilhaDeAuditoria {
                 temProxima);
     }
 
-    /** As últimas, para o resumo da tela inicial. */
+    /** As últimas registradas, da mais recente para a mais antiga. */
     public List<Atividade> recentes(EstabelecimentoId estabelecimento, int quantas) {
         return atividades.findRecentes(estabelecimento, Set.of(), Math.clamp(quantas, 1, TAMANHO_DA_PAGINA), 0);
     }

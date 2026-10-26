@@ -62,6 +62,33 @@ public final class PedidoRepositoryJdbc implements PedidoRepository {
                 .toList();
     }
 
+    /** A compra mais recente é a da cotação cujo último pedido foi gravado por último. */
+    @Override
+    public List<Pedido> findUltimasCompras(EstabelecimentoId estabelecimento, int compras) {
+        return jdbc.sql("""
+                        with compras as (
+                            select cotacao_id, max(ordem) as ultima
+                            from pedido
+                            where estabelecimento_id = :estabelecimento
+                            group by cotacao_id
+                            order by ultima desc
+                            limit :compras
+                        )
+                        select p.id, p.cotacao_id, p.fornecedor_id, p.data, p.status
+                        from pedido p
+                        join compras c on c.cotacao_id = p.cotacao_id
+                        where p.estabelecimento_id = :estabelecimento
+                        order by c.ultima desc, p.ordem
+                        """)
+                .param("estabelecimento", estabelecimento.valor())
+                .param("compras", compras)
+                .query(PedidoRepositoryJdbc::cabecalho)
+                .list()
+                .stream()
+                .map(cabecalho -> montar(estabelecimento, cabecalho))
+                .toList();
+    }
+
     @Override
     public void save(EstabelecimentoId estabelecimento, Pedido pedido) {
         transacao.executeWithoutResult(status -> {
