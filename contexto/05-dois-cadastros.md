@@ -7,11 +7,74 @@ anexo para o fornecedor e passa a ter **dois cadastros de primeira classe**.
 
 ## A mudança, em uma frase
 
-O catálogo deixa de ser do restaurante e passa a ser do fornecedor.
+O fornecedor ganha um catálogo próprio, que todos os restaurantes veem —
+sem tirar do restaurante a possibilidade de cotar por link com quem não tem conta.
 
 Hoje, cada restaurante tem a sua lista de fornecedores e os preços deles, dentro
 do `estabelecimento_id` dele. No modelo novo, o fornecedor é uma conta na
 plataforma, com um catálogo só, que **todos** os restaurantes enxergam.
+
+---
+
+---
+
+## As duas portas do fornecedor (decidido em 31/10, à noite)
+
+O fornecedor entra no OrçaFood por uma de duas portas, e **as duas continuam
+existindo**. Não é uma substituindo a outra: é o restaurante escolhendo caso a
+caso, porque ele conhece os fornecedores dele.
+
+### Porta 1 — formulário por link (o que já existe, e continua)
+
+O restaurante cadastra o fornecedor na agenda dele, a rodada de cotação gera um
+link, e o fornecedor responde a página sem cadastro e sem login. É o fluxo
+inteiro que já está no repositório e testado.
+
+Essa porta é a que **não pode morrer**, por três motivos:
+
+1. **Adoção.** A maior parte dos fornecedores de um restaurante pequeno não vai
+   criar conta em sistema nenhum. Exigir conta é perder a cotação.
+2. **É o que faz o produto funcionar no primeiro dia.** O João liga o OrçaFood
+   na segunda-feira com os fornecedores que já tem, sem convencer ninguém a se
+   cadastrar.
+3. **Está no CLAUDE.md como regra.** "Nunca exigir cadastro ou login do
+   fornecedor ou do funcionário na página do link." A regra continua valendo
+   onde ela foi escrita: na página do link.
+
+### Porta 2 — conta na plataforma (nova, opcional)
+
+O fornecedor que quiser ganha conta própria, criada pela KVM com código de
+acesso: publica o catálogo, cria promoção e recebe pedido pelo portal, sem
+depender de uma rodada de cotação de ninguém.
+
+### Por que isso não contradiz o CLAUDE.md
+
+A proibição é de **exigir** login de quem chega pela página do link. A conta da
+porta 2 é outra entrada, voluntária, e quem não cria conta continua respondendo
+pelo link exatamente como hoje. O que estaria proibido — e não vamos fazer — é a
+página do link passar a pedir cadastro.
+
+### O que isso exige do código
+
+O ponto que decide se o desenho está certo: **`Fornecedor` e `ContaDeFornecedor`
+são classes diferentes, e a segunda não substitui a primeira.**
+
+| | `Fornecedor` (porta 1) | `ContaDeFornecedor` (porta 2) |
+| --- | --- | --- |
+| Dono | o restaurante (`estabelecimento_id`) | ele mesmo, raiz própria |
+| Como entra | link da cotação, sem login | CNPJ, e-mail, código e senha |
+| Preço | responde a rodada daquele restaurante | publica catálogo para todos |
+| Quem cadastra | o restaurante, em segundos | a KVM, no painel |
+
+Um fornecedor pode existir nas duas: estar na agenda do João **e** ter conta na
+plataforma. Quando isso acontecer, a tela do restaurante precisa mostrar o
+vínculo em vez de dois cartões soltos — essa ligação é o campo
+`conta_fornecedor_id`, opcional, na tabela `fornecedor` (nulo para quem nunca
+criou conta).
+
+Na cotação, a consequência é direta: o restaurante escolhe, por fornecedor, se
+manda o link ou se usa o preço já publicado. Quem tem conta não precisa de link
+nenhum; quem não tem recebe o `wa.me` como sempre.
 
 ---
 

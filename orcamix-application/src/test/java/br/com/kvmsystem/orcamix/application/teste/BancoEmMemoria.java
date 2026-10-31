@@ -149,7 +149,7 @@ public final class BancoEmMemoria {
         }
 
         private static Estabelecimento copia(Estabelecimento e) {
-            return new Estabelecimento(e.id(), e.nome(), e.fuso());
+            return new Estabelecimento(e.id(), e.nome(), e.fuso(), e.cidade().orElse(null));
         }
     }
 

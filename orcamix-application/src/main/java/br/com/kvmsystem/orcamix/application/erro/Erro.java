@@ -4,6 +4,8 @@ package br.com.kvmsystem.orcamix.application.erro;
  * Catálogo dos erros que o usuário pode ver. Cada um tem um código curto para o
  * suporte, o que aconteceu e o que fazer — nunca um stacktrace.
  *
+ * <p>Os erros FOR falam com o fornecedor que tem conta na plataforma.
+ *
  * <p>Os erros LNK aparecem para quem entra por link (funcionário e fornecedor):
  * a mensagem fala com eles, não com o restaurante.
  */
@@ -41,6 +43,27 @@ public enum Erro {
             "Envie em Excel (.xlsx) ou CSV. Se for .xls antigo, abra no Excel e salve como .xlsx."),
     PLANILHA_GRANDE("CAD-16", "A planilha é grande demais.",
             "Envie um arquivo de até 5 MB, ou divida em partes de até 500 produtos."),
+
+    CONTA_DE_FORNECEDOR_NAO_ENCONTRADA("FOR-01", "Conta de fornecedor não encontrada.",
+            "Confira o e-mail digitado ou fale com o suporte."),
+    CONTA_DE_FORNECEDOR_INATIVA("FOR-02", "Esta conta de fornecedor está desativada.",
+            "Fale com o suporte para reativar a conta."),
+    CNPJ_INVALIDO("FOR-03", "O CNPJ não é válido.",
+            "Digite os 14 números do CNPJ, sem pontos."),
+    CNPJ_EM_USO("FOR-04", "Já existe uma conta de fornecedor com este CNPJ.",
+            "Entre com a conta existente ou use outro CNPJ."),
+    PRODUTO_FORA_DO_CATALOGO("FOR-05", "Este produto não está no seu catálogo.",
+            "Publique o produto com preço antes de criar promoção para ele."),
+    PRECO_PUBLICADO_INVALIDO("FOR-06", "O preço precisa ser maior que zero.",
+            "Digite o preço por unidade, por exemplo 12,50."),
+    PERIODO_DA_PROMOCAO_INVALIDO("FOR-07", "O período da promoção está invertido.",
+            "A data final não pode ser antes da inicial."),
+    PROMOCAO_NAO_ENCONTRADA("FOR-08", "Promoção não encontrada.",
+            "Atualize a tela e tente de novo."),
+    AREA_DE_ENTREGA_VAZIA("FOR-09", "A área de entrega precisa de pelo menos a cidade-base.",
+            "Informe a cidade onde você fica e, se entregar fora, as outras cidades."),
+    CIDADE_DO_RESTAURANTE_NAO_INFORMADA("FOR-10", "Este restaurante ainda não informou a cidade.",
+            "Informe a cidade do restaurante nos ajustes para ver quem entrega aí."),
 
     CONTAGEM_JA_ABERTA("CNT-01", "Já existe uma contagem aberta.",
             "Continue a contagem aberta ou feche-a antes de começar outra."),

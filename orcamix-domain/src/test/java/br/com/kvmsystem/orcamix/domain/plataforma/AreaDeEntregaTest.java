@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.domain.plataforma;
 
+import br.com.kvmsystem.orcamix.domain.Cidade;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;

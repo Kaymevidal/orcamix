@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.domain.plataforma;
 
+import br.com.kvmsystem.orcamix.domain.Cidade;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Objects;

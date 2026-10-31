@@ -1,5 +1,6 @@
 package br.com.kvmsystem.orcamix.domain.plataforma;
 
+import br.com.kvmsystem.orcamix.domain.Cidade;
 import br.com.kvmsystem.orcamix.domain.Validacoes;
 
 import java.util.Objects;

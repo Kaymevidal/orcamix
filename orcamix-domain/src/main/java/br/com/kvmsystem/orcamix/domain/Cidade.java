@@ -1,6 +1,5 @@
-package br.com.kvmsystem.orcamix.domain.plataforma;
+package br.com.kvmsystem.orcamix.domain;
 
-import br.com.kvmsystem.orcamix.domain.Validacoes;
 
 import java.text.Normalizer;
 import java.util.Locale;
