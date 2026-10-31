@@ -199,3 +199,57 @@ inteligência) foi escrito com o catálogo preso ao restaurante e em arquitetura
 diferente da deste repositório. **Ele serve como desenho de tela e de regra, não
 como código para colar.** O que vale dele: o fluxo do pedido, as telas e as
 cinco funções. O que não vale: o modelo de dados e a estrutura das classes.
+
+---
+
+## Estado em 31/10, fim do dia
+
+### Pronto e rodando
+
+`orcamix-domain`:
+
+- `Cidade` (no pacote raiz, valor compartilhado), `AreaDeEntrega`,
+  `ContaDeFornecedor`, `Catalogo`, `ItemDeCatalogo`, `Promocao`, `PrecoVigente`
+- `Estabelecimento` com cidade opcional
+- testes: `CatalogoTest` (13 casos, tabela com as bordas de período e mínima) e
+  `AreaDeEntregaTest` (7 casos)
+
+`orcamix-application`:
+
+- portas `ContaDeFornecedorRepository`, `CatalogoRepository`, `SessaoDoFornecedor`
+- `PortalDoFornecedor` e `VitrineDeFornecedores`
+- `FornecedorNaVitrine` e `OfertaNaVitrine` como fronteira
+- erros `FOR-01` a `FOR-10`
+- `VitrineEPortalTest` (18 casos) sobre `PlataformaEmMemoria`
+
+38 casos de teste, todos passando.
+
+### Falta, em ordem
+
+1. **Migration** `V7__plataforma_do_fornecedor.sql`: `conta_fornecedor`,
+   `catalogo`, `promocao`, `area_de_entrega`, mais `estabelecimento.cidade` e
+   `estabelecimento.uf`, e o `fornecedor.conta_fornecedor_id` opcional que liga
+   a agenda do restaurante à conta na plataforma
+2. **Repositórios JDBC** das três portas novas, e ligar as portas no `Banco` e
+   no `BancoEmMemoria` — é isso que faz `VitrineEPortalTest` rodar também sobre
+   PostgreSQL de verdade, como manda o CLAUDE.md
+3. **Login do fornecedor** na web, no mesmo formato do restaurante (e-mail,
+   senha, captcha, limite de tentativas), com sessão separada da do restaurante
+4. **Telas**: portal do fornecedor e aba da vitrine no restaurante
+5. **Pedido cruzando os dois lados**
+6. **Criação da conta do fornecedor** no comando de administração e no painel
+
+### Lacuna conhecida, de propósito
+
+**A trilha de auditoria não cobre o lado do fornecedor.** A tabela `atividade`
+nasceu com `estabelecimento_id` e a trilha é por restaurante; o fornecedor
+publicando preço não está dentro de restaurante nenhum. Inventar metade de uma
+trilha agora estragaria o desenho que já funciona.
+
+O que existe hoje no lugar: `ItemDeCatalogo.publicadoEm` carimba a data de cada
+preço, e o pedido guarda o preço do momento em que foi fechado. Para "quem
+mudou o preço e quando", o caminho certo é uma tabela própria
+(`historico_de_preco_publicado`), e ela entra junto com a migration do item 1.
+
+É uma decisão que importa comercialmente: preço divergente entre tela e nota é
+exatamente o tipo de discussão em que o histórico salva o cliente.
