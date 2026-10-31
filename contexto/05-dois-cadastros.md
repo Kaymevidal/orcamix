@@ -98,23 +98,25 @@ comparação, posição ou preço de concorrente.
 
 ---
 
-## O que precisa ser escrito antes do código
+## Os três pontos, decididos em 31/10
 
-1. **Termos de uso do fornecedor.** Precisa dizer, sem rodeio, que o preço
-   publicado fica visível para os restaurantes cadastrados. É o ponto que
-   derruba a relação se aparecer depois.
-2. **O que acontece com o preço quando o fornecedor some.** Preço publicado há
-   três meses e nunca atualizado não pode aparecer como se fosse de hoje. A
-   tela já marca "desatualizado"; falta decidir a partir de quando ele sai da
-   vitrine.
-3. **Abrangência.** Um fornecedor de Itapetininga aparece para um restaurante
-   de Sorocaba? Sem cidade e raio de entrega, a vitrine enche de fornecedor que
-   não entrega ali — e aí ela atrapalha em vez de ajudar.
+**1. Visibilidade do preço.** O preço publicado fica visível para o sistema e
+para os restaurantes cadastrados. Precisa estar escrito nos termos de uso do
+fornecedor, em português claro — fornecedor que descobre depois não volta.
 
-O item 3 é o que eu mais recomendo resolver antes de construir: é barato agora
-e caro depois, porque muda a consulta da vitrine inteira.
+**2. Validade do preço publicado: não existe.** O preço fica valendo até o
+fornecedor mudar. A tela mostra de quando ele é, e o pedido ainda passa pela
+confirmação do fornecedor, que é onde um preço velho é corrigido antes de
+virar nota. Essa confirmação é o que torna seguro não ter validade.
 
----
+**3. Abrangência: por raio de entrega.** O fornecedor declara a cidade-base e
+um raio em quilômetros; o restaurante vê quem alcança a cidade dele.
+
+Sobre o raio, uma decisão de desenho que está no código: o domínio guarda a
+**lista de cidades atendidas**, não o cálculo. Converter "80 km de
+Itapetininga" em cidades exige a tabela de municípios com coordenadas, que é
+dado de infraestrutura, e distância em linha reta não é estrada. A lista entra
+pronta e o fornecedor ajusta na mão — é ele quem sabe onde o caminhão vai.
 
 ## Ordem sugerida
 
