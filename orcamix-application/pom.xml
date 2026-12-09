@@ -75,7 +75,7 @@
                                     <includes>
                                         <include>br.com.kvmsystem.orcamix:orcamix-domain</include>
                                     </includes>
-                                    <message>orcamix-application só depende de orcamix-domain. Veja CLAUDE.md, "Estrutura".</message>
+                                    <message>orcamix-application só depende de orcamix-domain. Veja docs/ARQUITETURA.md, "Módulos".</message>
                                 </bannedDependencies>
                             </rules>
                         </configuration>

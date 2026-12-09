@@ -13,4 +13,3 @@ logs/
 deploy/
 **/.env
 **/*.dump
-contexto/
